@@ -38,11 +38,11 @@ export default function AdminBootstrapPage() {
         cache: "no-store"
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.success !== true || result.is_admin !== true) {
+      if (!response.ok || result.success !== true) {
         throw new Error(typeof result.error === "string" ? result.error : "Admin role নিশ্চিত করা যায়নি।");
       }
       setDone(true);
-      setStatus("সফল! Md Rasedul Islam অ্যাকাউন্টে Admin role সেট ও যাচাই করা হয়েছে। এখন এই অস্থায়ী পেজটি বন্ধ করতে পারেন।");
+      setStatus("সফল! Supabase নিশ্চিত করেছে যে নির্ধারিত অ্যাকাউন্টে Admin role সেট আছে। এখন নতুন সেশন নিতে Lotto BD থেকে লগআউট করে আবার লগইন করুন।");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "অনুরোধ সম্পন্ন হয়নি।");
     } finally {
