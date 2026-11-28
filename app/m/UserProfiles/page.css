@@ -160,3 +160,14 @@
  .profile-drawer .profile-settings-nav button{min-height:61px}
  .profile-drawer .profile-settings-nav button strong{font-size:12.8px}
 }
+
+/* Secure account card and NID details */
+.profile-card-controls{position:relative;margin-top:14px;display:flex;justify-content:flex-end}
+.profile-card-controls button{border:1px solid #65c9c088;border-radius:9px;background:#082b3dbb;color:#e4fbf8;padding:8px 12px;font-size:10px;font-weight:750}
+.profile-card-create{display:flex;gap:7px;width:100%;justify-content:flex-end}
+.profile-card-create input{width:118px;min-width:0;border:1px solid #77a9b577;border-radius:9px;background:#061b2a;color:#fff;padding:8px;font-size:11px}
+.profile-card-controls button:disabled{opacity:.55}
+.profile-nid-fields{display:grid;grid-template-columns:1fr;gap:10px;margin:15px 0}
+.profile-nid-fields label{display:grid;gap:6px;color:#b7d1dc;font-size:11px;font-weight:650}
+.profile-nid-fields input{width:100%;min-height:42px;border:1px solid #28516a;border-radius:10px;background:#061b2a;color:#f4f8fc;padding:10px 12px;font:inherit;font-size:12px}
+.profile-nid-fields input:focus,.profile-card-create input:focus{outline:2px solid #16b9b0;outline-offset:1px}
