@@ -82,9 +82,9 @@ begin
     raise exception 'Verification record not found';
   end if;
 
-  select array_agg(key order by key)
+  select array_agg(field order by field)
     into v_changed_fields
-  from jsonb_object_keys(p_changes) as key;
+  from jsonb_object_keys(p_changes) as fields(field);
 
   update public.profile_verifications
   set
