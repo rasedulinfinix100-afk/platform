@@ -2,7 +2,7 @@
 
 > Living project record for the Lotto website. Update this file whenever a task is started, completed, revised, reopened, or blocked.
 >
-> **Last updated:** 2026-11-28  
+> **Last updated:** 2026-11-29  
 > **Repository:** `rasedulinfinix100-afk/platform`  
 > **Deployment model:** Next.js static export on GitHub Pages; Supabase Edge Functions for trusted backend operations.
 
@@ -279,3 +279,25 @@ Use this structure:
 - **Files/services changed:** Only `roadmap/ROADMAP.md`.
 - **Scope lock:** Do not inspect or modify Deposit, Withdrawal, Wallet, or unrelated application files while this Profile completion gate is open. Work only on Profile-related files, the required admin review flow, Auth settings, and necessary Profile backend/security components.
 - **Next action:** Confirm which existing Profile account(s) should receive a card and arrange each user's own four-digit PIN through the authenticated Profile `card.create` flow. Then proceed with the five Profile completion items in order, documenting each pause, blocker, test, and completion here.
+
+
+### 2026-11-29 — Admin User Management preflight and authorization owner confirmed
+
+- **Area:** Admin Panel / User Management / trusted authorization
+- **Approval:** User explicitly selected **Md Rasedul Islam** as the sole Admin and authorized the required inspection, backup, roadmap, GitHub file work, and Supabase Edge Function work for this feature.
+- **Preflight findings (read-only):**
+  - Supabase project is ACTIVE_HEALTHY; PostgreSQL 17.12.
+  - Existing Auth users: two. Neither currently has `app_metadata.role = "admin"`; both profiles are active. The selected account is Md Rasedul Islam. The other existing account remains a normal user.
+  - `public.profiles` already contains `account_status` constrained to `active`, `suspended`, and `blocked`.
+  - `public.admin_audit_log` already exists with actor, target, action, entity, details, and timestamp columns. RLS is enabled. It is intended for server-only writes.
+  - All six current public tables have RLS enabled. No new table is required for the planned User Management feature.
+  - Existing AuthGate checks only whether a user is authenticated; it does not authorize an Admin role. The Admin Panel root currently has no admin guard. GitHub Pages is a static export, so middleware.ts is not an available security boundary.
+  - Existing `auth` and `account-security` Edge Functions currently use manual bearer-token verification and wildcard CORS. New Admin endpoints must independently validate the bearer token and require trusted `app_metadata.role === "admin"` before every privileged operation.
+  - Supabase Security Advisor currently reports leaked-password protection disabled (WARN). Four RLS-enabled server-only tables without policies are informational findings and must remain inaccessible to anon/authenticated clients.
+- **SQL backup / decision:** Created Supabase Notebook **Admin User Management - SQL Preflight Backup** (ID: `57441b8e-a9ae-47c5-9bec-cfac37d1217f`). It stores read-only schema, RLS, and grants verification queries. **No DDL/DML SQL is currently required** for User Management because the needed profile status and audit structures already exist. No SQL mutation was executed; therefore this is a preflight SQL backup record, not an executed migration or a database data dump. If implementation later proves a schema change necessary, exact migration SQL must be saved and reviewed before execution.
+- **Role assignment method:** The selected Admin role must be assigned only through the Supabase Auth Admin API from a trusted server-side operation, preserving existing provider metadata and setting `app_metadata.role = "admin"`. Never use `user_metadata`, a browser-supplied role, or public bootstrap credentials.
+- **Feature scope now active:** Complete Admin Panel User Management for desktop and mobile; separate CSS files; admin-only route guard; dedicated `admin-user-management` Edge Function; paginated/searchable user listing; controlled account status changes; server-side audit logging. Do not expand into Deposit, Withdrawal, Wallet, or other Admin modules.
+- **Profile roadmap preserved:** The five Profile completion items above remain Pending and are not marked complete or discarded. User explicitly reprioritized Admin User Management as the current workstream.
+- **Files/services changed in this preflight:** Only this roadmap file and the Supabase preflight notebook. No application source files, Edge Functions, Auth metadata, or database rows were modified.
+- **Verification:** Confirmed live schema, migrations, Edge Function versions/configuration, Security Advisor, and Auth metadata with read-only checks. Confirmed the GitHub Admin Panel root currently renders a preview without an admin authorization guard.
+- **Next action:** Implement the dedicated Admin Edge Function and UI/guards, assign the sole trusted Admin role through a secure server-side path, then test Admin success, normal-user denial, unauthenticated denial, direct URL access, and API-level denial. Verify the GitHub Pages build and Edge Function deployment before declaring completion.
