@@ -1,24 +1,60 @@
 "use client";
-import "./page.css"; import "./desktop.css"; import "./mobile.css";
+import "./page.css";
+import "./desktop.css";
+import "./mobile.css";
 import {useCallback,useEffect,useState} from "react";
 import {SiteShell} from "@/components/SiteShell";
 import {AdminRouteGuard} from "@/components/AdminRouteGuard";
 import {adminRequest,AdminUser} from "@/components/adminApi";
+
 export default function UserManagement(){
- const [users,setUsers]=useState<AdminUser[]>([]),[search,setSearch]=useState(""),[page,setPage]=useState(1),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[target,setTarget]=useState<AdminUser|null>(null),[nextStatus,setNextStatus]=useState<"active"|"suspended"|"blocked">("suspended"),[reason,setReason]=useState("");
- const load=useCallback(async(nextPage=1)=>{setLoading(true);setError("");try{const r=await adminRequest<{users:AdminUser[];has_more:boolean}>({action:"users.list",page:nextPage,limit:20,search});setUsers(r.users);setHasMore(r.has_more);setPage(nextPage);}catch(e){setError(e instanceof Error?e.message:"Could not load users.");}finally{setLoading(false);}},[search]);
+ const [users,setUsers]=useState<AdminUser[]>([]);
+ const [search,setSearch]=useState("");
+ const [page,setPage]=useState(1);
+ const [hasMore,setHasMore]=useState(false);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [canManageRoles,setCanManageRoles]=useState(false);
+ const [target,setTarget]=useState<AdminUser|null>(null);
+ const [nextStatus,setNextStatus]=useState<"active"|"suspended"|"blocked">("suspended");
+ const [reason,setReason]=useState("");
+ const [roleTarget,setRoleTarget]=useState<AdminUser|null>(null);
+ const [nextRole,setNextRole]=useState<"admin"|"user">("admin");
+ const [roleReason,setRoleReason]=useState("");
+ const [savingRole,setSavingRole]=useState(false);
+ const load=useCallback(async(nextPage=1)=>{
+  setLoading(true);setError("");
+  try{
+   const r=await adminRequest<{users:AdminUser[];has_more:boolean;can_manage_roles:boolean}>({action:"users.list",page:nextPage,limit:20,search});
+   setUsers(r.users);setHasMore(r.has_more);setCanManageRoles(r.can_manage_roles);setPage(nextPage);
+  }catch(e){setError(e instanceof Error?e.message:"Could not load users.");}
+  finally{setLoading(false);}
+ },[search]);
  useEffect(()=>{const id=window.setTimeout(()=>void load(1),250);return()=>window.clearTimeout(id);},[load]);
- async function saveStatus(){if(!target)return;setNotice("");setError("");try{await adminRequest({action:"users.update-status",user_id:target.id,status:nextStatus,reason});setNotice("Account status updated successfully.");setTarget(null);setReason("");await load(page);}catch(e){setError(e instanceof Error?e.message:"Update failed.");}}
+ async function saveStatus(){
+  if(!target)return;setNotice("");setError("");
+  try{await adminRequest({action:"users.update-status",user_id:target.id,status:nextStatus,reason});setNotice("Account status updated successfully.");setTarget(null);setReason("");await load(page);}
+  catch(e){setError(e instanceof Error?e.message:"Update failed.");}
+ }
+ async function saveRole(){
+  if(!roleTarget)return;setSavingRole(true);setNotice("");setError("");
+  try{await adminRequest({action:"users.update-role",user_id:roleTarget.id,role:nextRole,reason:roleReason});setNotice(nextRole==="admin"?"Administrator role granted.":"Administrator role removed.");setRoleTarget(null);setRoleReason("");await load(page);}
+  catch(e){setError(e instanceof Error?e.message:"Role update failed.");}
+  finally{setSavingRole(false);}
+ }
  return <AdminRouteGuard><SiteShell><section className="um-page">
- <header className="um-heading"><div><span className="eyebrow">ADMINISTRATION</span><h1>User Management</h1><p>Review accounts and manage access status.</p></div><span className="um-secure">ADMIN ONLY</span></header>
- <div className="um-toolbar"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or mobile number" aria-label="Search users"/><button onClick={()=>void load(1)} disabled={loading}>Refresh</button></div>
- {error&&<p className="um-error" role="alert">{error}</p>}{notice&&<p className="um-notice" role="status">{notice}</p>}
- {loading?<div className="um-empty">Loading user accounts…</div>:users.length===0?<div className="um-empty">No users found.</div>:<div className="um-user-list">{users.map(u=><article className="um-user" key={u.id}>
- <div className="um-user-main"><div className="um-avatar">{(u.full_name||"U").slice(0,1).toUpperCase()}</div><div className="um-identity"><strong>{u.full_name||"Unnamed user"}</strong><span>{u.mobile||"Mobile unavailable"}</span><small>{new Date(u.created_at).toLocaleDateString()}</small></div></div>
- <div className="um-user-meta"><span className={"um-status "+u.account_status}>{u.account_status}</span>{u.is_admin?<span className="um-admin-label">Administrator</span>:<button className="um-manage" onClick={()=>{setTarget(u);setNextStatus(u.account_status==="active"?"suspended":"active");}}>Manage status</button>}</div>
- <div className="um-last-login">Last login: {u.last_login_at?new Date(u.last_login_at).toLocaleString():"Not available"}{u.last_login_browser?" · "+u.last_login_browser:""}{u.last_login_device_model?" · "+u.last_login_device_model:""}</div>
- </article>)}</div>}
- <footer className="um-pagination"><button disabled={page<=1||loading} onClick={()=>void load(page-1)}>Previous</button><span>Page {page}</span><button disabled={!hasMore||loading} onClick={()=>void load(page+1)}>Next</button></footer>
- {target&&<div className="um-modal-backdrop"><section className="um-modal" role="dialog" aria-modal="true" aria-labelledby="um-dialog-title"><h2 id="um-dialog-title">Update account status</h2><p>{target.full_name} · {target.mobile}</p><label>New status<select value={nextStatus} onChange={e=>setNextStatus(e.target.value as typeof nextStatus)}><option value="active">Active</option><option value="suspended">Suspended</option><option value="blocked">Blocked</option></select></label><label>Reason<textarea value={reason} onChange={e=>setReason(e.target.value)} maxLength={300} placeholder="Explain why this status is changing (required)"/></label><div className="um-modal-actions"><button className="um-cancel" onClick={()=>setTarget(null)}>Cancel</button><button onClick={()=>void saveStatus()} disabled={reason.trim().length<3}>Save status</button></div></section></div>}
+  <header className="um-heading"><div><span className="eyebrow">ADMINISTRATION</span><h1>User Management</h1><p>Review accounts and manage access status and administrator roles.</p></div><span className="um-secure">ADMIN ONLY</span></header>
+  {canManageRoles&&<aside className="um-role-help"><strong>Administrator Role Control</strong><p>Promote trusted users or remove their administrator role. Changes use trusted Auth app_metadata and are recorded in the admin audit log. Your primary administrator account is protected.</p><details><summary>Dashboard manual method (emergency fallback)</summary><ol><li>Open Supabase Dashboard → Authentication → Users.</li><li>Select the intended user and edit <code>app_metadata</code>, not <code>user_metadata</code>.</li><li>To grant Admin, preserve existing fields and set <code>"role": "admin"</code>.</li><li>To remove Admin, remove only the <code>role</code> field and preserve all other app_metadata fields.</li></ol><p className="um-role-warning">Dashboard edits do not automatically create an entry in this app's admin_audit_log. Record operator, target, reason and time separately. Never change the protected primary administrator account.</p></details></aside>}
+  <div className="um-toolbar"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or mobile number" aria-label="Search users"/><button onClick={()=>void load(1)} disabled={loading}>Refresh</button></div>
+  {error&&<p className="um-error" role="alert">{error}</p>}{notice&&<p className="um-notice" role="status">{notice}</p>}
+  {loading?<div className="um-empty">Loading user accounts…</div>:users.length===0?<div className="um-empty">No users found.</div>:<div className="um-user-list">{users.map(u=><article className="um-user" key={u.id}>
+   <div className="um-user-main"><div className="um-avatar">{(u.full_name||"U").slice(0,1).toUpperCase()}</div><div className="um-identity"><strong>{u.full_name||"Unnamed user"}</strong><span>{u.mobile||"Mobile unavailable"}</span><small>{new Date(u.created_at).toLocaleDateString()}</small></div></div>
+   <div className="um-user-meta"><span className={"um-status "+u.account_status}>{u.account_status}</span>{u.is_admin?<span className="um-admin-label">Administrator</span>:null}{canManageRoles&&u.id!=="aa3e1a19-c944-4c93-b916-adf5d23dc9b1"&&!u.is_admin&&<button className="um-role-button" onClick={()=>{setRoleTarget(u);setNextRole("admin");setRoleReason("");}}>Promote to Admin</button>}{canManageRoles&&u.is_admin&&u.id!=="aa3e1a19-c944-4c93-b916-adf5d23dc9b1"&&<button className="um-role-remove" onClick={()=>{setRoleTarget(u);setNextRole("user");setRoleReason("");}}>Remove Admin</button>}{!u.is_admin&&<button className="um-manage" onClick={()=>{setTarget(u);setNextStatus(u.account_status==="active"?"suspended":"active");}}>Manage status</button>}</div>
+   <div className="um-last-login">Last login: {u.last_login_at?new Date(u.last_login_at).toLocaleString():"Not available"}{u.last_login_browser?" · "+u.last_login_browser:""}{u.last_login_device_model?" · "+u.last_login_device_model:""}</div>
+  </article>)}</div>}
+  <footer className="um-pagination"><button disabled={page<=1||loading} onClick={()=>void load(page-1)}>Previous</button><span>Page {page}</span><button disabled={!hasMore||loading} onClick={()=>void load(page+1)}>Next</button></footer>
+  {target&&<div className="um-modal-backdrop"><section className="um-modal" role="dialog" aria-modal="true" aria-labelledby="um-dialog-title"><h2 id="um-dialog-title">Update account status</h2><p>{target.full_name} · {target.mobile}</p><label>New status<select value={nextStatus} onChange={e=>setNextStatus(e.target.value as typeof nextStatus)}><option value="active">Active</option><option value="suspended">Suspended</option><option value="blocked">Blocked</option></select></label><label>Reason<textarea value={reason} onChange={e=>setReason(e.target.value)} maxLength={300} placeholder="Explain why this status is changing (required)"/></label><div className="um-modal-actions"><button className="um-cancel" onClick={()=>setTarget(null)}>Cancel</button><button onClick={()=>void saveStatus()} disabled={reason.trim().length<3}>Save status</button></div></section></div>}
+  {roleTarget&&<div className="um-modal-backdrop"><section className="um-modal" role="dialog" aria-modal="true" aria-labelledby="um-role-dialog-title"><h2 id="um-role-dialog-title">{nextRole==="admin"?"Promote to Administrator?":"Remove Administrator Role?"}</h2><p>{roleTarget.full_name} · {roleTarget.mobile}</p><p className="um-role-confirm-copy">{nextRole==="admin"?"This grants access to protected Admin Panel features.":"This removes trusted administrator access from this account."}</p><label>Reason for role change<textarea value={roleReason} onChange={e=>setRoleReason(e.target.value)} maxLength={300} placeholder="Required audit reason (at least 5 characters)"/></label><div className="um-modal-actions"><button className="um-cancel" onClick={()=>setRoleTarget(null)} disabled={savingRole}>Cancel</button><button onClick={()=>void saveRole()} disabled={savingRole||roleReason.trim().length<5}>{savingRole?"Saving…":nextRole==="admin"?"Confirm Promote":"Confirm Remove"}</button></div></section></div>}
  </section></SiteShell></AdminRouteGuard>;
 }
