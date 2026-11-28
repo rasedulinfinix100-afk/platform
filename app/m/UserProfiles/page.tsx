@@ -11,7 +11,9 @@ const SUPABASE_KEY="sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
 const BUCKET="profile-verification-documents";
 const MAX_NID_BYTES=409600;
 const SESSION_KEY="lotto-auth-session";
-type ProfileData={full_name:string|null;mobile:string|null;email:string|null;email_verified:boolean;avatar_url:string|null;account_status:string;last_login_at:string|null;last_login_browser:string|null;last_login_device_model:string|null};
+type ProfileData={full_name:string|null;mobile:string|null;email:string|null;email_verified:boolean;avatar_url:string|null;account_status:string;last_login_at:string|null};
+type CardData={masked_number:string;created_at:string}|null;
+type NidFields={full_name:string;father_name:string;mother_name:string;date_of_birth:string;district:string;full_address:string};
 type VerificationData={id:string;status:string;submitted_at:string;rejection_reason:string|null};
 type Section="account"|"verification"|"login"|null;
 
@@ -40,7 +42,7 @@ function ProfileContent(){
   const [profile,setProfile]=useState<ProfileData|null>(null);
   const [verification,setVerification]=useState<VerificationData|null>(null);
   const [email,setEmail]=useState("");
-  const [file,setFile]=useState<File|null>(null);
+  const [file,setFile]=useState<File|null>(null);\n  const [card,setCard]=useState<CardData>(null);\n  const [cardNumber,setCardNumber]=useState<string|null>(null);\n  const [cardPin,setCardPin]=useState<string|null>(null);\n  const [cardPinInput,setCardPinInput]=useState("");\n  const [cardBusy,setCardBusy]=useState(false);\n  const [nidFields,setNidFields]=useState<NidFields>({full_name:"",father_name:"",mother_name:"",date_of_birth:"",district:"",full_address:""});
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
   const [saving,setSaving]=useState(false);
@@ -51,13 +53,15 @@ function ProfileContent(){
   const load=useCallback(async()=>{
     if(!token||!user?.id)return;
     try{
-      const [profiles,verifications]=await Promise.all([
-        api("/rest/v1/profiles?select=full_name,mobile,email,email_verified,avatar_url,account_status,last_login_at,last_login_browser,last_login_device_model&id=eq."+encodeURIComponent(user.id),token),
-        api("/rest/v1/profile_verifications?select=id,status,submitted_at,rejection_reason&order=submitted_at.desc&limit=1",token)
+      const [profiles,verificationResult,cardResult]=await Promise.all([
+        api("/rest/v1/profiles?select=full_name,mobile,email,email_verified,avatar_url,account_status,last_login_at&id=eq."+encodeURIComponent(user.id),token),
+        api("/functions/v1/account-security",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verification.get"})},token),
+        api("/functions/v1/account-security",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.get"})},token)
       ]);
       const row=Array.isArray(profiles)?profiles[0] as ProfileData|undefined:undefined;
       setProfile(row??null);setEmail(row?.email??"");
-      setVerification(Array.isArray(verifications)?(verifications[0] as VerificationData??null):null);
+      setVerification((verificationResult as {verification:VerificationData|null}).verification??null);
+      setCard((cardResult as {card:CardData}).card??null);
     }catch(e){setError(e instanceof Error?e.message:"Could not load profile.");}
   },[token,user?.id]);
   useEffect(()=>{void load();},[load]);
@@ -73,14 +77,31 @@ function ProfileContent(){
     if(selected.size>MAX_NID_BYTES){setFile(null);event.target.value="";setError("NID file must be 400 KB or smaller.");return;}setFile(selected);
   }
   async function submitNid(){
-    if(!token||!user?.id||!file)return;if(file.size>MAX_NID_BYTES){setError("NID file must be 400 KB or smaller.");return;}
-    setUploading(true);setError("");setMessage("");const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"pdf";const objectPath=user.id+"/"+crypto.randomUUID()+"."+extension;let uploaded=false;
+    if(!token||!user?.id||!file)return;
+    if(file.size>MAX_NID_BYTES){setError("NID file must be 400 KB or smaller.");return;}
+    setUploading(true);setError("");setMessage("");
+    const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"pdf";
+    const objectPath=user.id+"/"+crypto.randomUUID()+"."+extension;let uploaded=false;
     try{
       await api("/storage/v1/object/"+BUCKET+"/"+objectPath,token,{method:"POST",headers:{"Content-Type":file.type,"x-upsert":"false"},body:file});uploaded=true;
-      await api("/rest/v1/profile_verifications",token,{method:"POST",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({user_id:user.id,document_type:"NID",document_path:objectPath})});
-      setFile(null);const input=document.getElementById("nid-file") as HTMLInputElement|null;if(input)input.value="";setMessage("NID submitted securely. Your verification is pending review.");await load();
-    }catch(e){if(uploaded){try{await api("/storage/v1/object/"+BUCKET,token,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({prefixes:[objectPath]})});}catch{/* Admin cleanup may be required. */}}setError(e instanceof Error?e.message:"NID upload failed. Please try again.");}
-    finally{setUploading(false);}
+      await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"nid.submit",...nidFields,document_path:objectPath})});
+      setFile(null);setNidFields({full_name:"",father_name:"",mother_name:"",date_of_birth:"",district:"",full_address:""});
+      const input=document.getElementById("nid-file") as HTMLInputElement|null;if(input)input.value="";
+      setMessage("NID submitted securely. Your verification is pending review.");await load();
+    }catch(e){
+      if(uploaded){try{await api("/storage/v1/object/"+BUCKET,token,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({prefixes:[objectPath]})});}catch{/* Private orphan cleanup may be required. */}}
+      setError(e instanceof Error?e.message:"NID upload failed. Please try again.");
+    }finally{setUploading(false);}
+  }
+  async function createCard(){
+    if(!token)return;setCardBusy(true);setError("");setMessage("");
+    try{const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.create",pin:cardPinInput})});setCard((result as {card:CardData}).card??null);setCardPinInput("");setMessage("Your account card is ready.");}
+    catch(e){setError(e instanceof Error?e.message:"Could not create card.");}finally{setCardBusy(false);}
+  }
+  async function revealCard(){
+    if(!token)return;setCardBusy(true);setError("");setMessage("");
+    try{const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.reveal"})});setCardNumber((result as {card_number:string}).card_number);setCardPin((result as {pin:string}).pin);}
+    catch(e){setError(e instanceof Error?e.message:"Could not reveal card details.");}finally{setCardBusy(false);}
   }
   if(!isReady||!user)return <main className="profile-page"><p className="profile-muted">Loading your profile…</p></main>;
   const holder=profile?.full_name||user.fullName||"LOTTO MEMBER";
@@ -94,8 +115,9 @@ function ProfileContent(){
       <div className="profile-account-card">
         <div className="profile-card-shine"/>
         <div className="profile-card-top"><span className="profile-card-chip"><Icon name="chip"/></span></div>
-        <div className="profile-card-number">4582&nbsp; 7391&nbsp; 6240&nbsp; 1856</div>
-        <div className="profile-card-bottom"><div><span className="profile-card-caption">CARD HOLDER</span><strong>{holder.toUpperCase()}</strong></div><div className="profile-card-pin"><span className="profile-card-caption">PIN CODE</span><strong>4821</strong></div></div>
+        <div className="profile-card-number">{cardNumber?cardNumber.replace(/(.{4})/g,"$1 ").trim():card?.masked_number??"•••• •••• •••• ••••"}</div>
+        <div className="profile-card-bottom"><div><span className="profile-card-caption">CARD HOLDER</span><strong>{holder.toUpperCase()}</strong></div><div className="profile-card-pin"><span className="profile-card-caption">PIN CODE</span><strong>{cardPin??"••••"}</strong></div></div>
+        <div className="profile-card-controls">{card?<button type="button" disabled={cardBusy} onClick={()=>{if(cardNumber){setCardNumber(null);setCardPin(null);}else void revealCard();}}>{cardBusy?"Please wait…":cardNumber?"Hide details":"Reveal securely"}</button>:<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\\D/g,"").slice(0,4))} placeholder="Set 4-digit PIN"/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?"Creating…":"Create card"}</button></div>}</div>
       </div>
     </section>
     {settingsOpen&&<div className="profile-drawer-backdrop" role="presentation" onClick={()=>setSettingsOpen(false)}>
@@ -113,8 +135,8 @@ function ProfileContent(){
         <header className="profile-fullscreen-header"><button type="button" className="profile-back-button" onClick={()=>{setSection(null);setSettingsOpen(true);}}>‹ Settings</button><h2 id="profile-section-title">{section==="account"?"Account Info":section==="verification"?"Verification":"Last Login"}</h2><button type="button" className="profile-settings-close" aria-label="Close section" onClick={()=>setSection(null)}><Icon name="close"/></button></header>
         <div className="profile-fullscreen-body">
           {section==="account"&&<section className="profile-info-section"><span className="profile-kicker">PERSONAL INFORMATION</span><h3>Account details</h3><div className="profile-detail"><span>Full name</span><strong>{holder}</strong></div><div className="profile-detail"><span>Mobile number</span><strong>{mobile||"—"}</strong></div><div className="profile-detail"><span>Account status</span><strong>{profile?.account_status??"—"}</strong></div><form onSubmit={saveProfile} className="profile-form"><label htmlFor="contact-email">Contact email <small>Optional</small></label><input id="contact-email" type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/><p className="profile-hint">This is a contact email, not your login ID. Email verification is not enabled yet.</p><button type="submit" disabled={saving}>{saving?"Saving…":"Save email"}</button></form></section>}
-          {section==="verification"&&<section className="profile-info-section"><span className="profile-kicker">IDENTITY CHECK</span><h3>NID verification</h3><div className="profile-verification-badge">{verification?.status??"Not submitted"}</div>{verification?<div className="profile-verification-state"><p>Submitted {new Date(verification.submitted_at).toLocaleString()}</p>{verification.rejection_reason&&<p className="profile-error">{verification.rejection_reason}</p>}{verification.status==="pending"&&<p>Your document is waiting for an administrator review.</p>}</div>:<p className="profile-hint">Upload a clear photo or PDF of your Bangladesh NID. The document is stored privately and can only be accessed by you and authorized administrators.</p>}{(!verification||verification.status==="rejected"||verification.status==="needs_resubmission")&&<><label className="profile-upload-label" htmlFor="nid-file">Choose NID file</label><input id="nid-file" className="profile-file" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" onChange={chooseFile}/><p className="profile-hint">JPG, PNG, or PDF · Maximum 400 KB</p>{file&&<p className="profile-file-name">{file.name} · {(file.size/1024).toFixed(1)} KB</p>}<button className="profile-primary" type="button" disabled={!file||uploading} onClick={()=>void submitNid()}>{uploading?"Uploading securely…":"Submit for verification"}</button></>}</section>}
-          {section==="login"&&<section className="profile-info-section"><span className="profile-kicker">SECURITY INFORMATION</span><h3>Last login</h3><div className="profile-detail"><span>Time</span><strong>{profile?.last_login_at?new Date(profile.last_login_at).toLocaleString():"Not available"}</strong></div><div className="profile-detail"><span>Browser</span><strong>{profile?.last_login_browser??"Not available"}</strong></div><div className="profile-detail"><span>Device</span><strong>{profile?.last_login_device_model??"Not available"}</strong></div><p className="profile-hint">IP address is retained for security review and is not displayed here.</p></section>}
+          {section==="verification"&&<section className="profile-info-section"><span className="profile-kicker">IDENTITY CHECK</span><h3>NID verification</h3><div className="profile-verification-badge">{verification?.status??"Not submitted"}</div>{verification?<div className="profile-verification-state"><p>Submitted {new Date(verification.submitted_at).toLocaleString()}</p>{verification.rejection_reason&&<p className="profile-error">{verification.rejection_reason}</p>}{verification.status==="pending"&&<p>Your document is waiting for an administrator review.</p>}</div>:<p className="profile-hint">Upload a clear photo or PDF of your Bangladesh NID. The document is stored privately and can only be accessed by you and authorized administrators.</p>}{(!verification||verification.status==="rejected"||verification.status==="needs_resubmission")&&<><div className="profile-nid-fields">{([{key:"full_name",label:"Full name as on NID",type:"text"},{key:"father_name",label:"Father's name",type:"text"},{key:"mother_name",label:"Mother's name",type:"text"},{key:"date_of_birth",label:"Date of birth",type:"date"},{key:"district",label:"District",type:"text"},{key:"full_address",label:"Full address",type:"text"}] as const).map(field=><label key={field.key}>{field.label}<input type={field.type} maxLength={field.key==="full_address"?500:120} value={nidFields[field.key]} onChange={e=>setNidFields(current=>({...current,[field.key]:e.target.value}))} /></label>)}</div><label className="profile-upload-label" htmlFor="nid-file">Choose NID file</label><input id="nid-file" className="profile-file" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" onChange={chooseFile}/><p className="profile-hint">JPG, PNG, or PDF · Maximum 400 KB</p>{file&&<p className="profile-file-name">{file.name} · {(file.size/1024).toFixed(1)} KB</p>}<button className="profile-primary" type="button" disabled={!file||uploading||Object.values(nidFields).some(value=>!value.trim())} onClick={()=>void submitNid()}>{uploading?"Uploading securely…":"Submit for verification"}</button></>}</section>}
+          {section==="login"&&<section className="profile-info-section"><span className="profile-kicker">SECURITY INFORMATION</span><h3>Last login</h3><div className="profile-detail"><span>Time</span><strong>{profile?.last_login_at?new Date(profile.last_login_at).toLocaleString():"Not available"}</strong></div><p className="profile-hint">Browser, device and IP metadata are retained for security review and are not exposed through the public profile API.</p></section>}
           {message&&<p className="profile-success" role="status">{message}</p>}{error&&<p className="profile-error" role="alert">{error}</p>}
         </div>
       </section>
