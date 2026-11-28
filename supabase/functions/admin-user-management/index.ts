@@ -119,7 +119,7 @@ async function role(body: Record<string, unknown>, actorId: string, origin: stri
     return json({ error: willBeAdmin ? "This user is already an administrator." : "This user is not an administrator." }, 409, origin);
   const updatedMetadata = { ...previous };
   if (willBeAdmin) updatedMetadata.role = "admin";
-  else delete updatedMetadata.role;
+  else updatedMetadata.role = null;
   const { error: updateError } = await admin.auth.admin.updateUserById(id, { app_metadata: updatedMetadata });
   if (updateError) return json({ error: "Administrator role could not be updated." }, 500, origin);
   const { error: auditError } = await admin.from("admin_audit_log").insert({
