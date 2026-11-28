@@ -421,3 +421,15 @@ Use this structure:
 - **Files added/updated:** New Admin NID Verification page and CSS; new typed API helper; new Edge Function source; Admin navigation link. No existing customer UX or other Admin sections intentionally changed.
 - **Implementation status:** Frontend and Edge Function source committed; function deployment and CI/build verification remain to be completed.
 - **Remaining checks:** Verify deployed function version/source, GitHub Actions build/deploy, and authenticated Admin browser workflow. No live verification rows were available for a real edit test.
+
+### 2026-11-29 — Admin NID Verification Approve / Reject workflow
+
+- **User approval:** User explicitly requested adding the Approve and Reject actions to the Admin NID Verification page.
+- **Business rules:** Only Pending submissions can be reviewed. Rejection requires a reason (5–1000 characters). Approval requires all six NID identity fields and a stored document. A new/resubmitted Pending request does not replace an existing approved NID record; the existing approved record remains active until the new request is successfully approved.
+- **Database backup:** Added and read back `supabase/sql-backups/008-admin-nid-review-decisions/008-admin-nid-review-decisions.sql` before applying any SQL. The migration file `supabase/migrations/20261129000300_admin_nid_review_decisions.sql` was fetched back and compared byte-for-byte with the backup; exact match confirmed.
+- **Database migration:** Applied `admin_nid_review_decisions`. The new `SECURITY INVOKER` RPC locks the Pending verification row, changes the review status and reviewer metadata, upserts the active approved NID details only on approval, and writes an audit event in the same transaction. Any failure rolls back all changes. It does not alter table grants or RLS policies.
+- **Permissions verification:** `admin_review_profile_verification` is not SECURITY DEFINER. EXECUTE is granted to `service_role` only; `authenticated`, `anon`, and `PUBLIC` are denied. The Edge Function independently verifies the bearer token and trusted `app_metadata.role = admin`.
+- **Edge Function:** Updated `admin-profile-verification` and deployed ACTIVE version 3. Added `verifications.review`; no approve/reject action is available to non-Admin callers. Repeated review of a non-Pending row is rejected.
+- **Frontend:** Added Approve and Reject buttons to Pending records only. Approve has an optional review note; Reject requires a reason. The page refreshes after a successful decision. No other Admin modules or customer-facing routes were intentionally changed.
+- **GitHub changes:** SQL backup, migration mirror, Edge Function source, NID Verification page, NID Verification CSS, and this roadmap entry.
+- **Verification status:** Migration applied; backup/migration exact match confirmed; RPC permissions verified; Edge Function ACTIVE v3. No customer/test NID record was created or modified. Full authenticated Admin browser test is still pending because no live Admin browser session/token was used. GitHub Pages workflow/build must complete successfully before claiming the buttons are live on the published site.
