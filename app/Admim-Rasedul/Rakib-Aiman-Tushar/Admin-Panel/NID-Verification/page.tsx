@@ -278,7 +278,7 @@ export default function NIDVerificationManagement() {
           </header>
           <p className="nid-modal-user">{reviewSelected.full_name} · {reviewSelected.mobile}</p>
           {reviewDecision === "approved"
-            ? <p className="nid-edit-note">Approval will make this submission the user's active approved NID record. If an older approved record exists, it remains active until this approval succeeds.</p>
+            ? <p className="nid-edit-note">Approval will make this submission the user&apos;s active approved NID record. If an older approved record exists, it remains active until this approval succeeds.</p>
             : <label className="nid-reason-field">Rejection reason (required)<textarea maxLength={1000} rows={4} value={reviewReason} onChange={(e) => setReviewReason(e.target.value)} placeholder="Explain why this NID submission is rejected (at least 5 characters)." /></label>}
           {reviewDecision === "approved" && <label className="nid-reason-field">Review note (optional)<textarea maxLength={1000} rows={3} value={reviewReason} onChange={(e) => setReviewReason(e.target.value)} placeholder="Optional internal review note." /></label>}
           <div className="nid-modal-actions">
