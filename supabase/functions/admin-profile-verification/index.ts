@@ -184,6 +184,35 @@ async function update(body: Record<string, unknown>, actorId: string, origin: st
   return json({ message: "NID information updated and audit logged.", result: data }, 200, origin);
 }
 
+async function review(body: Record<string, unknown>, actorId: string, origin: string | null) {
+  if (!validUuid(body.verification_id)) return json({ error: "A valid verification ID is required." }, 400, origin);
+  if (body.decision !== "approved" && body.decision !== "rejected") {
+    return json({ error: "Choose approve or reject." }, 400, origin);
+  }
+  const reason = clean(body.reason, 1000);
+  if (body.decision === "rejected" && reason.length < 5) {
+    return json({ error: "A rejection reason of at least 5 characters is required." }, 400, origin);
+  }
+  const { data, error } = await admin.rpc("admin_review_profile_verification", {
+    p_verification_id: body.verification_id,
+    p_actor_id: actorId,
+    p_decision: body.decision,
+    p_reason: reason || null,
+  });
+  if (error) {
+    console.error("NID verification review RPC failed", error.message);
+    const message = error.message.includes("Only pending")
+      ? "This record is no longer pending. Refresh the list before taking another action."
+      : error.message.includes("Complete NID details and document")
+      ? "This submission is incomplete. Check all NID details and the uploaded document before approval."
+      : error.message.includes("rejection reason")
+      ? "A valid rejection reason is required."
+      : "The review could not be saved. No partial change was saved.";
+    return json({ error: message }, 400, origin);
+  }
+  return json({ message: body.decision === "approved" ? "NID verification approved." : "NID verification rejected.", result: data }, 200, origin);
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
@@ -202,6 +231,8 @@ Deno.serve(async (req: Request) => {
         return await documentUrl(body, origin);
       case "verifications.update":
         return await update(body, user.id, origin);
+      case "verifications.review":
+        return await review(body, user.id, origin);
       default:
         return json({ error: "Unsupported verification action." }, 400, origin);
     }
