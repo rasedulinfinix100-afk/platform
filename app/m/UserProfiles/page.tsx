@@ -23,7 +23,7 @@ function getAccessToken():string|null{
 async function api(path:string,token:string,init:RequestInit={}){
   const response=await fetch(SUPABASE_URL+path,{...init,headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token,...(init.headers??{})},cache:"no-store"});
   const text=await response.text();let data:unknown=null;try{data=text?JSON.parse(text):null;}catch{data=text;}
-  if(!response.ok){const message=typeof data==="object"&&data&&"message" in data?String((data as {message:unknown}).message):"Request failed. Please try again.";throw new Error(message);}
+  if(!response.ok){const message=typeof data==="object"&&data&&"message" in data?String((data as {message:unknown}).message):typeof data==="object"&&data&&"error" in data?String((data as {error:unknown}).error):"Request failed. Please try again.";throw new Error(message);}
   return data;
 }
 function Icon({name}:{name:"settings"|"user"|"shield"|"clock"|"chevron"|"close"|"chip"}) {
