@@ -55,8 +55,8 @@ function ProfileContent(){
     try{
       const [profiles,verificationResult,cardResult]=await Promise.all([
         api("/rest/v1/profiles?select=full_name,mobile,email,email_verified,avatar_url,account_status,last_login_at&id=eq."+encodeURIComponent(user.id),token),
-        api("/functions/v1/account-security",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verification.get"})},token),
-        api("/functions/v1/account-security",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.get"})},token)
+        api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verification.get"})}),
+        api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.get"})})
       ]);
       const row=Array.isArray(profiles)?profiles[0] as ProfileData|undefined:undefined;
       setProfile(row??null);setEmail(row?.email??"");
