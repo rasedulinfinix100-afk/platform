@@ -231,3 +231,18 @@ Use this structure:
 - **Decision:** Defer the interactive token-refresh test. Do not create a temporary GitHub test page, modify application code, or change Supabase configuration for this check now.
 - **Current state:** No GitHub application files, Supabase configuration, database schema, or user session were changed during this review.
 - **Next action (later):** When the user chooses to resume authentication verification, perform a controlled test on Android Chrome that confirms the refresh request succeeds, the rotated access/refresh tokens are safely persisted, and the authenticated `me` request still succeeds. Never request or expose session tokens.
+
+
+### 2026-11-28 — Profile / NID / Account Card security hardening v7 backup recovered
+
+- **Area:** Supabase profile metadata permissions, NID verification writes, and server-only account-card / approved-NID / audit tables.
+- **Why this task was done:** The user confirmed the v7 SQL was saved in Supabase Notebook but did not have a separate local copy. The GitHub SQL-backups directory and roadmap needed to be brought up to date.
+- **SQL recovery source:** Retrieved the exact statement body recorded for migration version `20261128170143`, name `profile_nid_card_security_v7`, from `supabase_migrations.schema_migrations`. This is the executed migration statement body, not a reconstructed summary.
+- **Supabase Notebook reference:** `Lotto BD - NID + Account Card Security Hardening Backup v7`, ID `26526241-53a8-4716-b7a5-32d552c12dd1`. The Notebook metadata was visible; the Notebook-content connector returned an empty response, so the exact executed SQL was recovered from migration history instead.
+- **What the migration does:** Restricts authenticated profile reads to approved columns; restricts profile insert/update to approved columns; removes authenticated client insert/update/delete access to NID verification records while retaining SELECT; revokes all anon/authenticated access to `account_cards`, `nid_approved_details`, and `admin_audit_log`.
+- **Data impact:** The recorded SQL contains grants, revokes, and a policy drop; it contains no row deletion or data update statements.
+- **GitHub backup:** Added `supabase/sql-backups/003-profile-nid-card-security-v7/003-profile-nid-card-security-v7.sql`. The file includes the exact recorded SQL body and source metadata.
+- **Migration mirror:** Added `supabase/migrations/20261128170143_profile_nid_card_security_v7.sql` as a repository copy of the already-applied migration. Adding this file does not execute the SQL again.
+- **Verification:** The SQL body was read from the recorded migration statement array. The migration version/name match the previously confirmed applied migration. GitHub files are to be re-fetched after writes to verify exact content.
+- **Commit trail:** SQL backup commit: `c4d3037c242fb402c2ca446581d2ca51179d833a`; migration mirror commit: `ab8aa3ae9fc27bc4265d903789fe751d04fff902`.
+- **Remaining risk / next action:** Verify the GitHub copies byte-for-byte against the recovered statement body and ensure the migration file is not accidentally re-applied to the already-migrated production database. No new SQL was executed in this documentation task.
