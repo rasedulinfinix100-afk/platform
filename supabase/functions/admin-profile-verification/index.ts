@@ -145,14 +145,15 @@ async function update(body: Record<string, unknown>, actorId: string, origin: st
   const changes: Partial<Record<EditableField, string>> = {};
   for (const key of keys as EditableField[]) {
     const max = key === "nid_full_address" ? 1000 : key === "nid_district" ? 100 : 150;
-    const value = clean(input[key], max);
-    if (!value) return json({ error: "NID fields cannot be empty." }, 400, origin);
-    if (input[key] !== value) {
-      // Reject overlong input rather than silently saving a truncated value.
-      if (typeof input[key] !== "string" || input[key].trim().length > max) {
-        return json({ error: "One or more NID fields exceed the allowed length." }, 400, origin);
-      }
+    const raw = input[key];
+    if (typeof raw !== "string") {
+      return json({ error: "NID fields must contain text." }, 400, origin);
     }
+    if (raw.trim().length > max) {
+      return json({ error: "One or more NID fields exceed the allowed length." }, 400, origin);
+    }
+    const value = clean(raw, max);
+    if (!value) return json({ error: "NID fields cannot be empty." }, 400, origin);
     changes[key] = value;
   }
   if (changes.nid_date_of_birth) {
