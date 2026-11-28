@@ -42,7 +42,13 @@ function ProfileContent(){
   const [profile,setProfile]=useState<ProfileData|null>(null);
   const [verification,setVerification]=useState<VerificationData|null>(null);
   const [email,setEmail]=useState("");
-  const [file,setFile]=useState<File|null>(null);\n  const [card,setCard]=useState<CardData>(null);\n  const [cardNumber,setCardNumber]=useState<string|null>(null);\n  const [cardPin,setCardPin]=useState<string|null>(null);\n  const [cardPinInput,setCardPinInput]=useState("");\n  const [cardBusy,setCardBusy]=useState(false);\n  const [nidFields,setNidFields]=useState<NidFields>({full_name:"",father_name:"",mother_name:"",date_of_birth:"",district:"",full_address:""});
+  const [file,setFile]=useState<File|null>(null);
+  const [card,setCard]=useState<CardData>(null);
+  const [cardNumber,setCardNumber]=useState<string|null>(null);
+  const [cardPin,setCardPin]=useState<string|null>(null);
+  const [cardPinInput,setCardPinInput]=useState("");
+  const [cardBusy,setCardBusy]=useState(false);
+  const [nidFields,setNidFields]=useState<NidFields>({full_name:"",father_name:"",mother_name:"",date_of_birth:"",district:"",full_address:""});
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
   const [saving,setSaving]=useState(false);
