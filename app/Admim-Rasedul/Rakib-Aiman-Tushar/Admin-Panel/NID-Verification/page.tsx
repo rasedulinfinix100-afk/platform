@@ -40,6 +40,9 @@ export default function NIDVerificationManagement() {
   const [selected, setSelected] = useState<NIDVerification | null>(null);
   const [draft, setDraft] = useState<NIDChanges>(EMPTY_DRAFT);
   const [reason, setReason] = useState("");
+  const [reviewSelected, setReviewSelected] = useState<NIDVerification | null>(null);
+  const [reviewDecision, setReviewDecision] = useState<"approved" | "rejected">("approved");
+  const [reviewReason, setReviewReason] = useState("");
 
   const load = useCallback(async (nextPage = 1) => {
     setLoading(true);
@@ -85,6 +88,41 @@ export default function NIDVerificationManagement() {
     });
     setReason("");
     setError("");
+  }
+
+  function openReview(record: NIDVerification, decision: "approved" | "rejected") {
+    setReviewSelected(record);
+    setReviewDecision(decision);
+    setReviewReason("");
+    setError("");
+  }
+
+  async function submitReview() {
+    if (!reviewSelected) return;
+    if (reviewDecision === "rejected" && reviewReason.trim().length < 5) {
+      setError("A rejection reason of at least 5 characters is required.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await adminVerificationRequest({
+        action: "verifications.review",
+        verification_id: reviewSelected.id,
+        decision: reviewDecision,
+        reason: reviewReason,
+      });
+      setNotice(reviewDecision === "approved"
+        ? "NID verification approved. Approved details and audit history were updated."
+        : "NID verification rejected. The reason was saved in the review record and audit history.");
+      setReviewSelected(null);
+      await load(page);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "NID review could not be saved.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function openDocument(record: NIDVerification) {
@@ -189,6 +227,10 @@ export default function NIDVerificationManagement() {
               <div className="nid-record-actions">
                 <button type="button" className="nid-secondary" disabled={!record.has_document} onClick={() => void openDocument(record)}>View NID document</button>
                 <button type="button" onClick={() => openEditor(record)}>Edit NID details</button>
+                {record.status === "pending" && <>
+                  <button type="button" className="nid-approve" onClick={() => openReview(record, "approved")}>Approve</button>
+                  <button type="button" className="nid-reject" onClick={() => openReview(record, "rejected")}>Reject</button>
+                </>}
               </div>
             </article>
           ))}
@@ -221,6 +263,28 @@ export default function NIDVerificationManagement() {
             <button type="button" className="nid-secondary" onClick={() => setSelected(null)} disabled={saving}>Cancel</button>
             <button type="button" onClick={() => void save()} disabled={saving || reason.trim().length < 5 || !Object.values(draft).every(value => String(value ?? "").trim().length > 0)}>
               {saving ? "Saving…" : "Save NID corrections"}
+            </button>
+          </div>
+        </section>
+      </div>}
+      {reviewSelected && <div className="nid-modal-backdrop">
+        <section className="nid-edit-modal nid-review-modal" role="dialog" aria-modal="true" aria-labelledby="nid-review-title">
+          <header>
+            <div>
+              <span className="nid-eyebrow">ADMIN VERIFICATION DECISION</span>
+              <h2 id="nid-review-title">{reviewDecision === "approved" ? "Approve NID verification?" : "Reject NID verification?"}</h2>
+            </div>
+            <button type="button" className="nid-close" onClick={() => setReviewSelected(null)} disabled={saving} aria-label="Close">×</button>
+          </header>
+          <p className="nid-modal-user">{reviewSelected.full_name} · {reviewSelected.mobile}</p>
+          {reviewDecision === "approved"
+            ? <p className="nid-edit-note">Approval will make this submission the user's active approved NID record. If an older approved record exists, it remains active until this approval succeeds.</p>
+            : <label className="nid-reason-field">Rejection reason (required)<textarea maxLength={1000} rows={4} value={reviewReason} onChange={(e) => setReviewReason(e.target.value)} placeholder="Explain why this NID submission is rejected (at least 5 characters)." /></label>}
+          {reviewDecision === "approved" && <label className="nid-reason-field">Review note (optional)<textarea maxLength={1000} rows={3} value={reviewReason} onChange={(e) => setReviewReason(e.target.value)} placeholder="Optional internal review note." /></label>}
+          <div className="nid-modal-actions">
+            <button type="button" className="nid-secondary" onClick={() => setReviewSelected(null)} disabled={saving}>Cancel</button>
+            <button type="button" className={reviewDecision === "approved" ? "nid-approve" : "nid-reject"} onClick={() => void submitReview()} disabled={saving || (reviewDecision === "rejected" && reviewReason.trim().length < 5)}>
+              {saving ? "Saving…" : reviewDecision === "approved" ? "Confirm approval" : "Confirm rejection"}
             </button>
           </div>
         </section>
