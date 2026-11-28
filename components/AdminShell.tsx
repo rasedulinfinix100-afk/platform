@@ -5,7 +5,7 @@ import {useEffect,useState} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {useAuth} from "@/components/AuthProvider";
 const root="/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/";
-const links=[["Dashboard",root],["User Management",root+"User-Management/"],["Deposit Manager",root+"Deposit-Management/"],["Withdrawal Manager",root+"Withdrawal-Management/"],["App Settings",root+"App-Settings/"]] as const;
+const links=[["Dashboard",root],["User Management",root+"User-Management/"],["NID Verification",root+"NID-Verification/"],["Deposit Manager",root+"Deposit-Management/"],["Withdrawal Manager",root+"Withdrawal-Management/"],["App Settings",root+"App-Settings/"]] as const;
 export function AdminShell({children}:{children:React.ReactNode}){
  const [open,setOpen]=useState(false);const [logoutError,setLogoutError]=useState("");
  const path=usePathname();const router=useRouter();const {user,logout}=useAuth();
