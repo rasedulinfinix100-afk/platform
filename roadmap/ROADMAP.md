@@ -97,7 +97,6 @@ Record each meaningful change here. The reason is as important as the change its
 - **Remaining checks:** Session restoration after browser reload, refresh-token renewal, and logout UX from the frontend; published-site tests remain dependent on resolving the separate GitHub Pages build failure.
 
 ## 4. Next actions
-
 1. In Supabase Auth Providers, keep Phone provider OFF and verify Email provider is ON; do not configure Twilio or SMS.
 2. Retest Registration with a fresh valid Bangladesh mobile number, strong password, and fresh Turnstile challenge.
 3. Verify the new Auth user has an internal `.invalid` email identity and the matching `profiles.mobile` record.
@@ -197,8 +196,7 @@ Use this structure:
 - **Files/services reviewed (read-only):**
   - `components/AuthProvider.tsx`
   - `app/Client/Auth/Login/page.tsx`
-  - `app/Client/Auth/Register/page.tsx`
-  - Supabase Edge Function `auth`, active version 8
+  - `app/Client/Auth/Register/page.tsx`  - Supabase Edge Function `auth`, active version 8
 - **Code review findings:**
   - Login uses the published Supabase Auth Edge Function and establishes a returned access/refresh-token session.
   - Registration requires Cloudflare Turnstile, validates matching passwords, calls the Edge Function, and establishes the returned session.
@@ -264,3 +262,20 @@ Use this structure:
 - **Dependency risk:** The failed workflow's dependency install reported Next.js 15.5.6 as vulnerable and npm reported 3 vulnerabilities (2 high, 1 critical). Dependency upgrade and audit remediation are not included in this Profile-only repair and must be handled before production financial flows.
 - **Remaining blockers before real-money Deposit/Withdrawal:** (1) confirm current GitHub Actions build/deploy passes; (2) upgrade/audit vulnerable frontend dependencies; (3) enable leaked-password protection; (4) restrict Edge Function CORS to the production site and approved local development origins; (5) design and implement server-side payment provider/webhook verification, immutable wallet ledger, idempotency, deposit reconciliation, withdrawal approval/risk checks, and admin audit trail; (6) implement admin NID review actions and verify role authorization. Every SQL change requires its exact backup to be saved and checked before execution.
 - **Files/services changed in this audit:** Only `app/m/UserProfiles/page.tsx` was corrected. No SQL or Edge Function configuration was changed.
+
+### 2026-11-28 — Profile completion gate and remaining work recorded
+
+- **Area:** Profile / NID verification / Account Card / Auth security
+- **Why this task was done:** User explicitly instructed that all remaining Profile work must be recorded in the roadmap and completed before any work begins on other application files, including Deposit and Withdrawal.
+- **Profile completion gate (all remain open until verified):**
+  1. **Admin NID Approve/Reject workflow — Pending.** Implement secure admin-only review actions, enforce trusted admin authorization from `app_metadata` (never user-editable metadata), record reviewer/time/reason, and test approve/reject.
+  2. **Approved NID details workflow — Pending.** On approval, securely copy verified NID fields into `nid_approved_details`; define how the user Profile retrieves and displays only the approved details without exposing private records to other users.
+  3. **Email verification — Pending.** Design and implement verified contact-email ownership confirmation and update the Profile UI/status. Existing app identity uses an internal `.invalid` email mapping, so contact-email verification must be separate from the hidden Auth identity; verify Supabase provider/template/delivery configuration first.
+  4. **Real user-session Profile testing — Pending.** Test Profile on the published GitHub Pages site using the user's own authenticated browser session: card creation/reveal/hide, NID upload/submission/status, profile edits, session restoration/expiry behavior, and authorization boundaries. Never request passwords or access/refresh tokens.
+  5. **Leaked Password Protection — Pending.** Enable Supabase Auth leaked-password protection and verify the effective setting and password rejection behavior.
+- **Account Card finding:** The live schema has `public.account_cards` with one row per Auth user, a unique 16-digit card number, and `pin_ciphertext`. The active `account-security` Edge Function implements `card.create`: it validates a four-digit non-repeating PIN, generates a random card number, encrypts the PIN using AES-256-GCM with the server-side `CARD_PIN_ENCRYPTION_KEY`, and writes the row using the service role. Therefore, direct SQL insertion is not the safe creation path; SQL cannot safely substitute the function's secret-backed encryption flow.
+- **Account Card status:** Two Auth users and two matching Profile rows exist; `account_cards` currently has 0 rows. Card creation for the intended profile(s) remains pending user selection and authenticated session-based creation. No card numbers or PINs were generated in this task.
+- **SQL / data changes:** Read-only checks only. No SQL mutation was executed. No SQL backup was needed because no SQL was run.
+- **Files/services changed:** Only `roadmap/ROADMAP.md`.
+- **Scope lock:** Do not inspect or modify Deposit, Withdrawal, Wallet, or unrelated application files while this Profile completion gate is open. Work only on Profile-related files, the required admin review flow, Auth settings, and necessary Profile backend/security components.
+- **Next action:** Confirm which existing Profile account(s) should receive a card and arrange each user's own four-digit PIN through the authenticated Profile `card.create` flow. Then proceed with the five Profile completion items in order, documenting each pause, blocker, test, and completion here.
