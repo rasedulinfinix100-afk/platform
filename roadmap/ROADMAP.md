@@ -405,3 +405,19 @@ Use this structure:
 - **SQL:** No SQL executed and no database or Supabase service changed.
 - **Historical SQL backup verification:** The repository contains the two recovered notebook SQL backups at `supabase/sql-backups/profiles-service-role-permissions.sql` and `supabase/sql-backups/mobile-identity-mapping-password-auth.sql`, plus five applied-migration recovery files under `supabase/sql-backups/applied-migrations/`. The historical SQL files are recovery copies; do not re-run them on production. Earlier roadmap records identify the remaining NID/account-card draft notebook exports as not yet fully archived.
 - **Roadmap status:** This entry records the approved UI changes. It does not mark the GitHub Pages deployment successful; the new Actions run must complete successfully before production availability is claimed.
+
+
+### 2026-11-29 — Admin NID Verification Management implementation
+
+- **Area:** Admin Panel / NID identity verification
+- **Approval:** User explicitly approved implementation and requested careful verification.
+- **Live schema findings:** `public.profile_verifications`, `public.nid_approved_details`, and `public.admin_audit_log` already exist. Required six NID fields exist. RLS is enabled on all three tables. No verification submissions or approved NID rows existed at the time of inspection.
+- **Storage findings:** Private bucket `profile-verification-documents` exists with a 400 KiB file-size limit and JPEG, PNG, PDF MIME types. Existing Storage policies let users access only their own folder; the Admin Function uses a 60-second signed URL after validating the stored path's user folder.
+- **Security design:** No direct `anon` or `authenticated` table grants/policies were added. A new SECURITY INVOKER RPC is executable only by `service_role`; the Edge Function first validates the bearer token with Auth and requires trusted `app_metadata.role = admin`.
+- **Atomic edit behavior:** The RPC locks the verification row, updates only the six NID identity fields, mirrors changes to `nid_approved_details` only when the source verification is already approved, and writes an audit record in the same transaction. If the approved mirror is missing or audit insert fails, PostgreSQL rolls back the entire operation. Verification status is not changed by an edit.
+- **Backup:** Saved and read back before applying: `supabase/sql-backups/007-admin-nid-verification-edit/007-admin-nid-verification-edit.sql`.
+- **Migration:** `supabase/migrations/20261129000200_admin_nid_verification_edit.sql`; applied successfully after exact backup/migration content comparison.
+- **Database verification:** Confirmed the RPC is SECURITY INVOKER; EXECUTE is true for `service_role` and false for `authenticated`, `anon`, and `PUBLIC`.
+- **Files added/updated:** New Admin NID Verification page and CSS; new typed API helper; new Edge Function source; Admin navigation link. No existing customer UX or other Admin sections intentionally changed.
+- **Implementation status:** Frontend and Edge Function source committed; function deployment and CI/build verification remain to be completed.
+- **Remaining checks:** Verify deployed function version/source, GitHub Actions build/deploy, and authenticated Admin browser workflow. No live verification rows were available for a real edit test.
