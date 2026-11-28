@@ -301,3 +301,18 @@ Use this structure:
 - **Files/services changed in this preflight:** Only this roadmap file and the Supabase preflight notebook. No application source files, Edge Functions, Auth metadata, or database rows were modified.
 - **Verification:** Confirmed live schema, migrations, Edge Function versions/configuration, Security Advisor, and Auth metadata with read-only checks. Confirmed the GitHub Admin Panel root currently renders a preview without an admin authorization guard.
 - **Next action:** Implement the dedicated Admin Edge Function and UI/guards, assign the sole trusted Admin role through a secure server-side path, then test Admin success, normal-user denial, unauthenticated denial, direct URL access, and API-level denial. Verify the GitHub Pages build and Edge Function deployment before declaring completion.
+
+
+### 2026-11-29 — Admin User Management implementation
+
+- **Area:** Admin Panel / User Management
+- **Changes:** Added a dedicated `admin-user-management` Edge Function (ACTIVE v1) without modifying the existing `auth` or `account-security` functions.
+- **Authorization:** Every request verifies the bearer token with Supabase Auth and requires trusted `app_metadata.role === "admin"`. The endpoint exposes only a session authorization result, paginated user listing, and controlled account-status updates.
+- **Data scope:** Reads the existing `profiles` fields needed for the user list. Status updates use the existing `profiles.account_status` and write to the existing server-only `admin_audit_log`. No tables, columns, policies, SQL functions, triggers, or SQL schema were changed.
+- **Safeguards:** Rejects non-admin callers; prevents an administrator from changing their own status or another admin's status; requires a reason for status changes; attempts to roll back a profile status change if audit logging fails. Sensitive NID/card/IP fields are not returned.
+- **Frontend:** Added reusable `AdminRouteGuard` and `adminApi`; protected Admin Panel root and User Management route; added searchable/paginated user list, account-status dialog, and separate desktop/mobile CSS.
+- **GitHub files:** Added `components/AdminRouteGuard.tsx`, `components/adminApi.ts`, and `supabase/functions/admin-user-management/index.ts`; updated Admin Panel root and User Management page; added User Management desktop/mobile styles.
+- **SQL safety:** No SQL was executed. No existing SQL function, table, row, policy, or schema was modified.
+- **Existing services:** Existing Supabase `auth` v12 and `account-security` v2 were left unchanged.
+- **Remaining setup/blockers:** The selected sole Admin account still needs trusted `app_metadata.role = "admin"` assigned through Supabase Dashboard/Auth Admin. The connected tools do not expose a safe direct Auth-user metadata update operation. Do not create a public bootstrap endpoint. Account status currently updates the existing profile status field; enforcing sign-in denial for suspended/blocked accounts requires a separately reviewed change to the existing authentication flow and is not claimed complete here.
+- **Verification:** Edge Function deployment returned ACTIVE v1. GitHub Pages workflow/build status is pending; do not treat the frontend as deployed until the latest run succeeds. Admin and non-admin live API tests remain pending until the sole Admin role is assigned.
