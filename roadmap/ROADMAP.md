@@ -393,3 +393,15 @@ Use this structure:
 - **Verification status:** Edge Function deployment returned ACTIVE v2. GitHub files were re-fetched after commit for integrity review. Authenticated promote/remove, non-primary Admin denial, unauthenticated denial, audit rollback, and live mobile/browser UI tests remain pending because no live user access token/browser session was used. GitHub Pages build/deploy status must be checked before treating the frontend as live.
 - **Concurrency note:** The primary-admin-only control prevents other Admin accounts from racing role changes. Rapid simultaneous role changes by the primary account remain a test case; do not use Dashboard edits while a Panel role change is in progress.
 - **Next action:** Verify the GitHub Actions build/deploy, then test from the primary Admin's own logged-in browser: list users, promote a test account, confirm its trusted Admin access, remove the role, and confirm denial. Also test normal Admin cannot manage roles and unauthenticated callers are denied. Do not test by modifying the protected primary Admin.
+
+### 2026-11-29 — Admin Panel independent shell and User Management dialog repair
+
+- **Area:** Admin Panel layout / User Management UI / GitHub Pages build
+- **Approval:** User explicitly approved correcting the existing frontend, creating required new files, and committing the work.
+- **Verified blocker before change:** Latest Actions run #340 (commit `eaa6e5e2eb394b6dd2103e2cbb0fe2fa0acec51f`) compiled Next.js but failed during lint on unescaped quotation marks and apostrophe in the User Management role fallback instructions; deploy was skipped.
+- **Admin layout:** Added a dedicated Admin layout and shell with its own fixed header, fullscreen navigation drawer, independent footer, and mobile quick-navigation bar. Admin routes are wrapped in the existing AdminRouteGuard. Customer SiteShell is removed from the Admin Panel root and User Management page.
+- **User Management dialog:** Replaced the native platform select with a custom in-page status picker; reduced the modal backdrop opacity; added bounded viewport height, internal scrolling, and mobile-safe action layout.
+- **Build lint repair:** Escaped quoted role JSON and apostrophe in JSX text.
+- **SQL:** No SQL executed and no database or Supabase service changed.
+- **Historical SQL backup verification:** The repository contains the two recovered notebook SQL backups at `supabase/sql-backups/profiles-service-role-permissions.sql` and `supabase/sql-backups/mobile-identity-mapping-password-auth.sql`, plus five applied-migration recovery files under `supabase/sql-backups/applied-migrations/`. The historical SQL files are recovery copies; do not re-run them on production. Earlier roadmap records identify the remaining NID/account-card draft notebook exports as not yet fully archived.
+- **Roadmap status:** This entry records the approved UI changes. It does not mark the GitHub Pages deployment successful; the new Actions run must complete successfully before production availability is claimed.
