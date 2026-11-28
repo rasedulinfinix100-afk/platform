@@ -100,9 +100,16 @@ function ProfileContent(){
     }finally{setUploading(false);}
   }
   async function createCard(){
-    if(!token)return;setCardBusy(true);setError("");setMessage("");
-    try{const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.create",pin:cardPinInput})});setCard((result as {card:CardData}).card??null);setCardPinInput("");setMessage("Your account card is ready.");}
-    catch(e){setError(e instanceof Error?e.message:"Could not create card.");}finally{setCardBusy(false);}
+    setError("");setMessage("");
+    if(!token){setError("Your login session is not ready. Please refresh the page or sign in again.");return;}
+    if(!/^\d{4}$/.test(cardPinInput)){setError("Enter a four-digit card PIN.");return;}
+    setCardBusy(true);
+    try{
+      const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.create",pin:cardPinInput})}) as {card?:CardData;message?:string};
+      if(!result.card)throw new Error("The server did not confirm card creation. Please try again.");
+      setCard(result.card);setCardPinInput("");setMessage(result.message||"Your account card is ready.");
+    }catch(e){setError(e instanceof Error?e.message:"Could not create card. Please try again.");}
+    finally{setCardBusy(false);}
   }
   async function revealCard(){
     if(!token)return;setCardBusy(true);setError("");setMessage("");
@@ -123,9 +130,11 @@ function ProfileContent(){
         <div className="profile-card-top"><span className="profile-card-chip"><Icon name="chip"/></span></div>
         <div className="profile-card-number">{cardNumber?cardNumber.replace(/(.{4})/g,"$1 ").trim():card?.masked_number??"•••• •••• •••• ••••"}</div>
         <div className="profile-card-bottom"><div><span className="profile-card-caption">CARD HOLDER</span><strong>{holder.toUpperCase()}</strong></div><div className="profile-card-pin"><span className="profile-card-caption">PIN CODE</span><strong>{cardPin??"••••"}</strong></div></div>
-        <div className="profile-card-controls">{card?<button type="button" disabled={cardBusy} onClick={()=>{if(cardNumber){setCardNumber(null);setCardPin(null);}else void revealCard();}}>{cardBusy?"Please wait…":cardNumber?"Hide details":"Reveal securely"}</button>:<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\\D/g,"").slice(0,4))} placeholder="Set 4-digit PIN"/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?"Creating…":"Create card"}</button></div>}</div>
+        <div className="profile-card-controls">{card?<button type="button" disabled={cardBusy} onClick={()=>{if(cardNumber){setCardNumber(null);setCardPin(null);}else void revealCard();}}>{cardBusy?"Please wait…":cardNumber?"Hide details":"Reveal securely"}</button>:<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="Set 4-digit PIN"/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?"Creating…":"Create card"}</button></div>}</div>
       </div>
     </section>
+    {!section&&message&&<p className="profile-success" role="status">{message}</p>}
+    {!section&&error&&<p className="profile-error" role="alert">{error}</p>}
     {settingsOpen&&<div className="profile-drawer-backdrop" role="presentation" onClick={()=>setSettingsOpen(false)}>
       <aside className="profile-drawer" role="dialog" aria-modal="true" aria-labelledby="profile-drawer-title" onClick={e=>e.stopPropagation()}>
         <div className="profile-drawer-heading"><div><span className="profile-eyebrow">LOTTO BD</span><h2 id="profile-drawer-title">Settings</h2></div><button type="button" className="profile-settings-close" aria-label="Close settings" onClick={()=>setSettingsOpen(false)}><Icon name="close"/></button></div>
