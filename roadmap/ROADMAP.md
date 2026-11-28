@@ -316,3 +316,29 @@ Use this structure:
 - **Existing services:** Existing Supabase `auth` v12 and `account-security` v2 were left unchanged.
 - **Remaining setup/blockers:** The selected sole Admin account still needs trusted `app_metadata.role = "admin"` assigned through Supabase Dashboard/Auth Admin. The connected tools do not expose a safe direct Auth-user metadata update operation. Do not create a public bootstrap endpoint. Account status currently updates the existing profile status field; enforcing sign-in denial for suspended/blocked accounts requires a separately reviewed change to the existing authentication flow and is not claimed complete here.
 - **Verification:** Edge Function deployment returned ACTIVE v1. GitHub Pages workflow/build status is pending; do not treat the frontend as deployed until the latest run succeeds. Admin and non-admin live API tests remain pending until the sole Admin role is assigned.
+
+
+
+### 2026-11-29 — Historical SQL backup recovery and roadmap gap correction
+
+- **Area:** Supabase SQL backup archive / project roadmap completeness
+- **Why this task was done:** User identified that some earlier SQL backups and roadmap history had been omitted, creating gaps in the project record. This recovery restores the exact applied migration SQL from the production migration ledger and records the remaining unrecoverable items explicitly.
+- **Source of truth:** Read-only inspection of `supabase_migrations.schema_migrations` in Supabase project `vdmvgafybznsdyfartfo`. The ledger currently reports five applied migrations:
+  1. `20261128061915_create_profiles`
+  2. `20261128061936_restrict_profile_insert_columns`
+  3. `20261128063740_auth_rate_limits`
+  4. `20261128162652_lotto_bd_nid_account_card_secure_schema_v6`
+  5. `20261128170143_profile_nid_card_security_v7`
+- **Recovered exact SQL backups:** Added five separate files under `supabase/sql-backups/applied-migrations/`, each containing the statement body read from the migration ledger, with its applied version/name and an explicit warning that it is a recovery copy and must not be re-run:
+  - `001-create-profiles.sql`
+  - `002-restrict-profile-insert-columns.sql`
+  - `003-auth-rate-limits.sql`
+  - `004-lotto-bd-nid-account-card-secure-schema-v6.sql`
+  - `005-profile-nid-card-security-v7.sql`
+- **Existing archive retained:** The earlier v7 backup at `supabase/sql-backups/003-profile-nid-card-security-v7/003-profile-nid-card-security-v7.sql` and migration mirror at `supabase/migrations/20261128170143_profile_nid_card_security_v7.sql` were not overwritten or removed. The new canonical recovery folder preserves all five applied migration records in ledger order.
+- **Important distinction:** These five files are backups of SQL that is already applied in production. They are not new migrations and must never be executed again against the current production database.
+- **Other historical SQL records found:** Supabase Notebook metadata confirms saved records for `profiles service_role permissions`, `mobile identity mapping for password auth`, NID/account-card drafts v2-v7, and the Admin User Management read-only preflight. The Notebook-content retrieval interface returned empty content for the referenced notebooks; therefore the exact SQL body for the service_role permission grant and mobile identity mapping change has NOT been recovered into a standalone GitHub SQL file in this pass. Their Notebook references remain recorded elsewhere in this roadmap. Do not reconstruct these SQL statements from summaries or execute anything based on them. Recover exact bodies from the Notebook UI/export or another authoritative source before claiming those archive gaps closed.
+- **Roadmap correction:** This entry supersedes any earlier statement that the repository contained only two SQL backup records. It also preserves the historical status of the Profile completion gate and the Admin User Management work; neither is silently marked complete by this archive recovery.
+- **Database safety:** Only read-only SELECT queries were used to inspect migration history. No SQL mutation, DDL, DML, function deployment, secret change, or database setting change was performed.
+- **GitHub changes:** Five new SQL backup files and this roadmap entry only. No application source code was changed.
+- **Remaining actions:** (1) recover exact SQL bodies for the service_role permission and mobile identity mapping changes; (2) reopen the Supabase Notebook contents for historical NID/account-card drafts if exact draft archive completeness is required; (3) fetch each newly created GitHub file and compare it with the source migration statement body; (4) continue appending all future changes and pauses here.
