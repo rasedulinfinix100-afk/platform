@@ -342,3 +342,19 @@ Use this structure:
 - **Database safety:** Only read-only SELECT queries were used to inspect migration history. No SQL mutation, DDL, DML, function deployment, secret change, or database setting change was performed.
 - **GitHub changes:** Five new SQL backup files and this roadmap entry only. No application source code was changed.
 - **Remaining actions:** (1) recover exact SQL bodies for the service_role permission and mobile identity mapping changes; (2) reopen the Supabase Notebook contents for historical NID/account-card drafts if exact draft archive completeness is required; (3) fetch each newly created GitHub file and compare it with the source migration statement body; (4) continue appending all future changes and pauses here.
+
+
+### 2026-11-29 — Second-pass recovery attempt for the two historical SQL backups
+
+- **Requested recovery targets:**
+  1. Supabase Notebook **SQL Backup - profiles service_role permissions** (ID: `b92a81c9-600e-40b0-9b02-0c3bfb6875b6`).
+  2. Supabase Notebook **SQL Backup - mobile identity mapping for password auth** (ID: `8b1a7bdf-7315-461c-829b-889fe4326276`).
+- **Notebook metadata:** Both records remain present in the Supabase Notebook listing, including their original names, timestamps, and descriptions.
+- **Content retrieval attempts:** Re-requested both Notebook records through the Supabase Notebook content operation multiple times. Each request returned an empty object with no cells or SQL text. Other known notebooks were also tested and returned the same empty result, indicating the current content retrieval interface is not exposing notebook bodies in this session.
+- **Repository search:** Searched the connected GitHub repository for the two backup topics and checked the repository file tree and commit history. No exact SQL body or separate historical backup copy for either target was found.
+- **What the roadmap can confirm (not a substitute for SQL):**
+  - The service-role repair granted only INSERT and SELECT on `public.profiles` to `service_role`; RLS remained enabled and no grants were made to `anon` or `authenticated`.
+  - The mobile identity change made `profiles.mobile` NOT NULL, Bangladesh E.164 format-constrained, and UNIQUE. The prior precheck recorded zero rows in `auth.users` and `public.profiles`.
+- **Recovery status:** **NOT RECOVERED — exact SQL text remains unavailable.** These descriptions and verified schema outcomes are not sufficient evidence to recreate the original SQL verbatim. No guessed SQL file was created.
+- **Required next step:** Export/download each original SQL cell from the Supabase Dashboard Notebook UI, or paste the exact SQL text here. Once received, compare it against the live schema/history as appropriate, label each file accurately as an already-applied historical backup, and commit the exact text to `supabase/sql-backups/`.
+- **Safety:** No SQL was executed. No database objects, grants, policies, Edge Functions, secrets, or settings were changed in this recovery attempt. Only this roadmap note was added.
