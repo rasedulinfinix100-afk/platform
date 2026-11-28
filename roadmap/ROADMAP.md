@@ -358,3 +358,21 @@ Use this structure:
 - **Recovery status:** **NOT RECOVERED — exact SQL text remains unavailable.** These descriptions and verified schema outcomes are not sufficient evidence to recreate the original SQL verbatim. No guessed SQL file was created.
 - **Required next step:** Export/download each original SQL cell from the Supabase Dashboard Notebook UI, or paste the exact SQL text here. Once received, compare it against the live schema/history as appropriate, label each file accurately as an already-applied historical backup, and commit the exact text to `supabase/sql-backups/`.
 - **Safety:** No SQL was executed. No database objects, grants, policies, Edge Functions, secrets, or settings were changed in this recovery attempt. Only this roadmap note was added.
+
+
+### 2026-11-29 — Two historical SQL Notebook exports recovered
+
+- **Area:** Historical SQL backup archive / roadmap correction
+- **Source files:** User-exported Supabase Explorer Notebook PDFs:
+  - `SQL Backup - profiles service_role permissions.pdf` (Notebook ID `b92a81c9-600e-40b0-9b02-0c3bfb6875b6`).
+  - `SQL Backup - mobile identity mapping for password auth.pdf` (Notebook ID `8b1a7bdf-7315-461c-829b-889fe4326276`).
+- **Exact SQL recovered:** Saved the SQL statements exactly as shown in the PDF exports to:
+  - `supabase/sql-backups/profiles-service-role-permissions.sql`
+  - `supabase/sql-backups/mobile-identity-mapping-password-auth.sql`
+- **Notebook execution status:** Both PDF exports explicitly state “Query has not been run” in their respective notebooks. This does not prove the SQL was never applied by another route. The earlier project work history records both changes as applied/verified.
+- **Read-only live verification:** Supabase migration ledger still lists the same five applied migrations. Live `public.profiles` has RLS enabled; `mobile` is NOT NULL, has the Bangladesh E.164 format CHECK, and is UNIQUE. No SQL mutation was run during this recovery.
+- **Important grant distinction:** The existing roadmap records that `service_role` INSERT and SELECT on `public.profiles` were verified after the original repair. The current table-list inspection confirms the table and RLS state but does not itself independently enumerate role grants.
+- **Safety labels:** Both new files are historical recovery copies, not new migrations. Do not execute or re-run them on production.
+- **Roadmap correction:** This entry supersedes the earlier “NOT RECOVERED” status for these two specific SQL bodies. The two exact Notebook SQL bodies are now recovered and archived. Other historical NID/account-card draft notebooks remain outside this completed scope.
+- **Files/services changed:** Two new SQL backup files and this roadmap entry only. No application code, Edge Functions, secrets, database objects, grants, or settings were changed.
+- **Next action:** Historical recovery for these two Notebook SQL backups is complete. Continue with the next approved project task; retain all existing applied-migration backups as recovery-only files.
