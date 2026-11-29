@@ -1,70 +1,72 @@
 "use client";
-import {useEffect,useState,type FormEvent} from "react";
-import {useRouter} from "next/navigation";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {SiteShell} from "@/components/SiteShell";
 import {AuthGate} from "@/components/AuthGate";
 import {PremiumIcon} from "@/components/PremiumIcon";
-import {cryptoDepositConfig,depositChannels,depositMethods,fiatPaymentAccounts} from "@/lib/demo-config";
+import {financialRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod,type FinancialRecord} from "@/lib/financialApi";
 import "./deposit.css";
-const amounts=[100,500,5000,50000];
-const cryptoMethods=["USDT (BEP20)","USDT (TRC20)","USDT (ERC20)"] as const;
-type PaymentMode="fiat"|"crypto";
+
 export default function DepositPage(){
- const router=useRouter();
- const [mode,setMode]=useState<PaymentMode>("fiat");
- const [channel,setChannel]=useState<string>("channel-one");
- const [method,setMethod]=useState<string>("Nagad");
+ const [currency,setCurrency]=useState<Currency>("BDT");
+ const [methods,setMethods]=useState<PaymentMethod[]>([]);
+ const [selected,setSelected]=useState("");
  const [amount,setAmount]=useState("100");
  const [sender,setSender]=useState("");
- const [transactionId,setTransactionId]=useState("");
- const [proof,setProof]=useState<File|null>(null);
- const [modal,setModal]=useState(false);
- const [verification,setVerification]=useState<"idle"|"checking"|"success">("idle");
- const [processing,setProcessing]=useState(false);
+ const [reference,setReference]=useState("");
+ const [records,setRecords]=useState<FinancialRecord[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
- const selectedChannel=depositChannels.find(c=>c.id===channel)?.name??"Channel One";
- const isCrypto=mode==="crypto";
- const cryptoConfig=isCrypto?cryptoDepositConfig[method as keyof typeof cryptoDepositConfig]:null;
- const paymentNumber=fiatPaymentAccounts[channel]?.[method]??"";
- const currency=isCrypto?"USDT":"BDT";
- const methods:readonly string[]=isCrypto?cryptoMethods:depositMethods.filter(m=>m!=="USDT");
- useEffect(()=>{if(!modal)return;const previous=document.body.style.overflow;document.body.style.overflow="hidden";const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape")setModal(false)};window.addEventListener("keydown",onKey);return()=>{document.body.style.overflow=previous;window.removeEventListener("keydown",onKey)}},[modal]);
- useEffect(()=>{if(!processing)return;const timer=window.setTimeout(()=>router.push("/"),2100);return()=>window.clearTimeout(timer)},[processing,router]);
- function resetForm(){setSender("");setTransactionId("");setProof(null);setNotice("");}
- function changeMode(next:PaymentMode){setMode(next);setMethod(next==="crypto"?cryptoMethods[0]:"Nagad");setAmount(next==="crypto"?"":"100");resetForm();}
- function openReview(event:FormEvent<HTMLFormElement>){event.preventDefault();setNotice("");setVerification("checking")}
- useEffect(()=>{if(verification==="idle")return;const duration=verification==="checking"?2100:1900;const timer=window.setTimeout(()=>{if(verification==="checking")setVerification("success");else{setVerification("idle");setModal(true)}},duration);return()=>window.clearTimeout(timer)},[verification]);
- function confirmDeposit(){setProcessing(true)}
- function updateTransactionId(value:string){setTransactionId(value.toUpperCase().replace(/[^A-Z0-9]/g,""))}
+ const load=useCallback(async()=>{
+  setLoading(true);setError("");
+  try{
+   const [m,r]=await Promise.all([
+    financialRequest<{methods:PaymentMethod[]}>({action:"payment-methods.list",currency}),
+    financialRequest<{records:FinancialRecord[]}>({action:"deposit.mine"})
+   ]);
+   setMethods(m.methods);setSelected(old=>m.methods.some(x=>x.id===old)?old:(m.methods[0]?.id??""));
+   setRecords(r.records.filter(x=>x.currency===currency));
+  }catch(e){setError(e instanceof Error?e.message:"Could not load deposit information.");}
+  finally{setLoading(false);}
+ },[currency]);
+ useEffect(()=>{void load();},[load]);
+ const method=methods.find(x=>x.id===selected);
+ async function submit(e:FormEvent){
+  e.preventDefault();setBusy(true);setError("");setNotice("");
+  try{
+   if(!method)throw new Error("No enabled payment method is available.");
+   const amount_atomic=toAtomic(amount,currency);
+   const payload:Record<string,unknown>={action:"deposit.create",currency,amount_atomic,payment_method:method.id,transaction_reference:reference.trim()};
+   if(currency==="BDT"){payload.payment_channel=method.channel;payload.sender_number=sender.trim();}
+   else{payload.network="BEP20";payload.sender_wallet_address=sender.trim();}
+   const result=await financialRequest<{deposit:{reference_no:string;status:string}}>(payload);
+   setNotice("Deposit request submitted. Reference: "+result.deposit.reference_no+". Wallet credit requires Admin verification.");
+   setAmount(currency==="BDT"?"100":"");setSender("");setReference("");
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Deposit request failed.");}
+  finally{setBusy(false);}
+ }
  return <AuthGate><SiteShell>
-  <section className="deposit-mode-switch" role="group" aria-label="Deposit type">
-   <button type="button" className={mode==="fiat"?"deposit-mode-tab active":"deposit-mode-tab"} onClick={()=>changeMode("fiat")} aria-pressed={mode==="fiat"}>Fiat</button>
-   <button type="button" className={mode==="crypto"?"deposit-mode-tab active":"deposit-mode-tab"} onClick={()=>changeMode("crypto")} aria-pressed={mode==="crypto"}>Crypto</button>
-  </section>
-  {!isCrypto&&<>
-   <h2 className="section-title">Deposit Channel</h2>
-   <div className="channel-list" role="group" aria-label="Deposit channel">{depositChannels.map(c=><button type="button" className={channel===c.id?"channel active":"channel"} key={c.id} onClick={()=>setChannel(c.id)}>{c.name}</button>)}</div>
-  </>}
-  <h2 className="section-title">{isCrypto?"Crypto Network":"Deposit Method"}</h2>
-  <div className="deposit-method-grid" role="group" aria-label={isCrypto?"Select crypto network":"Select deposit method"}>{methods.map(m=><button type="button" className={method===m?"deposit-method selected":"deposit-method"} key={m} onClick={()=>{setMethod(m);setNotice("")}} aria-pressed={method===m}><span className={`payment-logo logo-${m.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`}>{m.includes("USDT")?"₮":m==="bKash"?"bKash":m==="Nagad"?"N":m==="Rocket"?"R":m==="Upay"?"U":"C"}</span><strong>{m}</strong><span className="method-select-mark">{method===m?"✓":""}</span></button>)}</div>
-  <form className="deposit-form" onSubmit={openReview}>
-   <div className="wallet-section-title"><h2>Deposit Amount</h2><span>{isCrypto?"Enter amount in USDT":"BDT 100 – 50,000"}</span></div>
-   <label className="amount-input-wrap"><span>{isCrypto?"₮":"৳"}</span><input aria-label={`Deposit amount in ${currency}`} type="number" min={isCrypto?"0.000001":"100"} max={isCrypto?undefined:"50000"} step={isCrypto?"0.000001":"1"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
-   {!isCrypto&&<div className="quick-amount-grid">{amounts.map(value=><button type="button" key={value} className={Number(amount)===value?"quick-amount active":"quick-amount"} onClick={()=>setAmount(String(value))}>BDT {value.toLocaleString("en-US")}</button>)}</div>}
-   <div className="payment-instructions">
-    <div className="wallet-section-title"><h2>{method} Payment Details</h2><span>{isCrypto?"Network transfer":selectedChannel}</span></div>
-    {isCrypto?<><div className="payment-account-card"><strong>{cryptoConfig?.walletAddress||"Wallet address not configured"}</strong></div><div className="payment-qr-placeholder">{cryptoConfig?.qrImageUrl?<img className="payment-qr-image" src={cryptoConfig.qrImageUrl} alt={`${method} deposit QR code`}/>:<><PremiumIcon name="wallet" size={27}/><strong>{method} QR Code</strong></>}</div></>:<div className="payment-account-card fiat-payment-number"><strong>{paymentNumber}</strong></div>}
-   </div>
-   <div className="manual-payment-fields">
-    <h2>Payment Confirmation Details</h2>
-    <label className="payment-field"><span>{isCrypto?"Your Sending Wallet Address":`Your ${method} Sender Number`}</span><input type="text" autoComplete="off" value={sender} onChange={e=>setSender(e.target.value.replace(/[^A-Za-z0-9+@._-]/g,""))} placeholder={isCrypto?"Enter your sending wallet address":"Enter the number you paid from"} required/></label>
-    <label className="payment-field"><span>{isCrypto?"Transaction Hash":"Transaction ID"}</span><input type="text" inputMode="text" autoComplete="off" minLength={8} pattern="[A-Z0-9]{8,}" title="Use at least 8 English uppercase letters or numbers. Lowercase and Bangla characters are not allowed." value={transactionId} onChange={e=>updateTransactionId(e.target.value)} placeholder="Minimum 8 characters (A–Z, 0–9)" required/><small className="transaction-id-hint">Minimum 8 characters · English A–Z and 0–9 only</small></label>
-    <label className="payment-field"><span>Payment Screenshot / Photo</span><input className="proof-file-input" type="file" accept="image/*" onChange={e=>setProof(e.target.files?.[0]??null)} required/><span className="proof-file-name">{proof?proof.name:"Upload payment screenshot (JPG, PNG)"}</span></label>
-   </div>
-   <button className="deposit-review-button" type="submit" disabled={verification!=="idle"||processing}>Deposit Via {method}<PremiumIcon name="chevron" size={19}/></button>
-  </form>
-  {verification!=="idle"&&<div className="transaction-verify-screen" role="status" aria-live="assertive"><div className={verification==="checking"?"verify-emblem is-spinning":"verify-emblem is-success"}>{verification==="checking"?<PremiumIcon name="transactions" size={31}/>:<svg viewBox="0 0 24 24" width="31" height="31" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m5 12 4 4L19 6"/></svg>}</div><strong>{verification==="checking"?"Verify Transaction":"Successfully Verify Transaction"}</strong><span>{verification==="checking"?"Checking your entered payment details...":"Your details are ready for final review."}</span><div className="verify-progress"><i/></div></div>}
+  <section className="deposit-heading"><span className="eyebrow">WALLET · DEPOSIT</span><h1>Deposit Funds</h1><p>Submit payment details for manual verification. Your wallet is credited only after Admin approval.</p></section>
+  <div className="deposit-mode-switch" role="group" aria-label="Currency">
+   <button type="button" className={currency==="BDT"?"deposit-mode-tab active":"deposit-mode-tab"} onClick={()=>{setCurrency("BDT");setAmount("100");setSender("");setReference("");}}>BDT · Local</button>
+   <button type="button" className={currency==="USDT"?"deposit-mode-tab active":"deposit-mode-tab"} onClick={()=>{setCurrency("USDT");setAmount("");setSender("");setReference("");}}>USDT · BEP20</button>
+  </div>
+  {error&&<p className="deposit-demo-notice" role="alert">{error}</p>}
   {notice&&<p className="deposit-demo-notice" role="status">{notice}</p>}
-  {modal&&<div className="deposit-confirm-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false)}}><section className="deposit-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="deposit-confirm-title"><div className="confirm-modal-header"><span>DEPOSIT REVIEW</span><button type="button" onClick={()=>setModal(false)} aria-label="Close confirmation"><PremiumIcon name="close" size={23}/></button></div><h2 id="deposit-confirm-title">Confirm your deposit details</h2><p className="confirm-modal-subtitle">Review the information before the final confirmation.</p><div className="confirm-summary"><div><span>Payment Type</span><strong>{isCrypto?"Crypto":"Fiat"}</strong></div>{!isCrypto&&<div><span>Deposit Channel</span><strong>{selectedChannel}</strong></div>}<div><span>Payment Method</span><strong>{method}</strong></div><div><span>Amount</span><strong>{isCrypto?"₮":"৳"} {Number(amount||0).toLocaleString("en-US")} {currency}</strong></div><div><span>{isCrypto?"Sending Wallet Address":"Sender Number"}</span><strong>{sender}</strong></div><div><span>{isCrypto?"Transaction Hash":"Transaction ID"}</span><strong>{transactionId}</strong></div><div><span>Payment Photo</span><strong className="confirm-proof">{proof?.name??"Not attached"}</strong></div></div><div className="confirm-modal-actions"><button type="button" className="confirm-back-button" onClick={()=>setModal(false)}>Edit Details</button><button type="button" className="confirm-deposit-button" onClick={confirmDeposit} disabled={processing}>{processing?"Processing":"Confirm Deposit"}</button></div><small className="confirm-demo-note">Demo interface: confirmation will not submit a real payment until backend integration is completed.</small></section></div>}
+  {loading?<p className="muted">Loading enabled payment methods…</p>:methods.length===0?<section className="payment-instructions"><strong>No payment method is currently enabled.</strong><p className="payment-help">Admin must configure and enable a real receiving destination before deposits can be accepted.</p></section>:<>
+   <h2 className="section-title">Choose Payment Method</h2>
+   <div className="deposit-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"deposit-method selected":"deposit-method"} onClick={()=>setSelected(m.id)}><span className="payment-logo">{currency==="USDT"?"₮":m.method_name.slice(0,2)}</span><strong>{m.method_name}</strong><span className="method-select-mark">{selected===m.id?"✓":""}</span></button>)}</div>
+   {method&&<form className="deposit-form" onSubmit={submit}>
+    <div className="payment-instructions"><div className="wallet-section-title"><h2>Send Payment To</h2><span>{currency==="USDT"?"BEP20 Network":method.channel}</span></div><div className="payment-account-card"><strong>{method.receiving_destination}</strong></div><p className="payment-help">Check the destination carefully. Do not send to an address from an unofficial source.</p><p className="payment-help">Limits: {fromAtomic(method.min_amount_atomic,currency)} – {fromAtomic(method.max_amount_atomic,currency)} {currency}. Fee: {fromAtomic(method.fee_atomic,currency)} {currency}</p></div>
+    <label className="payment-field"><span>Amount ({currency})</span><input type="number" min="0.01" step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
+    <label className="payment-field"><span>{currency==="BDT"?"Sender Number":"Sending Wallet Address"}</span><input required value={sender} onChange={e=>setSender(e.target.value.trimStart())} placeholder={currency==="BDT"?"01XXXXXXXXX":"Your sending BEP20 address"}/></label>
+    <label className="payment-field"><span>{currency==="BDT"?"Transaction ID":"Transaction Hash"}</span><input required minLength={8} maxLength={160} value={reference} onChange={e=>setReference(e.target.value.trimStart())} placeholder="Enter external transaction reference"/></label>
+    <button className="deposit-review-button" disabled={busy} type="submit">{busy?"Submitting…":"Submit Deposit Request"} <PremiumIcon name="chevron" size={18}/></button>
+   </form>}
+  </>}
+  <h2 className="section-title">Recent Deposit Requests</h2>
+  {records.length===0?<p className="muted">No deposit requests found.</p>:<div className="admin-method-list">{records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>{r.payment_method} · {r.status}</span><small>{new Date(r.created_at).toLocaleString()}</small></article>)}</div>}
  </SiteShell></AuthGate>
 }
