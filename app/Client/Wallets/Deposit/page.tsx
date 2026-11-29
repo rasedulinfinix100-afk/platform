@@ -42,6 +42,7 @@ export default function DepositPage(){
   finally{setLoading(false);}
  },[currency]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{setAmount(currency==="BDT"?"100":"");setSender("");setReference("");setFlow("idle");setDraft(null);setProfile(null);},[currency]);
  const method=methods.find(x=>x.id===selected);
  async function submit(e:FormEvent){
   e.preventDefault();setError("");setNotice("");
