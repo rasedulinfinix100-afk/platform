@@ -3,5 +3,6 @@ import "./globals.css";
 import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/AuthProvider";
+import { CurrencyProvider } from "@/components/CurrencyProvider";
 export const metadata: Metadata = { title: "Lotto", description: "Lottery information and account portal" };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><LanguageProvider><AuthProvider><LoadingOverlay />{children}</AuthProvider></LanguageProvider></body></html>; }
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><LanguageProvider><AuthProvider><CurrencyProvider><LoadingOverlay />{children}</CurrencyProvider></AuthProvider></LanguageProvider></body></html>; }
