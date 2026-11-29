@@ -56,6 +56,15 @@ Deno.serve(async (req: Request) => {
   };
 
   try {
+    if (action === "profile.me") {
+      const { data, error } = await db.from("profiles")
+        .select("full_name,customer_id,mobile")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data || !data.full_name || !data.customer_id) throw new Error("profile_incomplete");
+      return json({ ok: true, profile: { full_name: data.full_name, customer_id: data.customer_id, mobile: data.mobile } });
+    }
     if (action === "payment-methods.list") {
       const currency = typeof body.currency === "string" ? body.currency : null;
       let query = db.from("financial_payment_methods").select("id,currency,method_name,channel,network,receiving_destination,logo_url,qr_image_url,fee_atomic,min_amount_atomic,max_amount_atomic").eq("enabled", true);
