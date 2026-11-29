@@ -170,11 +170,6 @@ async function verificationGet(userId: string) {
       !/^[a-f0-9-]+\.(jpg|png|pdf)$/i.test(segments[1])) {
     throw new Error("The approved NID document reference is invalid.");
   }
-  const { data: signed, error: signedError } = await admin.storage
-    .from(BUCKET).createSignedUrl(path, 60);
-  if (signedError || !signed?.signedUrl) {
-    throw new Error("Could not securely open your approved NID document.");
-  }
   return reply({ verification: {
     id: row.id, status: row.status, submitted_at: row.submitted_at,
     rejection_reason: null,
