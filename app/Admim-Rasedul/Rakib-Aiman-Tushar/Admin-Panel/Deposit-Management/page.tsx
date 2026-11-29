@@ -51,9 +51,10 @@ export default function DepositManagement(){
   <div className="deposit-admin-shortcuts">
    <button type="button" onClick={()=>{setEditingMethodId(null);setConfigModal("BDT");}}>BDT Configuration</button>
    <button type="button" onClick={()=>{setEditingMethodId(null);setConfigModal("USDT");}}>USDT Configuration</button>
-   <button type="button" onClick={()=>setSavedModal(true)}>Saved payment methods</button>
+   <button type="button" onClick={()=>setSavedModal(true)}>Save Method</button>
+   <button type="button" onClick={()=>document.getElementById("deposit-request-list")?.scrollIntoView({behavior:"smooth",block:"start"})}>Deposit Request</button>
   </div>
-  <section className="admin-method-list"><div className="wallet-section-title"><h2>Deposit Requests</h2><select value={status} onChange={e=>setStatus(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All</option></select></div>
+  <section className="admin-method-list" id="deposit-request-list"><div className="wallet-section-title"><h2>Deposit Requests</h2><select value={status} onChange={e=>setStatus(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All</option></select></div>
    {loading?<p className="muted">Loading requests…</p>:records.length===0?<p className="muted">No deposit requests.</p>:records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>User: {r.user_id}</span><span>{r.payment_method} · {r.payment_channel??r.network??""}</span><span>Sender: {r.sender_number??r.sender_wallet_address??"—"}</span><span>Transaction: {r.transaction_reference??"—"}</span><span>Status: {r.status} · {new Date(r.created_at).toLocaleString()}</span>{r.status==="pending"&&<div className="route-actions"><button disabled={busy===r.id} onClick={()=>void review(r.id,"approved")}>Approve & Credit</button><button disabled={busy===r.id} onClick={()=>void review(r.id,"rejected")}>Reject</button></div>}</article>)}
   </section>
   {configModal&&<div className="deposit-admin-modal-backdrop" role="presentation" onMouseDown={()=>{setConfigModal(null);setEditingMethodId(null);}}><section className="deposit-admin-modal" role="dialog" aria-modal="true" aria-labelledby="deposit-config-title" onMouseDown={e=>e.stopPropagation()}>
