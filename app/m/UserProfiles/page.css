@@ -171,3 +171,21 @@
 .profile-nid-fields label{display:grid;gap:6px;color:#b7d1dc;font-size:11px;font-weight:650}
 .profile-nid-fields input{width:100%;min-height:42px;border:1px solid #28516a;border-radius:10px;background:#061b2a;color:#f4f8fc;padding:10px 12px;font:inherit;font-size:12px}
 .profile-nid-fields input:focus,.profile-card-create input:focus{outline:2px solid #16b9b0;outline-offset:1px}
+
+/* Approved NID identity: visible but permanently read-only in the customer profile. */
+.profile-approved-record{margin-top:18px;padding:15px;border:1px solid rgba(18,199,189,.3);border-radius:16px;background:linear-gradient(145deg,rgba(10,44,61,.82),rgba(5,27,43,.94))}
+.profile-locked-heading{display:flex;align-items:center;gap:8px;color:#9be9e2;font-size:13px}
+.profile-locked-heading svg{width:17px;height:17px;flex:0 0 auto}
+.profile-locked-heading strong{font-weight:800}
+.profile-locked-heading span{margin-left:auto;padding:4px 8px;border:1px solid rgba(18,199,189,.25);border-radius:999px;color:#9fb9c7;font-size:10px;letter-spacing:.04em}
+.profile-locked-note{margin:9px 0 14px;color:#a9bdca;font-size:12px;line-height:1.55}
+.profile-approved-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.profile-approved-field{position:relative;min-width:0;padding:11px 32px 11px 11px;border:1px solid rgba(80,127,150,.24);border-radius:11px;background:rgba(2,19,32,.52)}
+.profile-approved-field span{display:block;margin-bottom:6px;color:#8daaba;font-size:10px}
+.profile-approved-field strong{display:block;overflow-wrap:anywhere;color:#eef7fb;font-size:13px;font-weight:700;line-height:1.5}
+.profile-approved-field>svg{position:absolute;top:11px;right:10px;width:14px;height:14px;color:#6acdc6}
+.profile-approved-field:last-child:nth-child(odd){grid-column:1/-1}
+.profile-approved-document{margin-top:16px;padding-top:14px;border-top:1px solid rgba(80,127,150,.25)}
+.profile-approved-document iframe{display:block;width:100%;height:min(68vh,620px);margin-top:12px;border:1px solid rgba(80,127,150,.3);border-radius:12px;background:#fff}
+.profile-approved-document img{display:block;width:100%;max-height:620px;object-fit:contain;margin-top:12px;border:1px solid rgba(80,127,150,.3);border-radius:12px;background:#071a29}
+@media(max-width:520px){.profile-approved-fields{grid-template-columns:1fr}.profile-approved-field:last-child:nth-child(odd){grid-column:auto}.profile-approved-record{padding:12px}.profile-approved-document iframe{height:65vh}}
