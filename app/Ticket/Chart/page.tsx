@@ -1,80 +1,29 @@
 "use client";
-
-import { useEffect, useState } from "react";
+import {useCallback,useEffect,useState} from "react";
 import Link from "next/link";
-import { SiteShell } from "@/components/SiteShell";
+import {SiteShell} from "@/components/SiteShell";
+import {useCurrency} from "@/components/CurrencyProvider";
+import {currencyRequest,convertBdtAtomicToDisplay,formatCurrencyAmount,type CurrencyRate} from "@/lib/currencyApi";
+import type {Currency} from "@/lib/financialApi";
 import "../chart.css";
-
-const TEST_DRAW_AT = new Date("2026-12-05T20:00:00+06:00").getTime();
-
-const ticketBanners = [
-  { price: 10, prize: "৳1,00,000", prizePool: "এক লাখ টাকা", alt: "৳10 ticket — ৳1,00,000 prize pool", image: "/platform/images/tickets/ticket-10.webp" },
-  { price: 20, prize: "৳2,00,000", prizePool: "দুই লাখ টাকা", alt: "৳20 ticket — ৳2,00,000 prize pool", image: "/platform/images/tickets/ticket-20.webp" },
-  { price: 50, prize: "৳5,00,000", prizePool: "পাঁচ লাখ টাকা", alt: "৳50 ticket — ৳5,00,000 prize pool", image: "/platform/images/tickets/ticket-50.webp" },
-  { price: 100, prize: "৳10,00,000", prizePool: "দশ লাখ টাকা", alt: "৳100 ticket — ৳10,00,000 prize pool", image: "/platform/images/tickets/ticket-100.webp" },
-  { price: 200, prize: "৳20,00,000", prizePool: "বিশ লাখ টাকা", alt: "৳200 ticket — ৳20,00,000 prize pool", image: "/platform/images/tickets/ticket-200.webp" },
-  { price: 500, prize: "৳50,00,000", prizePool: "পঞ্চাশ লাখ টাকা", alt: "৳500 ticket — ৳50,00,000 prize pool", image: "/platform/images/tickets/ticket-500.webp" },
-  { price: 1000, prize: "৳1,00,00,000", prizePool: "এক কোটি টাকা", alt: "৳1,000 ticket — ৳1,00,00,000 prize pool", image: "/platform/images/tickets/ticket-1000.webp" },
-] as const;
-
-function formatCountdown(milliseconds: number) {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-  return {
-    days: Math.floor(totalSeconds / 86400),
-    hours: Math.floor((totalSeconds % 86400) / 3600),
-    minutes: Math.floor((totalSeconds % 3600) / 60),
-    seconds: totalSeconds % 60,
-  };
-}
-
-function CountdownTimer({ now }: { now: number }) {
-  const time = formatCountdown(TEST_DRAW_AT - now);
-
-  return (
-    <span className="ticket-countdown" aria-label={`ড্র শুরু হতে ${time.days} দিন ${time.hours} ঘণ্টা ${time.minutes} মিনিট ${time.seconds} সেকেন্ড বাকি`}>
-      <span className="ticket-countdown-unit"><strong>{String(time.days).padStart(2, "0")}</strong><small>দিন</small></span>
-      <span className="ticket-countdown-separator">:</span>
-      <span className="ticket-countdown-unit"><strong>{String(time.hours).padStart(2, "0")}</strong><small>ঘণ্টা</small></span>
-      <span className="ticket-countdown-separator">:</span>
-      <span className="ticket-countdown-unit"><strong>{String(time.minutes).padStart(2, "0")}</strong><small>মিনিট</small></span>
-      <span className="ticket-countdown-separator">:</span>
-      <span className="ticket-countdown-unit"><strong>{String(time.seconds).padStart(2, "0")}</strong><small>সেকেন্ড</small></span>
-    </span>
-  );
-}
-
-export default function TicketChartPage() {
-  const [now, setNow] = useState(0);
-
-  useEffect(() => {
-    setNow(Date.now());
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-
-  return (
-    <SiteShell>
-      <main className="ticket-chart-page" aria-label="Ticket chart">
-        <div className="ticket-chart-list">
-          {ticketBanners.map((ticket) => (
-            <Link
-              className="ticket-chart-card"
-              key={ticket.price}
-              href={`/Ticket/Purchase/?price=${ticket.price}`}
-              aria-label={`${ticket.price} টাকার টিকিট কিনুন, প্রাইজ পুল ${ticket.prize}`}
-            >
-              <img
-                className="ticket-chart-image"
-                src={ticket.image}
-                alt={ticket.alt}
-                loading={ticket.price === 10 ? "eager" : "lazy"}
-                decoding="async"
-              />
-              {now > 0 && <CountdownTimer now={now} />}
-            </Link>
-          ))}
-        </div>
-      </main>
-    </SiteShell>
-  );
+type Tier={price_bdt_atomic:number;prize_pool_bdt_atomic:number;enabled:boolean};
+type Draw={id:string;draw_name:string;draw_at:string;status:string};
+const images:Record<number,string>={1000:"/platform/images/tickets/ticket-1000.webp",500:"/platform/images/tickets/ticket-500.webp",200:"/platform/images/tickets/ticket-200.webp",100:"/platform/images/tickets/ticket-100.webp",50:"/platform/images/tickets/ticket-50.webp",20:"/platform/images/tickets/ticket-20.webp",10:"/platform/images/tickets/ticket-10.webp"};
+function amount(atomic:number,currency:Currency,rate:CurrencyRate){const n=convertBdtAtomicToDisplay(atomic,currency,rate);return n===null?"Rate not set":(currency==="BDT"?"৳":"₮")+formatCurrencyAmount(n,currency);}
+export default function TicketChartPage(){
+ const {currency}=useCurrency();const [tiers,setTiers]=useState<Tier[]>([]);const [draws,setDraws]=useState<Draw[]>([]);const [rate,setRate]=useState<CurrencyRate>(null);const [now,setNow]=useState(0);const [error,setError]=useState("");const [loading,setLoading]=useState(true);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const [t,d]=await Promise.all([currencyRequest<{tiers:Tier[];rate:CurrencyRate}>({action:"ticket.tiers.list"}),currencyRequest<{draws:Draw[]}>({action:"ticket.draws.list"})]);setTiers(t.tiers||[]);setRate(t.rate);setDraws(d.draws||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load ticket information.");}finally{setLoading(false);}},[]);
+ useEffect(()=>{void load();const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[load]);
+ const draw=draws.find(d=>d.status==="open")||draws[0];
+ return <SiteShell><main className="ticket-chart-page" aria-label="Ticket chart">
+  <div className="ticket-chart-heading"><span className="eyebrow">LOTTO · TICKET PRICES</span><h1>Choose Your Ticket</h1><p>Selected wallet: {currency}. BDT base values are converted using the latest admin rate.</p></div>
+  {error&&<p className="ticket-chart-error" role="alert">{error}</p>}
+  {!loading&&!draw&&<section className="ticket-chart-empty"><strong>Ticket sales are not configured yet.</strong><p>Admin must create a real draw and open sales before tickets can be purchased.</p></section>}
+  {draw&&<div className="ticket-draw-banner"><strong>{draw.draw_name}</strong><span>{draw.status==="open"?"Sales Open":"Scheduled"} · {new Date(draw.draw_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</span><small>Draw starts in {Math.max(0,Math.floor((new Date(draw.draw_at).getTime()-(now||Date.now()))/1000))} seconds</small></div>}
+  {loading?<p>Loading ticket tiers…</p>:<div className="ticket-chart-list">{tiers.map(t=>{const price=t.price_bdt_atomic/100;return <Link className="ticket-chart-card" key={t.price_bdt_atomic} href={draw&&draw.status==="open"?"/Ticket/Purchase/?price="+price+"&draw="+draw.id:"#"} aria-disabled={!draw||draw.status!=="open"} onClick={e=>{if(!draw||draw.status!=="open")e.preventDefault();}}>
+   <img className="ticket-chart-image" src={images[price]||images[10]} alt={price+" BDT ticket"} loading="lazy"/>
+   <span className="ticket-chart-price">{amount(t.price_bdt_atomic,currency,rate)}</span><span className="ticket-chart-prize">Prize Pool · {amount(t.prize_pool_bdt_atomic,currency,rate)}</span>
+   {currency==="USDT"&&!rate&&<small>Admin rate required</small>}{(!draw||draw.status!=="open")&&<small>Sales not open</small>}
+  </Link>;})}</div>}
+ </main></SiteShell>;
 }
