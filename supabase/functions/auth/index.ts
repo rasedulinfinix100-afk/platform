@@ -229,17 +229,46 @@ async function handleRegister(body: Record<string, unknown>, req: Request) {
 }
 
 async function handleLogin(body: Record<string, unknown>, req: Request) {
-  const phone = normalizeMobile(body.mobile);
+  // Keep the previous "mobile" request field working for older clients.
+  const identifier = typeof body.identifier === "string"
+    ? body.identifier.trim()
+    : typeof body.mobile === "string" ? body.mobile.trim() : "";
+  const phoneInput = normalizeMobile(identifier);
+  const customerIdInput = /^[1-9][0-9]{7}$/.test(identifier) ? identifier : null;
   const passwordError = validatePassword(body.password);
-  if (!phone) return json({ error: "Enter a valid Bangladesh mobile number using English digits." }, 400);
-  if (passwordError) return json({ error: "Invalid mobile number or password." }, 400);
+  if ((!phoneInput && !customerIdInput) || passwordError) {
+    return json({ error: "Invalid mobile number/Customer ID or password." }, 400);
+  }
 
   const ip = clientIp(req);
-  const [ipAllowed, phoneAllowed] = await Promise.all([
+  const [ipAllowed, identifierAllowed] = await Promise.all([
     allowRateLimit("login:ip:" + ip, 20, 900),
-    allowRateLimit("login:phone:" + phone, 8, 900),
+    allowRateLimit("login:identifier:" + identifier, 8, 900),
   ]);
-  if (!ipAllowed || !phoneAllowed) {
+  if (!ipAllowed || !identifierAllowed) {
+    return json({ error: "Too many login attempts. Please try again later." }, 429);
+  }
+
+  let phone = phoneInput;
+  if (!phone && customerIdInput) {
+    const { data: matchedProfile, error: lookupError } = await admin.from("profiles")
+      .select("mobile")
+      .eq("customer_id", customerIdInput)
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error("Customer ID login lookup failed:", lookupError.message);
+      return json({ error: "Login is temporarily unavailable. Please try again." }, 503);
+    }
+    phone = matchedProfile?.mobile ?? null;
+  }
+
+  if (!phone) {
+    return json({ error: "Invalid mobile number/Customer ID or password." }, 401);
+  }
+
+  // Preserve the existing per-phone protection for both login methods.
+  if (!await allowRateLimit("login:phone:" + phone, 8, 900)) {
     return json({ error: "Too many login attempts. Please try again later." }, 429);
   }
 
@@ -249,7 +278,7 @@ async function handleLogin(body: Record<string, unknown>, req: Request) {
     password: body.password as string,
   });
   if (error || !data.session || !data.user) {
-    return json({ error: "Invalid mobile number or password." }, 401);
+    return json({ error: "Invalid mobile number/Customer ID or password." }, 401);
   }
 
   await saveLoginMetadata(data.user.id, req);
@@ -261,7 +290,7 @@ async function handleLogin(body: Record<string, unknown>, req: Request) {
 
   return json({
     message: "Login successful.",
-    user: { id: data.user.id, fullName: profile?.full_name ?? "", mobile: phone },
+    user: { id: data.user.id, fullName: profile?.full_name ?? "", mobile: profile?.mobile ?? phone },
     session: data.session,
   });
 }
