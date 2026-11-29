@@ -32,3 +32,68 @@
 .withdrawal-bank-hint{margin:0;padding:9px 10px;border:1px solid #6a5933;border-radius:9px;background:#2b271c;color:#e7d49d;font-size:10px;line-height:1.5}
 .withdrawal-bank-form .withdrawal-submit{width:100%;margin-top:2px}
 @media(max-width:390px){.withdrawal-modal-backdrop{padding:8px}.withdrawal-bank-modal{padding:13px;border-radius:14px;max-height:94vh}}
+
+/* Payment logos: fixed viewport inside each method tile, never overflow neighbouring cards. */
+.withdrawal-method{overflow:hidden}
+.withdrawal-method .payment-logo{position:relative;isolation:isolate;overflow:hidden;contain:layout paint size;width:100%;height:43px;min-width:0;max-width:100%;padding:0 5px}
+.withdrawal-method .payment-logo>*{display:block;max-width:100%;max-height:100%;overflow:hidden}
+.method-wordmark{white-space:nowrap;line-height:1;font-weight:900;letter-spacing:-.06em;font-size:clamp(15px,4vw,22px)}
+.method-wordmark--bkash{font-family:Georgia,serif;font-weight:500;letter-spacing:-.07em;color:#e2136e;font-size:25px}
+.method-wordmark--nagad{color:#f36b32;font-size:20px;letter-spacing:-.055em}
+.method-wordmark--rocket{color:#c58cff;font-size:20px}
+.method-wordmark--usdt{color:#36b88b;font-size:19px}
+.method-symbol{font-size:25px;line-height:1}
+.withdrawal-method .payment-logo img{width:100%;height:100%;object-fit:contain;max-width:100%;max-height:100%;padding:4px}
+@media(max-width:390px){.withdrawal-method .payment-logo{height:38px}.method-wordmark--bkash{font-size:22px}.method-wordmark--nagad,.method-wordmark--rocket{font-size:18px}}
+
+/* Full-screen preparation, final review and confirmation animation. */
+.withdrawal-preparing-screen,.withdrawal-confirm-backdrop,.withdrawal-success-screen{position:fixed;inset:0;z-index:2500;width:100%;height:100dvh;min-height:100vh;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 18%,#10445a 0%,#061d30 43%,#020e1b 100%);overscroll-behavior:contain}
+.withdrawal-preparing-content,.withdrawal-success-content{width:min(100%,440px);display:flex;flex-direction:column;align-items:center;text-align:center}
+.withdrawal-preparing-content .eyebrow{margin-top:28px;color:#75d9d3;font-size:10px;font-weight:850;letter-spacing:.18em}
+.withdrawal-preparing-content h2,.withdrawal-success-content h2{margin:12px 0 7px;color:#f4f8fc;font-size:23px;font-weight:850;letter-spacing:-.04em}
+.withdrawal-preparing-content p,.withdrawal-success-content p{margin:0;color:#a9bdca;font-size:13px;line-height:1.6}
+.withdrawal-preparing-orbit{position:relative;width:104px;height:104px;display:grid;place-items:center;border:1px solid #1b6471;border-radius:50%;box-shadow:0 0 0 12px #12c7bd0b,0 0 42px #12c7bd24;animation:withdrawal-orbit-pulse 1.05s ease-in-out infinite}
+.withdrawal-preparing-orbit:before,.withdrawal-preparing-orbit:after{content:"";position:absolute;inset:12px;border:2px solid transparent;border-top-color:#12c7bd;border-right-color:#12c7bd;border-radius:50%;animation:withdrawal-spin 1.2s linear infinite}
+.withdrawal-preparing-orbit:after{inset:23px;border-top-color:#f1bd53;border-right-color:transparent;animation-duration:1.7s;animation-direction:reverse}
+.withdrawal-preparing-orbit span{position:absolute;width:8px;height:8px;border-radius:50%;background:#12c7bd;box-shadow:0 0 16px #12c7bd}
+.withdrawal-preparing-orbit span:nth-child(1){transform:translateY(-46px)}
+.withdrawal-preparing-orbit span:nth-child(2){transform:translateX(45px);background:#f1bd53}
+.withdrawal-preparing-orbit span:nth-child(3){transform:translateY(45px)}
+.withdrawal-preparing-progress{width:min(250px,75%);height:4px;margin-top:27px;overflow:hidden;border-radius:9px;background:#17394b}
+.withdrawal-preparing-progress i{display:block;width:40%;height:100%;border-radius:9px;background:linear-gradient(90deg,#12c7bd,#f1bd53,#12c7bd);animation:withdrawal-preparing-run 2.1s ease-in-out forwards}
+.withdrawal-confirm-backdrop{z-index:2501;align-items:stretch;justify-content:center;padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.withdrawal-confirm-modal{width:min(100%,560px);min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:19px;margin:auto;padding:20px 4px;animation:withdrawal-modal-in .24s ease-out}
+.withdrawal-confirm-head{display:flex;align-items:center;gap:13px}
+.withdrawal-confirm-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #b18b45;border-radius:15px;background:#302a1d;color:#f1bd53}
+.withdrawal-confirm-head .eyebrow{color:#75d9d3;font-size:9px;font-weight:850;letter-spacing:.16em}
+.withdrawal-confirm-head h2{margin:5px 0;color:#f4f8fc;font-size:22px}
+.withdrawal-confirm-head p{margin:0;color:#a9bdca;font-size:11px}
+.withdrawal-confirm-summary{display:grid;gap:0;border:1px solid #24516a;border-radius:17px;background:linear-gradient(145deg,#0c2b40,#071a2a);overflow:hidden}
+.withdrawal-confirm-summary>div{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px 13px;border-bottom:1px solid #1b455c}
+.withdrawal-confirm-summary>div:last-child{border-bottom:0}
+.withdrawal-confirm-summary span{color:#a9bdca;font-size:11px;line-height:1.5}
+.withdrawal-confirm-summary strong{max-width:62%;color:#f4f8fc;font-size:12px;font-weight:800;text-align:right;overflow-wrap:anywhere}
+.withdrawal-confirm-summary .withdrawal-confirm-amount{background:#0b3b4a}
+.withdrawal-confirm-summary .withdrawal-confirm-amount strong{color:#5ce0d5;font-size:19px}
+.withdrawal-confirm-warning{margin:0;padding:12px;border:1px solid #6a5933;border-radius:11px;background:#2b271c;color:#e7d49d;font-size:11px;line-height:1.55}
+.withdrawal-confirm-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;margin-top:auto}
+.withdrawal-confirm-actions button{min-height:49px;padding:0 12px;border-radius:12px;font-size:12px;font-weight:850}
+.withdrawal-confirm-cancel{border:1px solid #31566c;background:#0b263a;color:#d9e7ef}
+.withdrawal-confirm-submit{border:0;background:linear-gradient(100deg,#13bcb5,#08a99f);color:#fff;box-shadow:0 8px 24px #08a99f2a}
+.withdrawal-confirm-actions button:disabled{opacity:.55}
+.withdrawal-success-screen{z-index:2502}
+.withdrawal-success-ring{width:94px;height:94px;display:grid;place-items:center;border:2px solid #12c7bd;border-radius:50%;background:#0b3b4a;box-shadow:0 0 0 0 #12c7bd55;animation:withdrawal-success-pulse .8s ease-out infinite alternate}
+.withdrawal-success-ring svg{width:58px;height:58px;overflow:visible}
+.withdrawal-success-ring path{fill:none;stroke:#5ce0d5;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:withdrawal-check-draw .55s .12s ease-out forwards}
+.withdrawal-success-content>span{margin-top:18px;color:#75d9d3;font-size:11px;font-weight:800;letter-spacing:.06em}
+.withdrawal-success-progress{width:min(250px,75%);height:4px;margin-top:17px;overflow:hidden;border-radius:9px;background:#17394b}
+.withdrawal-success-progress i{display:block;width:0;height:100%;background:#12c7bd;animation:withdrawal-success-run 2.7s linear forwards}
+@keyframes withdrawal-spin{to{transform:rotate(360deg)}}
+@keyframes withdrawal-orbit-pulse{50%{box-shadow:0 0 0 19px #12c7bd08,0 0 55px #12c7bd34;transform:scale(1.035)}}
+@keyframes withdrawal-preparing-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes withdrawal-modal-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes withdrawal-success-pulse{to{box-shadow:0 0 0 17px #12c7bd0b}}
+@keyframes withdrawal-check-draw{to{stroke-dashoffset:0}}
+@keyframes withdrawal-success-run{to{width:100%}}
+@media(max-width:390px){.withdrawal-confirm-modal{gap:15px;padding:12px 0}.withdrawal-confirm-summary>div{padding:12px 11px}.withdrawal-confirm-head h2{font-size:20px}.withdrawal-confirm-actions button{min-height:46px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.withdrawal-preparing-orbit,.withdrawal-preparing-orbit:before,.withdrawal-preparing-orbit:after,.withdrawal-success-ring,.withdrawal-preparing-progress i,.withdrawal-success-progress i,.withdrawal-success-ring path{animation-duration:.01ms!important;animation-iteration-count:1!important}}
