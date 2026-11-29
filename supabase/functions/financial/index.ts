@@ -140,7 +140,7 @@ Deno.serve(async (req: Request) => {
       if (currency === "BDT" && (!channel || network)) throw new Error("invalid_local_method_configuration");
       const enabled = body.enabled === true;
       const { data: existingMethod, error: existingMethodError } = await db.from("financial_payment_methods")
-        .select("logo_url,qr_image_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled").eq("id", id).maybeSingle();
+        .select("logo_url,qr_image_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled,deposit_control_mode,deposit_disabled_until,withdrawal_control_mode,withdrawal_disabled_until").eq("id", id).maybeSingle();
       if (existingMethodError) throw existingMethodError;
       const logoUrl = Object.prototype.hasOwnProperty.call(body, "logo_url") ? imageUrl("logo_url") : (existingMethod?.logo_url ?? null);
       const qrImageUrl = currency === "USDT"
@@ -149,7 +149,18 @@ Deno.serve(async (req: Request) => {
       const withdrawalMin = Number(body.withdrawal_min_amount_atomic ?? existingMethod?.withdrawal_min_amount_atomic ?? min);
       const withdrawalMax = Number(body.withdrawal_max_amount_atomic ?? existingMethod?.withdrawal_max_amount_atomic ?? max);
       const withdrawalFee = Number(body.withdrawal_fee_atomic ?? existingMethod?.withdrawal_fee_atomic ?? fee);
-      const withdrawalEnabled = typeof body.withdrawal_enabled === "boolean" ? body.withdrawal_enabled : (existingMethod?.withdrawal_enabled ?? enabled);
+      const requestedWithdrawalEnabled = typeof body.withdrawal_enabled === "boolean" ? body.withdrawal_enabled : (existingMethod?.withdrawal_enabled ?? enabled);
+      const existingDepositMode = (existingMethod as Record<string, unknown> | null)?.deposit_control_mode;
+      const existingWithdrawalMode = (existingMethod as Record<string, unknown> | null)?.withdrawal_control_mode;
+      const depositMode = existingMethod
+        ? (existingDepositMode === "disabled" || existingDepositMode === "temporary_disabled"
+            ? existingDepositMode : (enabled ? "enabled" : "disabled"))
+        : (enabled ? "enabled" : "disabled");
+      const withdrawalMode = existingMethod
+        ? (existingWithdrawalMode === "disabled" || existingWithdrawalMode === "temporary_disabled"
+            ? existingWithdrawalMode : (requestedWithdrawalEnabled ? "enabled" : "disabled"))
+        : (requestedWithdrawalEnabled ? "enabled" : "disabled");
+      const withdrawalEnabled = withdrawalMode === "disabled" ? false : true;
       if (![withdrawalMin,withdrawalMax,withdrawalFee].every(Number.isSafeInteger)
         || withdrawalMin <= 0 || withdrawalMax < withdrawalMin || withdrawalFee < 0 || withdrawalFee >= withdrawalMin) {
         throw new Error("invalid_withdrawal_configuration");
@@ -157,7 +168,10 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await db.from("financial_payment_methods").upsert({
         id, currency, method_name: methodName, channel, network,
         receiving_destination: destination, logo_url: logoUrl, qr_image_url: qrImageUrl, fee_atomic: fee,
-        min_amount_atomic: min, withdrawal_min_amount_atomic: withdrawalMin, withdrawal_max_amount_atomic: withdrawalMax, withdrawal_fee_atomic: withdrawalFee, withdrawal_enabled: withdrawalEnabled, max_amount_atomic: max, enabled, updated_at: new Date().toISOString()
+        min_amount_atomic: min, withdrawal_min_amount_atomic: withdrawalMin, withdrawal_max_amount_atomic: withdrawalMax, withdrawal_fee_atomic: withdrawalFee, withdrawal_enabled: withdrawalEnabled, max_amount_atomic: max, enabled: depositMode === "disabled" ? false : true,
+        deposit_control_mode: depositMode, deposit_disabled_until: existingMethod?.deposit_disabled_until ?? null,
+        withdrawal_control_mode: withdrawalMode, withdrawal_disabled_until: existingMethod?.withdrawal_disabled_until ?? null,
+        updated_at: new Date().toISOString()
       }, { onConflict: "id" }).select("*").single();
       if (error) throw error;
       const audit = await db.from("admin_audit_log").insert({
