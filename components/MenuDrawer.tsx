@@ -13,6 +13,7 @@ const items = [
   { label: "deposit", href: "/Client/Wallets/Deposit/", icon: "deposit" as const, public: false },
   { label: "withdrawal", href: "/Client/Wallets/Withdrawal/", icon: "withdrawal" as const, public: false },
   { label: "transactions", href: "/Client/Auth/Transactions/", icon: "transactions" as const, public: false },
+  { label: "My Tickets", href: "/Ticket/MyTicket/", icon: "ticket" as const, public: false },
   { label: "policies", href: "/Policies/", icon: "policy" as const, public: true },
   { label: "support", href: "/Suppor-Trick/", icon: "support" as const, public: true },
 ];
