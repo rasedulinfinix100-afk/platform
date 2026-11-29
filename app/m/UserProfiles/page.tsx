@@ -50,6 +50,7 @@ function ProfileContent(){
   const [cardPin,setCardPin]=useState<string|null>(null);
   const [cardPinInput,setCardPinInput]=useState("");
   const [cardBusy,setCardBusy]=useState(false);
+  const [cardReauthPassword,setCardReauthPassword]=useState("");
   const [nidFields,setNidFields]=useState<NidFields>({full_name:"",father_name:"",mother_name:"",date_of_birth:"",district:"",full_address:""});
   const [message,setMessage]=useState("");
   const [error,setError]=useState("");
@@ -114,8 +115,10 @@ function ProfileContent(){
     finally{setCardBusy(false);}
   }
   async function revealCard(){
-    if(!token)return;setCardBusy(true);setError("");setMessage("");
-    try{const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.reveal"})});setCardNumber((result as {card_number:string}).card_number);setCardPin((result as {pin:string}).pin);}
+    if(!token)return;
+    if(!cardReauthPassword){setError("Enter your account password to reveal card details.");return;}
+    setCardBusy(true);setError("");setMessage("");
+    try{const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.reveal",password:cardReauthPassword})});setCardNumber((result as {card_number:string}).card_number);setCardPin((result as {pin:string}).pin);setCardReauthPassword("");}
     catch(e){setError(e instanceof Error?e.message:"Could not reveal card details.");}finally{setCardBusy(false);}
   }
   if(!isReady||!user)return <main className="profile-page"><p className="profile-muted">Loading your profile…</p></main>;
@@ -132,7 +135,7 @@ function ProfileContent(){
         <div className="profile-card-top"><span className="profile-card-chip"><Icon name="chip"/></span></div>
         <div className="profile-card-number">{cardNumber?cardNumber.replace(/(.{4})/g,"$1 ").trim():card?.masked_number??"•••• •••• •••• ••••"}</div>
         <div className="profile-card-bottom"><div><span className="profile-card-caption">CARD HOLDER</span><strong>{holder.toUpperCase()}</strong></div><div className="profile-card-pin"><span className="profile-card-caption">PIN CODE</span><strong>{cardPin??"••••"}</strong></div></div>
-        <div className="profile-card-controls">{card?<button type="button" disabled={cardBusy} onClick={()=>{if(cardNumber){setCardNumber(null);setCardPin(null);}else void revealCard();}}>{cardBusy?"Please wait…":cardNumber?"Hide details":"Reveal securely"}</button>:<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="Set 4-digit PIN"/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?"Creating…":"Create card"}</button></div>}</div>
+        <div className="profile-card-controls">{card?(cardNumber?<button type="button" disabled={cardBusy} onClick={()=>{setCardNumber(null);setCardPin(null);setCardReauthPassword("");}}>Hide details</button>:<div className="profile-card-create"><input aria-label="Confirm account password to reveal card" type="password" autoComplete="current-password" value={cardReauthPassword} onChange={e=>setCardReauthPassword(e.target.value)} placeholder="Account password"/><button type="button" disabled={cardBusy||!cardReauthPassword} onClick={()=>void revealCard()}>{cardBusy?"Verifying…":"Verify & reveal"}</button></div>):<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="Set 4-digit PIN"/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?"Creating…":"Create card"}</button></div>}</div>
       </div>
     </section>
     {!section&&message&&<p className="profile-success" role="status">{message}</p>}
