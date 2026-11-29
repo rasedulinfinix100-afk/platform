@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {financialRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod,type FinancialRecord} from "@/lib/financialApi";
+import FinancialMethodControls from "@/components/admin/FinancialMethodControls";
 import "./page.css";
 type CardProps={currency:Currency;name:string;method?:PaymentMethod;onSave:(p:Record<string,unknown>)=>Promise<void>};
 function ConfigCard({currency,name,method,onSave}:CardProps){
@@ -54,6 +55,7 @@ export default function DepositManagement(){
    <button type="button" onClick={()=>setSavedModal(true)}>Save Method</button>
    <button type="button" onClick={()=>document.getElementById("deposit-request-list")?.scrollIntoView({behavior:"smooth",block:"start"})}>Deposit Request</button>
   </div>
+  <FinancialMethodControls direction="deposit" methods={methods} onRefresh={load}/>
   <section className="admin-method-list" id="deposit-request-list"><div className="wallet-section-title"><h2>Deposit Requests</h2><select value={status} onChange={e=>setStatus(e.target.value)}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All</option></select></div>
    {loading?<p className="muted">Loading requests…</p>:records.length===0?<p className="muted">No deposit requests.</p>:records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>User: {r.user_id}</span><span>{r.payment_method} · {r.payment_channel??r.network??""}</span><span>Sender: {r.sender_number??r.sender_wallet_address??"—"}</span><span>Transaction: {r.transaction_reference??"—"}</span><span>Status: {r.status} · {new Date(r.created_at).toLocaleString()}</span>{r.status==="pending"&&<div className="route-actions"><button disabled={busy===r.id} onClick={()=>void review(r.id,"approved")}>Approve & Credit</button><button disabled={busy===r.id} onClick={()=>void review(r.id,"rejected")}>Reject</button></div>}</article>)}
   </section>
