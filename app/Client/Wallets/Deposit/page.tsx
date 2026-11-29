@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {SiteShell} from "@/components/SiteShell";
+import {useCurrency} from "@/components/CurrencyProvider";
 import {AuthGate} from "@/components/AuthGate";
 import {PremiumIcon} from "@/components/PremiumIcon";
 import {financialRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod,type FinancialRecord} from "@/lib/financialApi";
@@ -13,7 +14,7 @@ const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export default function DepositPage(){
  const router=useRouter();
- const [currency,setCurrency]=useState<Currency>("BDT");
+ const {currency,setCurrency}=useCurrency();
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
  const [selected,setSelected]=useState("");
  const [amount,setAmount]=useState("100");
