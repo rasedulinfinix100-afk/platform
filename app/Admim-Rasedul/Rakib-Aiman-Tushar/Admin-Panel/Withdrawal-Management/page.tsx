@@ -80,7 +80,7 @@ export default function WithdrawalManagement(){
   try{
    const minimum=toAtomic(draft.minimum,method.currency);
    const maximum=toAtomic(draft.maximum,method.currency);
-   const fee=draft.fee.trim()==="0"?0:toAtomic(draft.fee,method.currency);
+   const fee=/^0+(\\.0+)?$/.test(draft.fee.trim())?0:toAtomic(draft.fee,method.currency);
    if(maximum<minimum) throw new Error("Withdrawal maximum cannot be below the minimum.");
    if(fee>=minimum) throw new Error("Withdrawal fee must be lower than the minimum amount.");
    await financialRequest({
