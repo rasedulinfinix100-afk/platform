@@ -5,20 +5,25 @@ import "./page.css";
 type CardProps={currency:Currency;name:string;method?:PaymentMethod;onSave:(p:Record<string,unknown>)=>Promise<void>};
 function ConfigCard({currency,name,method,onSave}:CardProps){
  const [destination,setDestination]=useState(method?.receiving_destination??"");
+ const [logoUrl,setLogoUrl]=useState(method?.logo_url??"");
+ const [qrImageUrl,setQrImageUrl]=useState(method?.qr_image_url??"");
  const [fee,setFee]=useState(method?fromAtomic(method.fee_atomic,currency):"0");
  const [min,setMin]=useState(method?fromAtomic(method.min_amount_atomic,currency):"");
  const [max,setMax]=useState(method?fromAtomic(method.max_amount_atomic,currency):"");
  const [enabled,setEnabled]=useState(method?.enabled??false);
  const [demo,setDemo]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
- useEffect(()=>{setDestination(method?.receiving_destination??"");setFee(method?fromAtomic(method.fee_atomic,currency):"0");setMin(method?fromAtomic(method.min_amount_atomic,currency):"");setMax(method?fromAtomic(method.max_amount_atomic,currency):"");setEnabled(method?.enabled??false);setDemo(false);},[method,currency]);
- function loadDemo(){setDestination(currency==="BDT"?"DEMO-ONLY-NOT-A-REAL-ACCOUNT":"DEMO-ONLY-NOT-A-REAL-BEP20-WALLET");setFee("0");setMin(currency==="BDT"?"100":"1");setMax(currency==="BDT"?"25000":"100");setEnabled(false);setDemo(true);setError("");}
+ useEffect(()=>{setDestination(method?.receiving_destination??"");setLogoUrl(method?.logo_url??"");setQrImageUrl(method?.qr_image_url??"");setFee(method?fromAtomic(method.fee_atomic,currency):"0");setMin(method?fromAtomic(method.min_amount_atomic,currency):"");setMax(method?fromAtomic(method.max_amount_atomic,currency):"");setEnabled(method?.enabled??false);setDemo(false);},[method,currency]);
+ function loadDemo(){setDestination(currency==="BDT"?"DEMO-ONLY-NOT-A-REAL-ACCOUNT":"DEMO-ONLY-NOT-A-REAL-BEP20-WALLET");setFee("0");setMin(currency==="BDT"?"100":"1");setMax(currency==="BDT"?"25000":"100");setEnabled(false);setDemo(true);setLogoUrl("");setQrImageUrl("");setError("");}
  async function submit(e:FormEvent){e.preventDefault();setError("");if(demo||destination.startsWith("DEMO-ONLY")){setError("Demo destination cannot be saved. Replace it with your real destination.");return;}
-  try{const f=fee.trim()===""||Number(fee)===0?0:toAtomic(fee,currency),lo=toAtomic(min,currency),hi=toAtomic(max,currency);if(hi<lo)throw new Error("Maximum must be greater than or equal to Minimum.");setBusy(true);await onSave({id:method?.id??("method-"+currency.toLowerCase()+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-")),currency,method_name:name,channel:currency==="BDT"?"Personal Account":null,network:currency==="USDT"?"BEP20":null,receiving_destination:destination.trim(),fee_atomic:f,min_amount_atomic:lo,max_amount_atomic:hi,enabled});}
+  try{const f=fee.trim()===""||Number(fee)===0?0:toAtomic(fee,currency),lo=toAtomic(min,currency),hi=toAtomic(max,currency);if(hi<lo)throw new Error("Maximum must be greater than or equal to Minimum.");setBusy(true);await onSave({id:method?.id??("method-"+currency.toLowerCase()+"-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-")),currency,method_name:name,channel:currency==="BDT"?"Personal Account":null,network:currency==="USDT"?"BEP20":null,receiving_destination:destination.trim(),logo_url:logoUrl.trim(),qr_image_url:currency==="USDT"?qrImageUrl.trim():"",fee_atomic:f,min_amount_atomic:lo,max_amount_atomic:hi,enabled});}
   catch(e){setError(e instanceof Error?e.message:"Could not save configuration.");}finally{setBusy(false);}
  }
  return <form className="admin-method config-card" onSubmit={submit}>
   <div className="config-card-heading"><strong>{name}</strong><span>{method?.enabled?"Enabled":"Disabled"}</span></div>
   <p className="muted">{currency==="BDT"?"BDT · Personal Account":"USDT · BEP20 Network"}</p>
+  <label>Official logo image URL<input type="url" value={logoUrl} onChange={e=>setLogoUrl(e.target.value)} placeholder="https://..."/></label>
+  {logoUrl.trim().startsWith("https://")&&<div className="logo-url-preview"><img src={logoUrl.trim()} alt={name+" logo preview"}/><span>Logo preview</span></div>}
+  {currency==="USDT"&&<><label>Wallet QR image URL<input type="url" value={qrImageUrl} onChange={e=>setQrImageUrl(e.target.value)} placeholder="https://..."/></label>{qrImageUrl.trim().startsWith("https://")&&<div className="qr-url-preview"><img src={qrImageUrl.trim()} alt="USDT wallet QR preview"/><span>Wallet QR preview</span></div>}</>}
   <label>Receiving destination<input required value={destination} onChange={e=>{setDestination(e.target.value);setDemo(e.target.value.startsWith("DEMO-ONLY"));}} placeholder={currency==="BDT"?"Your receiving number":"Your BEP20 wallet address"}/></label>
   <div className="config-amount-grid">
    <label>Fee ({currency})<input type="number" min="0" step={currency==="BDT"?"0.01":"0.000001"} value={fee} onChange={e=>setFee(e.target.value)}/></label>
