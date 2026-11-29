@@ -316,6 +316,6 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Deposit/Withdrawal global preference: `cc4edfd`, `638316b`
 - Admin currency/draw settings: `d9690df`, `3911dcdf`, `3f4e4e4`
 - Ticket Chart live data: `cb58855`, `4e3c7e3`
-- Ticket Purchase integration: `0b394d6`
+- Ticket Purchase integration and retry-safety hardening: `0b394d6`, `965dac3`, `1a17fd5`, `3c47164`
 - Atomic draw RPC migration + backup: `42428f9`, `2413a5f`
 - Edge Function atomic draw integration: `cdca0e3`; deployed version 2
