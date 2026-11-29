@@ -96,11 +96,6 @@ export default function WithdrawalManagement(){
  }
 
  return <section className="route-surface withdrawal-admin">
-  <header className="panel withdrawal-admin__hero">
-   <span className="eyebrow">ADMINISTRATION · FINANCE</span>
-   <h1>Withdrawal Management</h1>
-   <p className="muted">Control withdrawal minimums and method logos. Review requests safely; Hold keeps reserved funds locked until the hold is released or the request is rejected.</p>
-  </header>
   {error&&<p className="notice withdrawal-admin__notice" role="alert">{error}</p>}
   {notice&&<p className="notice withdrawal-admin__notice" role="status">{notice}</p>}
 
@@ -113,7 +108,7 @@ export default function WithdrawalManagement(){
 
   <section className="withdrawal-admin__section" id="withdrawal-method-settings">
    <div className="withdrawal-admin__section-head">
-    <div><span className="eyebrow">ADMIN CONTROLS</span><h2>Method Settings</h2><p className="muted">Withdrawal minimum is independent of the Deposit minimum.</p></div>
+    <div><h2>Method Settings</h2><p className="muted">Withdrawal minimum is independent of the Deposit minimum.</p></div>
    </div>
    {loading?<p className="muted">Loading method settings…</p>:methods.length===0?<p className="muted">No payment methods configured.</p>:
     <div className="withdrawal-admin__method-grid">
