@@ -95,16 +95,9 @@ Deno.serve(async (req: Request) => {
       if (name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime()) || drawAt.getTime() <= Date.now()) {
         throw new Error("invalid_draw_configuration");
       }
-      const { data, error } = await db.from("ticket_draws").insert({
-        draw_name: name, draw_at: drawAt.toISOString(), status: "scheduled",
-        number_min: 1, number_max: 72, numbers_per_purchase: 11, created_by: user.id,
-      }).select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase").single();
-      if (error) throw error;
-      const audit = await db.from("admin_audit_log").insert({
-        actor_user_id: user.id, action: "ticket.draw.created", entity_type: "ticket_draw",
-        entity_id: data.id, details: { draw_name: name, draw_at: data.draw_at },
+      const data = await rpc("currency_admin_create_draw", {
+        p_actor_user_id: user.id, p_draw_name: name, p_draw_at: drawAt.toISOString(),
       });
-      if (audit.error) throw audit.error;
       return json({ ok: true, draw: data }, 201);
     }
     if (action === "admin.ticket.draw.status") {
@@ -114,19 +107,9 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["open", "closed", "cancelled"].includes(String(status))) {
         throw new Error("invalid_draw_status");
       }
-      const { data: previous, error: readError } = await db.from("ticket_draws")
-        .select("id,status,draw_at").eq("id", drawId).maybeSingle();
-      if (readError) throw readError;
-      if (!previous) throw new Error("draw_not_found");
-      if (new Date(previous.draw_at).getTime() <= Date.now() && status === "open") throw new Error("draw_time_passed");
-      const { data, error } = await db.from("ticket_draws").update({ status, updated_at: new Date().toISOString() })
-        .eq("id", drawId).select("id,draw_name,draw_at,status").single();
-      if (error) throw error;
-      const audit = await db.from("admin_audit_log").insert({
-        actor_user_id: user.id, action: "ticket.draw.status_updated", entity_type: "ticket_draw",
-        entity_id: drawId, details: { from: previous.status, to: status },
+      const data = await rpc("currency_admin_set_draw_status", {
+        p_actor_user_id: user.id, p_draw_id: drawId, p_status: String(status),
       });
-      if (audit.error) throw audit.error;
       return json({ ok: true, draw: data });
     }
     if (action === "ticket.sold-numbers") {
