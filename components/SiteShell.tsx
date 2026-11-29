@@ -12,15 +12,14 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
   const [balance, setBalance] = useState<number | null>(null);
 
-  const refreshBalance = useCallback(async () => {
+  const refreshBalance = useCallback(async (): Promise<number | null> => {
     try {
       const result = await financialRequest<{
         wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }>;
       }>({ action: "wallet.get" });
-      const bdtWallet = result.wallet?.find(item => item.currency === "BDT");
-      setBalance(bdtWallet?.available_atomic ?? 0);
+      return result.wallet?.find(item => item.currency === "BDT")?.available_atomic ?? 0;
     } catch {
-      // Keep the last successfully loaded balance visible during temporary network errors.
+      return null;
     }
   }, []);
 
@@ -32,8 +31,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
     let active = true;
     const load = async () => {
-      if (!active) return;
-      await refreshBalance();
+      const nextBalance = await refreshBalance();
+      if (active && nextBalance !== null) setBalance(nextBalance);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void load();
