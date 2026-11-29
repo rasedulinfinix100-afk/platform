@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
   try {
     if (action === "payment-methods.list") {
       const currency = typeof body.currency === "string" ? body.currency : null;
-      let query = db.from("financial_payment_methods").select("id,currency,method_name,channel,network,receiving_destination,fee_atomic,min_amount_atomic,max_amount_atomic").eq("enabled", true);
+      let query = db.from("financial_payment_methods").select("id,currency,method_name,channel,network,receiving_destination,logo_url,qr_image_url,fee_atomic,min_amount_atomic,max_amount_atomic").eq("enabled", true);
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
@@ -79,6 +79,17 @@ Deno.serve(async (req: Request) => {
       const channel = body.channel == null ? null : text("channel", 40);
       const network = body.network == null ? null : text("network", 20);
       const destination = text("receiving_destination", 200);
+      const imageUrl = (key: string) => {
+        const value = body[key];
+        if (value == null || value === "") return null;
+        if (typeof value !== "string" || value.length > 2048) throw new Error("invalid_" + key);
+        let parsed: URL;
+        try { parsed = new URL(value.trim()); } catch { throw new Error("invalid_" + key); }
+        if (parsed.protocol !== "https:") throw new Error("invalid_" + key);
+        return parsed.toString();
+      };
+      const logoUrl = imageUrl("logo_url");
+      const qrImageUrl = currency === "USDT" ? imageUrl("qr_image_url") : null;
       const fee = body.fee_atomic == null ? 0 : Number(body.fee_atomic);
       const min = Number(body.min_amount_atomic);
       const max = Number(body.max_amount_atomic);
@@ -88,7 +99,7 @@ Deno.serve(async (req: Request) => {
       const enabled = body.enabled === true;
       const { data, error } = await db.from("financial_payment_methods").upsert({
         id, currency, method_name: methodName, channel, network,
-        receiving_destination: destination, fee_atomic: fee,
+        receiving_destination: destination, logo_url: logoUrl, qr_image_url: qrImageUrl, fee_atomic: fee,
         min_amount_atomic: min, max_amount_atomic: max, enabled, updated_at: new Date().toISOString()
       }, { onConflict: "id" }).select("*").single();
       if (error) throw error;
