@@ -46,7 +46,7 @@ async function users(body: Record<string, unknown>, actorId: string, origin: str
   if (error) return json({ error: "Could not load users." }, 500, origin);
   const ids = data.users.map((u) => u.id);
   const { data: profiles, error: pErr } = ids.length
-    ? await admin.from("profiles").select("id,full_name,mobile,account_status,last_login_at,last_login_browser,last_login_device_model").in("id", ids)
+    ? await admin.from("profiles").select("id,full_name,mobile,email,account_status,last_login_at,last_login_browser,last_login_device_model").in("id", ids)
     : { data: [], error: null };
   if (pErr) return json({ error: "Could not load user profiles." }, 500, origin);
   const map = new Map((profiles ?? []).map((p) => [p.id, p]));
