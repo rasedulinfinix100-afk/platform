@@ -56,6 +56,50 @@ Deno.serve(async (req: Request) => {
   };
 
   try {
+    if (action === "payment-methods.list") {
+      const currency = typeof body.currency === "string" ? body.currency : null;
+      let query = db.from("financial_payment_methods").select("id,currency,method_name,channel,network,receiving_destination,fee_atomic,min_amount_atomic,max_amount_atomic").eq("enabled", true);
+      if (currency) query = query.eq("currency", currency);
+      const { data, error } = await query.order("currency").order("method_name");
+      if (error) throw error;
+      return json({ ok: true, methods: data });
+    }
+    if (action === "admin.payment-methods.list") {
+      adminOnly();
+      const { data, error } = await db.from("financial_payment_methods").select("*").order("currency").order("method_name");
+      if (error) throw error;
+      return json({ ok: true, methods: data });
+    }
+    if (action === "admin.payment-methods.upsert") {
+      adminOnly();
+      const currency = text("currency", 8);
+      if (!["BDT", "USDT"].includes(currency)) throw new Error("invalid_currency");
+      const id = text("id", 40);
+      const methodName = text("method_name", 40);
+      const channel = body.channel == null ? null : text("channel", 40);
+      const network = body.network == null ? null : text("network", 20);
+      const destination = text("receiving_destination", 200);
+      const fee = body.fee_atomic == null ? 0 : Number(body.fee_atomic);
+      const min = Number(body.min_amount_atomic);
+      const max = Number(body.max_amount_atomic);
+      if (![fee,min,max].every(Number.isSafeInteger) || fee < 0 || min <= 0 || max < min) throw new Error("invalid_amount_configuration");
+      if (currency === "USDT" && network !== "BEP20") throw new Error("only_bep20_supported");
+      if (currency === "BDT" && (!channel || network)) throw new Error("invalid_local_method_configuration");
+      const enabled = body.enabled === true;
+      const { data, error } = await db.from("financial_payment_methods").upsert({
+        id, currency, method_name: methodName, channel, network,
+        receiving_destination: destination, fee_atomic: fee,
+        min_amount_atomic: min, max_amount_atomic: max, enabled, updated_at: new Date().toISOString()
+      }, { onConflict: "id" }).select("*").single();
+      if (error) throw error;
+      const audit = await db.from("admin_audit_log").insert({
+        actor_user_id: user.id, action: "financial.payment_method.upsert",
+        entity_type: "financial_payment_method", entity_id: id,
+        details: { currency, method_name: methodName, enabled }
+      });
+      if (audit.error) throw audit.error;
+      return json({ ok: true, method: data });
+    }
     if (action === "wallet.get") {
       const data = await rpc("financial_get_wallet", { p_user_id: user.id });
       return json({ ok: true, wallet: data });
