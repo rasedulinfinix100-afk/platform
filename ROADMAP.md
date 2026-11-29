@@ -100,3 +100,44 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Read-only SQL checks confirm current method availability values are consistent with the configured legacy flags and control modes.
 - Remaining verification: run the site's TypeScript/build checks and perform authenticated admin UI testing with a dedicated test account and non-production test methods. No financial request, approval, payout, or wallet mutation was used as a test.
 - Until those final checks are complete, treat this as implemented but not fully end-to-end verified.
+
+
+## Security remediation follow-up (2026-11-30)
+
+### Admin Bootstrap lifecycle
+- [x] Verified the designated primary admin account exists, email is confirmed, and `app_metadata.role = admin`.
+- [x] Retired the `admin-bootstrap-self` privilege path. Edge Function now returns HTTP 410 and requires gateway JWT verification; version 3.
+- [x] Removed the obsolete frontend route `app/admin-bootstrap/page.tsx`.
+- [x] No SQL migration was needed for endpoint retirement; this was an Edge Function lifecycle change.
+
+### Profile REST mismatch and NID cleanup
+- [x] Removed direct frontend GET/PATCH calls to `/rest/v1/profiles`.
+- [x] Added authenticated `profile.get` and allowlisted `profile.email.update` actions to `account-security`.
+- [x] Added server-side cleanup of the authenticated user's uploaded NID object when NID submission fails validation, is rate-limited, conflicts with an existing pending request, or the database insert fails.
+- [x] Kept the NID bucket private and did not add a broad Storage DELETE policy.
+- [ ] Still required: test Profile load/email update and NID failed-submit cleanup with a dedicated test account; no production NID data was deleted for testing.
+
+### Card PIN re-authentication
+- [x] Card reveal now requires the current account password to be verified through Supabase Auth before returning card number/PIN.
+- [x] Existing reveal rate limit remains in place (3 attempts per 10 minutes).
+- [ ] Still required: authenticated end-to-end test with a dedicated test account, including wrong password, correct password, and rate-limit behavior.
+
+### RLS policy review (read-only)
+- [x] Reviewed the 10 public tables reported by the Security Advisor as RLS-enabled with no policies.
+- [x] These tables are intended for backend/service-role access; service_role bypasses RLS and frontend direct table access is not used for these financial/private records.
+- [x] Did not add broad `authenticated` or `anon` policies. No policy change was justified by the reviewed access paths.
+- [x] Existing owner-scoped profile and verification policies and private NID Storage policies remain unchanged.
+- [x] No existing SQL function was modified, dropped, renamed, or replaced.
+- [x] No new SQL DDL was required for these code-path remediations; therefore no Migration 026 or empty SQL backup was fabricated. Database migration history remains through 025.
+- [ ] Leaked Password Protection intentionally deferred at the user's request.
+
+### Deployment and verification notes
+- Supabase `admin-bootstrap-self`: ACTIVE version 3, `verify_jwt=true`, handler permanently returns 410.
+- Supabase `account-security`: ACTIVE version 9, manual bearer authentication retained.
+- GitHub commits:
+  - Bootstrap page removal: `0054405e34168cf8e8a132ec96ca69134b305a63`
+  - Profile REST routing: `3a868965630b1960610d7bd250515f9cf1bbfb36`
+  - Card re-auth UI: `a5fdc34173e82e8a79e3d99531e61515c8a68910`
+  - Account-security source synchronized: `dfa2f266743f47a6cbf93ecc9a72ede40cbb484b`
+- Static source checks confirm no direct `/rest/v1/profiles` reference remains in the Profile page and the deployed Function contains profile actions, NID cleanup, and password re-authentication.
+- Runtime UI tests and GitHub Pages build/deployment have not been independently verified.
