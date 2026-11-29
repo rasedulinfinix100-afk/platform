@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
       const currency = typeof body.currency === "string" ? body.currency : null;
       let query = db.from("financial_payment_methods")
         .select("id,currency,method_name,channel,network,receiving_destination,logo_url,qr_image_url,fee_atomic,min_amount_atomic,withdrawal_min_amount_atomic,max_amount_atomic,enabled,deposit_control_mode,deposit_disabled_until")
-        .eq("enabled", true);
+        .eq("enabled", true).eq("deposit_supported", true);
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
@@ -140,7 +140,7 @@ Deno.serve(async (req: Request) => {
       if (currency === "BDT" && (!channel || network)) throw new Error("invalid_local_method_configuration");
       const enabled = body.enabled === true;
       const { data: existingMethod, error: existingMethodError } = await db.from("financial_payment_methods")
-        .select("logo_url,qr_image_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled,deposit_control_mode,deposit_disabled_until,withdrawal_control_mode,withdrawal_disabled_until").eq("id", id).maybeSingle();
+        .select("logo_url,qr_image_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled,deposit_control_mode,deposit_disabled_until,withdrawal_control_mode,withdrawal_disabled_until,deposit_supported,withdrawal_supported").eq("id", id).maybeSingle();
       if (existingMethodError) throw existingMethodError;
       const logoUrl = Object.prototype.hasOwnProperty.call(body, "logo_url") ? imageUrl("logo_url") : (existingMethod?.logo_url ?? null);
       const qrImageUrl = currency === "USDT"
@@ -171,6 +171,7 @@ Deno.serve(async (req: Request) => {
         min_amount_atomic: min, withdrawal_min_amount_atomic: withdrawalMin, withdrawal_max_amount_atomic: withdrawalMax, withdrawal_fee_atomic: withdrawalFee, withdrawal_enabled: withdrawalEnabled, max_amount_atomic: max, enabled: depositMode === "disabled" ? false : true,
         deposit_control_mode: depositMode, deposit_disabled_until: existingMethod?.deposit_disabled_until ?? null,
         withdrawal_control_mode: withdrawalMode, withdrawal_disabled_until: existingMethod?.withdrawal_disabled_until ?? null,
+        deposit_supported: existingMethod?.deposit_supported ?? true, withdrawal_supported: existingMethod?.withdrawal_supported ?? true,
         updated_at: new Date().toISOString()
       }, { onConflict: "id" }).select("*").single();
       if (error) throw error;
@@ -186,7 +187,7 @@ Deno.serve(async (req: Request) => {
       const currency = typeof body.currency === "string" ? body.currency : null;
       let query = db.from("financial_payment_methods")
         .select("id,currency,method_name,channel,network,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until")
-        .eq("withdrawal_enabled", true);
+        .eq("withdrawal_enabled", true).eq("withdrawal_supported", true);
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
