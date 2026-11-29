@@ -6,18 +6,21 @@ import { PremiumIcon } from "./PremiumIcon";
 import { ProfileFooterLink } from "./ProfileFooterLink";
 import { useAuth } from "./AuthProvider";
 import { useCallback, useEffect, useState } from "react";
-import { financialRequest, fromAtomic } from "@/lib/financialApi";
+import { financialRequest, fromAtomic, type Currency } from "@/lib/financialApi";
+import { useCurrency } from "./CurrencyProvider";
+import { CurrencySelector } from "./CurrencySelector";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
-  const [balance, setBalance] = useState<number | null>(null);
+  const [balances, setBalances] = useState<Record<Currency, number | null>>({ BDT: null, USDT: null });
+  const { currency } = useCurrency();
 
   const refreshBalance = useCallback(async (): Promise<number | null> => {
     try {
       const result = await financialRequest<{
         wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }>;
       }>({ action: "wallet.get" });
-      return result.wallet?.find(item => item.currency === "BDT")?.available_atomic ?? 0;
+      return { BDT: result.wallet?.find(item => item.currency === "BDT")?.available_atomic ?? 0, USDT: result.wallet?.find(item => item.currency === "USDT")?.available_atomic ?? 0 };
     } catch {
       return null;
     }
@@ -25,14 +28,14 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isReady || !isAuthenticated) {
-      setBalance(null);
+      setBalances({ BDT: null, USDT: null });
       return;
     }
 
     let active = true;
     const load = async () => {
-      const nextBalance = await refreshBalance();
-      if (active && nextBalance !== null) setBalance(nextBalance);
+      const nextBalances = await refreshBalance();
+      if (active && nextBalances) setBalances(nextBalances);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void load();
@@ -58,14 +61,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <header className="site-header">
         <Link href="/" className="brand">Lotto</Link>
         <div className="header-actions">
+          <CurrencySelector compact />
           {isReady && isAuthenticated && (
-            <span
-              className="header-balance"
-              title="Available BDT wallet balance"
-              aria-label="Available BDT wallet balance"
-            >
+            <span className="header-balance" title={`Available ${currency} wallet balance`} aria-label={`Available ${currency} wallet balance`}>
               <PremiumIcon name="wallet" size={17} />
-              <strong>{balance === null ? "৳ —" : "৳ " + fromAtomic(balance, "BDT")}</strong>
+              <strong>{balances[currency] === null ? `${currency} —` : (currency === "BDT" ? "৳ " : "₮ ") + fromAtomic(balances[currency]!, currency)}</strong>
             </span>
           )}
           <MenuDrawer />
