@@ -152,3 +152,26 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] User should reload the GitHub Pages site and confirm Profile card and Account Info values render. No card number/PIN was read or disclosed during this audit.
 - No SQL was changed and no migration was required; this was an Edge Function variable-reference bug. Existing SQL functions remain untouched.
 - Fix commit: `3bd9cc656b40d946a230d6a58753b4ce57b7cd15`.
+
+
+## Contact email lock and Admin override (2026-11-30)
+
+- [x] Added Migration `20261129213059_contact_email_lock_admin_update` (Migration 026).
+- [x] Saved identical SQL backup at `supabase/sql-backups/20261129213059_contact_email_lock_admin_update.sql`.
+- [x] Verified migration and backup are byte-for-byte identical (same Git blob SHA).
+- [x] Added a database guard trigger so contact email changes must pass through the approved SECURITY DEFINER functions; existing SQL functions were not altered.
+- [x] Added `profile_set_contact_email`: authenticated user flow is mediated by account-security; first write succeeds only while profile email is NULL. A second write returns false.
+- [x] Added `admin_update_contact_email`: verifies the actor's `auth.users.raw_app_meta_data.role = admin`, validates reason and target, changes email, and records a masked before/after value plus reason in `admin_audit_log`.
+- [x] Revoked direct function execution from PUBLIC/anon/authenticated; granted execute only to service_role.
+- [x] Updated `account-security` to call the first-write RPC.
+- [x] Updated `admin-user-management` with `users.update-contact-email`; Admin UI now has an Edit email action with a mandatory reason.
+- [x] Profile UI masks a saved email (e.g. `ra********88@gmail.com`), disables the field, and hides Save after it is locked.
+- [x] Deployed `account-security` v11 and `admin-user-management` v9.
+- [x] Verified service_role can execute first-write RPC; authenticated cannot execute it directly.
+- [x] Transactional assertion verified first write returns true and subsequent write returns false; test transaction rolled back.
+- [x] Verified current profile email remains NULL after test rollback; no contact email has been saved for the account yet.
+- [x] Rechecked protected Financial SQL function hashes: `financial_create_deposit`, `financial_review_deposit`, and `financial_create_withdrawal` match their established baselines.
+- [ ] User should now enter their desired contact email once in Profile and Save. After that it will be locked for user-side edits.
+- [ ] Test Admin email change from User Management and confirm the audit log entry.
+- [ ] NID failure-cleanup still requires a separate dedicated test account and Storage verification; do not test using production NID documents.
+- [ ] Leaked Password Protection remains deferred as requested.
