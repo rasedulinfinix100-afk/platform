@@ -107,14 +107,20 @@ Deno.serve(async (req: Request) => {
       if (currency === "BDT" && (!channel || network)) throw new Error("invalid_local_method_configuration");
       const enabled = body.enabled === true;
       const { data: existingMethod, error: existingMethodError } = await db.from("financial_payment_methods")
-        .select("withdrawal_min_amount_atomic").eq("id", id).maybeSingle();
+        .select("withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled").eq("id", id).maybeSingle();
       if (existingMethodError) throw existingMethodError;
       const withdrawalMin = Number(body.withdrawal_min_amount_atomic ?? existingMethod?.withdrawal_min_amount_atomic ?? min);
-      if (!Number.isSafeInteger(withdrawalMin) || withdrawalMin <= 0 || withdrawalMin > max) throw new Error("invalid_withdrawal_minimum");
+      const withdrawalMax = Number(body.withdrawal_max_amount_atomic ?? existingMethod?.withdrawal_max_amount_atomic ?? max);
+      const withdrawalFee = Number(body.withdrawal_fee_atomic ?? existingMethod?.withdrawal_fee_atomic ?? fee);
+      const withdrawalEnabled = typeof body.withdrawal_enabled === "boolean" ? body.withdrawal_enabled : (existingMethod?.withdrawal_enabled ?? enabled);
+      if (![withdrawalMin,withdrawalMax,withdrawalFee].every(Number.isSafeInteger)
+        || withdrawalMin <= 0 || withdrawalMax < withdrawalMin || withdrawalFee < 0 || withdrawalFee >= withdrawalMin) {
+        throw new Error("invalid_withdrawal_configuration");
+      }
       const { data, error } = await db.from("financial_payment_methods").upsert({
         id, currency, method_name: methodName, channel, network,
         receiving_destination: destination, logo_url: logoUrl, qr_image_url: qrImageUrl, fee_atomic: fee,
-        min_amount_atomic: min, withdrawal_min_amount_atomic: withdrawalMin, max_amount_atomic: max, enabled, updated_at: new Date().toISOString()
+        min_amount_atomic: min, withdrawal_min_amount_atomic: withdrawalMin, withdrawal_max_amount_atomic: withdrawalMax, withdrawal_fee_atomic: withdrawalFee, withdrawal_enabled: withdrawalEnabled, max_amount_atomic: max, enabled, updated_at: new Date().toISOString()
       }, { onConflict: "id" }).select("*").single();
       if (error) throw error;
       const audit = await db.from("admin_audit_log").insert({
@@ -125,10 +131,27 @@ Deno.serve(async (req: Request) => {
       if (audit.error) throw audit.error;
       return json({ ok: true, method: data });
     }
+    if (action === "withdrawal-methods.list") {
+      const currency = typeof body.currency === "string" ? body.currency : null;
+      let query = db.from("financial_payment_methods")
+        .select("id,currency,method_name,channel,network,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic")
+        .eq("enabled", true).eq("withdrawal_enabled", true);
+      if (currency) query = query.eq("currency", currency);
+      const { data, error } = await query.order("currency").order("method_name");
+      if (error) throw error;
+      const methods = (data ?? []).map((method) => ({
+        ...method,
+        min_amount_atomic: method.withdrawal_min_amount_atomic,
+        max_amount_atomic: method.withdrawal_max_amount_atomic,
+        fee_atomic: method.withdrawal_fee_atomic,
+        enabled: true
+      }));
+      return json({ ok: true, methods });
+    }
     if (action === "admin.withdrawal.methods.list") {
       adminOnly();
       const { data, error } = await db.from("financial_payment_methods")
-        .select("id,currency,method_name,channel,network,logo_url,fee_atomic,withdrawal_min_amount_atomic,max_amount_atomic,enabled")
+        .select("id,currency,method_name,channel,network,logo_url,withdrawal_fee_atomic,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_enabled")
         .order("currency").order("method_name");
       if (error) throw error;
       return json({ ok: true, methods: data });
@@ -137,12 +160,18 @@ Deno.serve(async (req: Request) => {
       adminOnly();
       const id = text("id", 40);
       const minimum = integer("withdrawal_min_amount_atomic");
+      const maximum = integer("withdrawal_max_amount_atomic");
+      const feeValue = body.withdrawal_fee_atomic;
+      if ((typeof feeValue !== "number" && typeof feeValue !== "string") || !/^\\d+$/.test(String(feeValue))) throw new Error("invalid_withdrawal_fee");
+      const fee = Number(feeValue);
+      if (!Number.isSafeInteger(fee) || fee < 0 || fee >= minimum) throw new Error("invalid_withdrawal_fee");
+      if (maximum < minimum) throw new Error("invalid_withdrawal_maximum");
+      if (typeof body.withdrawal_enabled !== "boolean") throw new Error("invalid_withdrawal_enabled");
       const { data: current, error: currentError } = await db.from("financial_payment_methods")
-        .select("currency,method_name,max_amount_atomic,logo_url")
+        .select("currency,method_name,logo_url")
         .eq("id", id).maybeSingle();
       if (currentError) throw currentError;
       if (!current) throw new Error("payment_method_not_found");
-      if (minimum > Number(current.max_amount_atomic)) throw new Error("withdrawal_minimum_exceeds_maximum");
       let logoUrl = current.logo_url as string | null;
       if (Object.prototype.hasOwnProperty.call(body, "logo_url")) {
         const value = body.logo_url;
@@ -156,13 +185,13 @@ Deno.serve(async (req: Request) => {
         }
       }
       const { data, error } = await db.from("financial_payment_methods")
-        .update({ withdrawal_min_amount_atomic: minimum, logo_url: logoUrl, updated_at: new Date().toISOString() })
-        .eq("id", id).select("id,currency,method_name,logo_url,withdrawal_min_amount_atomic,max_amount_atomic,enabled").single();
+        .update({ withdrawal_min_amount_atomic: minimum, withdrawal_max_amount_atomic: maximum, withdrawal_fee_atomic: fee, withdrawal_enabled: body.withdrawal_enabled, logo_url: logoUrl, updated_at: new Date().toISOString() })
+        .eq("id", id).select("id,currency,method_name,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled").single();
       if (error) throw error;
       const audit = await db.from("admin_audit_log").insert({
         actor_user_id: user.id, action: "financial.withdrawal_method.update",
         entity_type: "financial_payment_method", entity_id: id,
-        details: { currency: current.currency, method_name: current.method_name, withdrawal_min_amount_atomic: minimum, logo_url: logoUrl }
+        details: { currency: current.currency, method_name: current.method_name, withdrawal_min_amount_atomic: minimum, withdrawal_max_amount_atomic: maximum, withdrawal_fee_atomic: fee, withdrawal_enabled: body.withdrawal_enabled, logo_url: logoUrl }
       });
       if (audit.error) throw audit.error;
       return json({ ok: true, method: data });
