@@ -208,7 +208,7 @@ Deno.serve(async (req: Request) => {
     if (action === "admin.withdrawal.methods.list") {
       adminOnly();
       const { data, error } = await db.from("financial_payment_methods")
-        .select("id,currency,method_name,channel,network,logo_url,withdrawal_fee_atomic,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until")
+        .select("id,currency,method_name,channel,network,logo_url,withdrawal_fee_atomic,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until,withdrawal_supported")
         .order("currency").order("method_name");
       if (error) throw error;
       return json({ ok: true, methods: data });
