@@ -297,6 +297,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Deposit and Withdrawal pages now use the same global currency preference and continue to request payment methods for the selected wallet currency only.
 - [x] Ticket Chart loads enabled ticket tiers, current rate and upcoming/open draw data from the Edge Function; hardcoded test draw time removed.
 - [x] Ticket Purchase loads the selected draw, sold numbers and wallet balance from authenticated APIs and submits the 11-number purchase to the atomic server-side purchase RPC.
+- [x] The same idempotency key is reused when a purchase request is retried after an uncertain network response; the key resets after success or when the number selection changes.
 - [x] Admin App Settings now includes manual exchange-rate management, rate audit history, scheduled draw creation, and open/close/cancel controls.
 - [ ] User-facing purchase history UI and dedicated end-to-end regression coverage remain follow-up work.
 
