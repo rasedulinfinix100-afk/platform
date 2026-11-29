@@ -5,9 +5,20 @@ import { MenuDrawer } from "./MenuDrawer";
 import { PremiumIcon } from "./PremiumIcon";
 import { ProfileFooterLink } from "./ProfileFooterLink";
 import { useAuth } from "./AuthProvider";
+import { useEffect, useState } from "react";
+import { financialRequest, fromAtomic } from "@/lib/financialApi";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!isReady || !isAuthenticated) { setBalance(null); return; }
+    financialRequest<{ wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }> }>({ action: "wallet.get" })
+      .then(result => { if (active) setBalance(result.wallet.find(item => item.currency === "BDT")?.available_atomic ?? 0); })
+      .catch(() => { if (active) setBalance(null); });
+    return () => { active = false; };
+  }, [isAuthenticated, isReady]);
 
   return (
     <div className="site-shell">
@@ -17,11 +28,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           {isReady && isAuthenticated && (
             <span
               className="header-balance"
-              title="Demo balance — live wallet balance is not connected yet"
-              aria-label="Demo balance, zero Bangladeshi taka"
+              title="Available BDT wallet balance"
+              aria-label="Available BDT wallet balance"
             >
               <PremiumIcon name="wallet" size={17} />
-              <strong>৳ 0.00 · DEMO</strong>
+              <strong>{balance === null ? "৳ —" : "৳ " + fromAtomic(balance, "BDT")}</strong>
             </span>
           )}
           <MenuDrawer />
