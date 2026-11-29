@@ -26,14 +26,16 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Matching SQL backups exist:
   - supabase/sql-backups/022-financial-method-controls/022-financial-method-controls.sql
   - supabase/sql-backups/023-financial-method-control-guards/023-financial-method-control-guards.sql
+  - supabase/sql-backups/024-financial-method-control-expiry/024-financial-method-control-expiry.sql
+- Migration 024 (financial_method_control_expiry) was applied successfully; backup and migration Git blob SHA are identical: 6269e995bd73d7bb3f662191c8565629569d80a6.
 - The corresponding migration and backup files have matching Git blob SHA values.
 - Two BEFORE INSERT triggers currently enforce method controls on deposit_requests and withdrawal_requests.
 - Existing financial request and wallet SQL functions remain present in the database.
-- The financial Edge Function is deployed ACTIVE at version 12.
-- The Edge Function's customer method-list actions currently filter only the legacy enabled booleans; they do not account for control mode expiry.
-- The legacy admin withdrawal-method update function changes withdrawal_enabled but does not synchronize the new control-mode columns.
-- The deposit admin upsert writes enabled booleans but does not synchronize control-mode columns.
-- These compatibility gaps mean scheduled expiry and admin edits are not yet fully integrated. Do not treat the feature as production-ready.
+- The financial Edge Function is deployed ACTIVE at version 13 (self-validates the bearer token and admin role).
+- Customer deposit and withdrawal method lists now filter by control mode and expiry; scheduled methods become visible after expiry without a cron job.
+- Admin method lists expose the control mode and expiry.
+- Method configuration edits preserve manual/scheduled controls; withdrawal amount/fee updates continue to call the original financial_admin_update_withdrawal_method function.
+- A shared admin UI control panel is integrated into Deposit Management and Withdrawal Management.
 
 ## Implementation roadmap
 
@@ -44,30 +46,25 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Establish regression checks before any code or schema changes.
 
 ### Phase 2 — Additive database correction
-- Keep existing financial SQL functions unchanged.
-- Add only a new, separately named admin-control RPC if a transactional wrapper is required.
-- Make scheduled expiry effective based on the control mode and expiry timestamp without requiring a cron job.
-- Keep manual disable indefinite until an explicit admin enable action.
-- Require a valid future expiry for scheduled disable.
-- Keep legacy enabled booleans synchronized through new admin pathways without rewriting old SQL function bodies.
-- Save and verify a new numbered SQL backup before applying its migration.
+- [x] Keep existing financial SQL functions unchanged.
+- [x] Use the separate admin-control RPC; tightened it so scheduled disable requires a future expiry within 365 days.
+- [x] Scheduled expiry is effective from the stored timestamp; no cron job is required.
+- [x] Manual disable remains indefinite until an explicit admin enable action.
+- [x] Save and verify numbered SQL backup before applying migration 024.
 
 ### Phase 3 — Edge Function integration
-- Add an admin-only action for method controls, using the authenticated admin identity.
-- Add expiry-aware customer method lists for both deposit and withdrawal.
-- Expose control mode and expiry in admin method-list responses.
-- Preserve all existing financial actions and payload contracts.
-- Ensure method configuration edits do not silently clear an active manual or scheduled control.
+- [x] Add admin-only method-control action using the authenticated admin identity.
+- [x] Add expiry-aware customer method lists for deposit and withdrawal.
+- [x] Expose control mode and expiry in admin method-list responses.
+- [x] Preserve existing financial actions and payload contracts.
+- [x] Preserve active manual/scheduled controls during configuration edits.
 
 ### Phase 4 — Admin UI integration
-- Add global and per-method controls to Deposit Management and Withdrawal Management.
-- Support:
-  - Enable
-  - Manual Disable (remains disabled until an admin enables it)
-  - Scheduled Disable (automatically becomes available at the selected expiry)
-- Show current status, expiry time, and whether the disable is manual or scheduled.
-- Require confirmation for global controls and scheduled expiry selection.
-- Keep financial request review actions and wallet logic unchanged.
+- [x] Add global and per-method controls to Deposit Management and Withdrawal Management.
+- [x] Support Enable, Manual Disable, and Scheduled Disable.
+- [x] Show control status and expiry; expired schedules display as enabled.
+- [x] Require confirmation for control actions and a selected expiry for scheduled disable.
+- [x] Keep deposit/withdrawal review actions and wallet logic unchanged.
 
 ### Phase 5 — Verification
 - Static/type checks and review of the exact changed-file diff.
@@ -82,8 +79,19 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Verify audit log entries and that withdrawal reservations/ledger behavior is unchanged.
 - Do not use production financial operations as test cases.
 
-## Current status
-- Phases 1 and the initial database portion of Phase 2 are partially complete.
-- Migrations 022 and 023 are already applied; their backups are present.
-- Compatibility gaps remain open. No claim of production readiness.
-- Next safe step: implement and verify additive compatibility corrections, then Edge Function and UI integration.
+## Current status (2026-11-30)
+- Phases 1–4 implemented.
+- Migrations 022, 023, and 024 are applied; all three backup/migration pairs are byte-for-byte identical.
+- Edge Function financial is ACTIVE version 13.
+- GitHub frontend files are committed to main. No separate GitHub Pages deployment status was verified.
+- Verified that the definitions and signatures of all seven protected existing financial SQL functions remain identical to the baseline hashes captured before this update:
+  - financial_admin_update_withdrawal_method: 16a6bb226edf08b4782a904d4735cad6
+  - financial_create_bank_withdrawal: a0b5fafbcc589e8ffd2bc3717fe1ad8b
+  - financial_create_deposit: 11583f5f1b9ac312d2e55cac96e24be4
+  - financial_create_withdrawal: af9be81ee5486922d361dbe9b152326b
+  - financial_get_wallet: 863aa1fcd0ea6d4d7b155d5f5dbc4e9d
+  - financial_review_deposit: a44581aab0d9dac8cbf9fa78553a110d
+  - financial_review_withdrawal: 2683e0885024eb107fa363290f1f6a20
+- Read-only SQL checks confirm current method availability values are consistent with the configured legacy flags and control modes.
+- Remaining verification: run the site's TypeScript/build checks and perform authenticated admin UI testing with a dedicated test account and non-production test methods. No financial request, approval, payout, or wallet mutation was used as a test.
+- Until those final checks are complete, treat this as implemented but not fully end-to-end verified.
