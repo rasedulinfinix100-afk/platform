@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
       const currency = typeof body.currency === "string" ? body.currency : null;
       let query = db.from("financial_payment_methods")
         .select("id,currency,method_name,channel,network,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic")
-        .eq("enabled", true).eq("withdrawal_enabled", true);
+        .eq("withdrawal_enabled", true);
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
