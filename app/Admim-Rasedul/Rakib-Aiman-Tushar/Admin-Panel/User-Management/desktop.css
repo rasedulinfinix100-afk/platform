@@ -13,3 +13,5 @@
 .um-modal label{min-width:0}
 .um-modal textarea{width:100%;max-width:100%;min-height:100px}
 @media(max-width:640px){.um-modal-backdrop{padding:12px;place-items:center}.um-modal{width:100%;max-height:calc(100dvh - 24px);padding:18px}.um-modal-actions{position:sticky;bottom:-18px;padding:12px 0 0;background:#0b2233}.um-status-options{max-height:210px;overflow:auto}}
+
+.um-mobile-edit{background:#173b52!important;border-color:#35627a!important;white-space:nowrap}.um-identity small{overflow-wrap:anywhere}.um-modal input{width:100%;min-width:0;background:#081d2c;color:#e9f2f8;border:1px solid #24475b;border-radius:11px;padding:12px 14px;font:inherit}
