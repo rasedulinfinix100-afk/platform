@@ -175,3 +175,57 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Test Admin email change from User Management and confirm the audit log entry.
 - [ ] NID failure-cleanup still requires a separate dedicated test account and Storage verification; do not test using production NID documents.
 - [ ] Leaked Password Protection remains deferred as requested.
+
+## Global Currency System (approved 2026-11-30)
+
+### Confirmed business rules
+- [x] User approved global currency implementation.
+- [x] Admin-managed manual BDT/USDT exchange rate.
+- [x] Currency selector controls both display currency and the wallet currency used for new ticket/game purchases.
+- [x] BDT selection displays BDT values and charges the BDT wallet.
+- [x] USDT selection displays converted USDT values and charges the USDT wallet.
+- [x] BDT and USDT wallets remain separate; changing the selector never transfers or converts wallet balances.
+- [x] Ticket prices and prize pools remain BDT-denominated base values; display values convert using the active rate.
+- [x] USDT display and charging precision: 6 decimal places.
+- [x] New Admin rate applies to new purchases immediately after it is saved.
+- [x] Historical purchases must retain their original charged currency, charged amount, applied rate, and rate version.
+
+### Initial repository/database audit (read-only, 2026-11-30)
+- [x] Confirmed root layout currently wraps LanguageProvider and AuthProvider; CurrencyProvider is not yet present.
+- [x] Confirmed SiteShell currently fetches both wallet currencies but displays only the BDT wallet balance.
+- [x] Confirmed lib/financialApi.ts already supports BDT (2 decimals) and USDT (6 decimals) atomic units.
+- [x] Confirmed Deposit and Withdrawal pages maintain independent local currency selectors; global integration is not yet present.
+- [x] Confirmed Ticket Chart values are hard-coded BDT display strings and link to /Ticket/Purchase/.
+- [x] Confirmed Ticket Purchase is currently demo-only: sold numbers are a hard-coded empty list, wallet balance is a hard-coded zero, and no purchase is persisted.
+- [x] Confirmed no ticket purchase, draw, currency-rate, or rate-history tables currently exist in public schema.
+- [x] Confirmed existing financial SQL functions and their current signatures are present. They are protected and must remain unchanged.
+- [x] Confirmed actual Admin Panel route is app/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/ (not the earlier remembered path).
+- [x] Confirmed Admin App Settings is currently a FeaturePage placeholder.
+- [x] Confirmed database migration history currently ends at 20261129213059 (Migration 026).
+
+### Non-negotiable implementation constraints
+- Do not alter, drop, rename, or replace any existing financial SQL function or its signature/body.
+- Use new isolated numbered migration(s), new tables and new dedicated RPC/Edge Function paths for currency rates and ticket purchase.
+- Keep wallet debit, ticket purchase record, number reservation, and ledger entry atomic in the new purchase transaction.
+- Recalculate the purchase amount server-side from the active Admin rate; never trust client-calculated USDT amount or rate.
+- Persist a snapshot of BDT base amount, charged currency, charged atomic amount, rate value/version, and purchase timestamp for each purchase.
+- Never change historical purchase snapshots when the Admin rate changes.
+- Ensure exposed tables have RLS enabled and narrowly scoped grants/policies; privileged purchase/rate writes must remain service-role-only behind verified Edge Function authorization.
+- Save each exact migration SQL in supabase/sql-backups before applying; verify backup and migration bytes/blob hashes match before execution.
+- Do not run real wallet debit or production ticket purchases as tests.
+
+### Implementation phases
+- [ ] Phase 1 — Database design: define rate/current-rate history, draw/ticket purchase and reserved-number records; define safe constraints and atomic purchase RPC without changing existing financial functions.
+- [ ] Phase 2 — SQL safety: prepare migration, review SQL and privilege boundaries, save identical backup and migration files in GitHub, verify matching hashes, then apply migration.
+- [ ] Phase 3 — Backend: create dedicated currency-system and ticket-purchase Edge Function paths with verified JWT, Admin role checks, server-side conversion, idempotency, and atomic purchase RPC.
+- [ ] Phase 4 — Shared frontend: add root CurrencyProvider, selector, formatter/display components, persisted preference, and global header wallet display.
+- [ ] Phase 5 — Page integration: migrate Ticket Chart, Ticket Purchase, Deposit, Withdrawal, and other BDT monetary displays to shared currency state while preserving BDT base accounting and method/wallet currency compatibility.
+- [ ] Phase 6 — Admin rate management: replace App Settings placeholder with Admin-only manual rate management, current rate, rate history, validation, and audit logging.
+- [ ] Phase 7 — Verification: static/type/build checks; verify protected financial function definitions/signatures remain unchanged; verify rate changes affect only new purchases; test conversion precision and currency isolation with non-financial assertions or isolated test fixtures only.
+- [ ] Phase 8 — Final sync: update this roadmap with exact migration/backup hashes, commits, deployed Edge Function versions, completed tests, and all remaining gaps.
+
+### Current status
+- Repository and database audit completed read-only.
+- No Global Currency files, SQL, database objects, Edge Functions, commits, or deployments have been changed yet.
+- Initial manual rate is intentionally not assumed or seeded; Admin must enter the real rate through the new rate-management screen before USDT pricing/purchase can be enabled.
+- Ticket Purchase remains demo-only until the dedicated draw and atomic purchase backend is implemented and verified.
