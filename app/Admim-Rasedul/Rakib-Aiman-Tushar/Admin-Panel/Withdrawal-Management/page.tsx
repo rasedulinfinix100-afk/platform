@@ -67,8 +67,8 @@ export default function WithdrawalManagement(){
   const reason=reasons[id]?.trim()||defaults[decision];
   setBusy(id);setError("");setNotice("");
   try{
-   await financialRequest({action:"admin.withdrawal.review",request_id:id,decision,reason});
-   setNotice(`${id} updated: ${statusLabel(decision==="hold"?"on_hold":decision==="release_hold"?"pending":decision)}.`);
+   const result=await financialRequest<{result:{status:string}}>({action:"admin.withdrawal.review",request_id:id,decision,reason});
+   setNotice(`${id} updated: ${statusLabel(result.result.status)}.`);
    await loadRecords();
   }catch(e){setError(e instanceof Error?e.message:"Withdrawal review failed.");}
   finally{setBusy("");}
