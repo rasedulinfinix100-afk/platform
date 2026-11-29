@@ -47,6 +47,7 @@ export default function WithdrawalPage(){
   finally{setLoading(false);}
  },[currency]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{setAmount("");setDestination("");setBankOpen(false);setConfirmOpen(false);setError("");},[currency]);
  const loadSummary=useCallback(async()=>{
   try{
    const [profile,card,wallet]=await Promise.all([
