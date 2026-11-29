@@ -6,13 +6,17 @@ const PUBLISHABLE_KEY = "sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
 export type Currency = "BDT" | "USDT";
 export type PaymentMethod = {
   id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
-  receiving_destination:string; logo_url?:string|null; qr_image_url?:string|null; fee_atomic:number; min_amount_atomic:number; max_amount_atomic:number; enabled:boolean;
+  receiving_destination:string; logo_url?:string|null; qr_image_url?:string|null; fee_atomic:number; min_amount_atomic:number; withdrawal_min_amount_atomic?:number; max_amount_atomic:number; enabled:boolean;
+};
+export type WithdrawalMethod = {
+  id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
+  logo_url:string|null; fee_atomic:number; withdrawal_min_amount_atomic:number; max_amount_atomic:number; enabled:boolean;
 };
 export type FinancialRecord = {
   id:string; reference_no:string; user_id:string; currency:Currency; amount_atomic:number;
   fee_atomic?:number; payment_method:string; payment_channel:string|null; network:string|null;
   sender_number?:string|null; sender_wallet_address?:string|null; transaction_reference?:string;
-  destination_account?:string; status:string; review_reason?:string|null; created_at:string;
+  destination_account?:string; status:string; review_reason?:string|null; held_from_status?:string|null; reviewed_at?:string|null; paid_at?:string|null; created_at:string;
 };
 export async function financialRequest<T=unknown>(body:Record<string,unknown>):Promise<T>{
   const token=getStoredAccessToken();
