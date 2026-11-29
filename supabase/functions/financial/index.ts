@@ -67,11 +67,46 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "payment-methods.list") {
       const currency = typeof body.currency === "string" ? body.currency : null;
-      let query = db.from("financial_payment_methods").select("id,currency,method_name,channel,network,receiving_destination,logo_url,qr_image_url,fee_atomic,min_amount_atomic,withdrawal_min_amount_atomic,max_amount_atomic").eq("enabled", true);
+      let query = db.from("financial_payment_methods")
+        .select("id,currency,method_name,channel,network,receiving_destination,logo_url,qr_image_url,fee_atomic,min_amount_atomic,withdrawal_min_amount_atomic,max_amount_atomic,enabled,deposit_control_mode,deposit_disabled_until")
+        .eq("enabled", true);
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
-      return json({ ok: true, methods: data });
+      const now = Date.now();
+      const methods = (data ?? []).filter((m) =>
+        m.deposit_control_mode !== "disabled" &&
+        (m.deposit_control_mode !== "temporary_disabled" ||
+          (m.deposit_disabled_until != null && Date.parse(m.deposit_disabled_until) <= now))
+      );
+      return json({ ok: true, methods });
+    }
+    if (action === "admin.method-controls.update") {
+      adminOnly();
+      const direction = body.direction;
+      const operation = body.operation;
+      if (direction !== "deposit" && direction !== "withdrawal") throw new Error("invalid_direction");
+      const allowed = ["enable_all","disable_all","temporary_disable_all","enable_one","disable_one","temporary_disable_one","enable_only_one"];
+      if (typeof operation !== "string" || !allowed.includes(operation)) throw new Error("invalid_operation");
+      const methodId = body.method_id == null ? null : text("method_id", 40);
+      const single = ["enable_one","disable_one","temporary_disable_one","enable_only_one"].includes(operation);
+      if (single && !methodId) throw new Error("invalid_method_id");
+      let until: string | null = null;
+      if (operation === "temporary_disable_all" || operation === "temporary_disable_one") {
+        if (typeof body.until !== "string" || !body.until.trim()) throw new Error("invalid_until");
+        const timestamp = Date.parse(body.until);
+        if (!Number.isFinite(timestamp) || timestamp <= Date.now() || timestamp > Date.now() + 365 * 24 * 60 * 60 * 1000) {
+          throw new Error("invalid_temporary_disable_until");
+        }
+        until = new Date(timestamp).toISOString();
+      } else if (body.until != null) {
+        throw new Error("unexpected_until");
+      }
+      const result = await rpc("financial_admin_control_methods", {
+        p_actor_id: user.id, p_direction: direction, p_operation: operation,
+        p_method_id: methodId, p_until: until
+      });
+      return json({ ok: true, result });
     }
     if (action === "admin.payment-methods.list") {
       adminOnly();
@@ -136,12 +171,17 @@ Deno.serve(async (req: Request) => {
     if (action === "withdrawal-methods.list") {
       const currency = typeof body.currency === "string" ? body.currency : null;
       let query = db.from("financial_payment_methods")
-        .select("id,currency,method_name,channel,network,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic")
+        .select("id,currency,method_name,channel,network,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until")
         .eq("withdrawal_enabled", true);
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
-      const methods = (data ?? []).map((method) => ({
+      const now = Date.now();
+      const methods = (data ?? []).filter((m) =>
+        m.withdrawal_control_mode !== "disabled" &&
+        (m.withdrawal_control_mode !== "temporary_disabled" ||
+          (m.withdrawal_disabled_until != null && Date.parse(m.withdrawal_disabled_until) <= now))
+      ).map((method) => ({
         ...method,
         min_amount_atomic: method.withdrawal_min_amount_atomic,
         max_amount_atomic: method.withdrawal_max_amount_atomic,
@@ -153,7 +193,7 @@ Deno.serve(async (req: Request) => {
     if (action === "admin.withdrawal.methods.list") {
       adminOnly();
       const { data, error } = await db.from("financial_payment_methods")
-        .select("id,currency,method_name,channel,network,logo_url,withdrawal_fee_atomic,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_enabled")
+        .select("id,currency,method_name,channel,network,logo_url,withdrawal_fee_atomic,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until")
         .order("currency").order("method_name");
       if (error) throw error;
       return json({ ok: true, methods: data });
