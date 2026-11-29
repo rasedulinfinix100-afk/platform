@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {financialRequest,fromAtomic,toAtomic,type Currency,type FinancialRecord,type WithdrawalMethod} from "@/lib/financialApi";
+import FinancialMethodControls from "@/components/admin/FinancialMethodControls";
 import "./page.css";
 
 type Decision="approved"|"rejected"|"paid"|"failed"|"hold"|"release_hold";
@@ -87,7 +88,7 @@ export default function WithdrawalManagement(){
    await financialRequest({
     action:"admin.withdrawal.methods.update",id:method.id,
     withdrawal_min_amount_atomic:minimum,withdrawal_max_amount_atomic:maximum,
-    withdrawal_fee_atomic:fee,withdrawal_enabled:draft.enabled,logo_url:draft.logo.trim()||null
+    withdrawal_fee_atomic:fee,withdrawal_enabled:method.withdrawal_enabled,logo_url:draft.logo.trim()||null
    });
    setNotice(`${method.method_name} withdrawal settings saved.`);
    await loadMethods();
@@ -105,6 +106,7 @@ export default function WithdrawalManagement(){
    <button type="button" onClick={()=>{setStatus("pending");document.getElementById("withdrawal-request-list")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Pending Requests</button>
    <button type="button" onClick={()=>void refresh()}>Refresh Data</button>
   </nav>
+  <FinancialMethodControls direction="withdrawal" methods={methods} onRefresh={refresh}/>
 
   <section className="withdrawal-admin__section" id="withdrawal-method-settings">
    <div className="withdrawal-admin__section-head">
@@ -118,7 +120,7 @@ export default function WithdrawalManagement(){
        <div className="withdrawal-admin__method-top">
         <div className="withdrawal-admin__logo">{draft.logo.trim()?<img src={draft.logo.trim()} alt={method.method_name+" logo"}/>:<span>{method.method_name.slice(0,2).toUpperCase()}</span>}</div>
         <div className="withdrawal-admin__method-title"><strong>{method.method_name}</strong><span>{method.currency}{method.network?" · "+method.network:method.channel?" · "+method.channel:""}</span></div>
-        <span className={method.withdrawal_enabled?"withdrawal-admin__enabled":"withdrawal-admin__disabled"}>{method.withdrawal_enabled?"Enabled":"Disabled"}</span>
+        <span className={method.withdrawal_control_mode==="disabled"?"withdrawal-admin__disabled":method.withdrawal_control_mode==="temporary_disabled"?"withdrawal-admin__disabled":"withdrawal-admin__enabled"}>{method.withdrawal_control_mode==="disabled"?"Manual disable":method.withdrawal_control_mode==="temporary_disabled"?"Scheduled disable":method.withdrawal_enabled?"Enabled":"Disabled"}</span>
        </div>
        <label className="withdrawal-admin__field"><span>Minimum withdrawal ({method.currency})</span>
         <input inputMode="decimal" value={draft.minimum} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,minimum:e.target.value}}))} placeholder={method.currency==="BDT"?"100.00":"1.000000"}/>
@@ -129,7 +131,6 @@ export default function WithdrawalManagement(){
        <label className="withdrawal-admin__field"><span>Withdrawal fee ({method.currency})</span>
         <input inputMode="decimal" value={draft.fee} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,fee:e.target.value}}))} placeholder="0"/>
        </label>
-       <label className="withdrawal-admin__toggle"><input type="checkbox" checked={draft.enabled} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,enabled:e.target.checked}}))}/><span>Enable this withdrawal method</span></label>
        <label className="withdrawal-admin__field"><span>Method logo URL (HTTPS)</span>
         <input type="url" value={draft.logo} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,logo:e.target.value}}))} placeholder="https://example.com/logo.png"/>
        </label>
