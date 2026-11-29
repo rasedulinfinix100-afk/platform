@@ -162,7 +162,7 @@ Deno.serve(async (req: Request) => {
       const minimum = integer("withdrawal_min_amount_atomic");
       const maximum = integer("withdrawal_max_amount_atomic");
       const feeValue = body.withdrawal_fee_atomic;
-      if ((typeof feeValue !== "number" && typeof feeValue !== "string") || !/^\\d+$/.test(String(feeValue))) throw new Error("invalid_withdrawal_fee");
+      if ((typeof feeValue !== "number" && typeof feeValue !== "string") || !/^\d+$/.test(String(feeValue))) throw new Error("invalid_withdrawal_fee");
       const fee = Number(feeValue);
       if (!Number.isSafeInteger(fee) || fee < 0 || fee >= minimum) throw new Error("invalid_withdrawal_fee");
       if (maximum < minimum) throw new Error("invalid_withdrawal_maximum");
