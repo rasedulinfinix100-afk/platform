@@ -72,7 +72,7 @@ export default function WithdrawalPage(){
     if(!name||accountHolder.trim().length<2||accountNumber.trim().length<6||branchName.trim().length<2||!/^\d{9}$/.test(routingNumber))throw new Error("Complete all bank account details correctly.");
    }else if(destination.trim().length<6)throw new Error("Enter a valid receiving number or wallet address.");
    setBankOpen(false);setPreparing(true);
-   window.setTimeout(()=>{setPreparing(false);setConfirmOpen(true);void loadSummary();},2100);
+   window.setTimeout(()=>{setPreparing(false);setConfirmOpen(true);void loadSummary();},2900);
   }catch(err){setError(err instanceof Error?err.message:"Please check your withdrawal details.");}
  }
  async function confirmWithdrawal(){
