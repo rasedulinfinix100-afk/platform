@@ -305,7 +305,8 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Dedicated authenticated end-to-end regression coverage remains pending; no real wallet debit or ticket purchase was used.
 
 ### Current production configuration / safety
-- [x] GitHub Actions build and GitHub Pages deploy succeeded for commit `77bd30141e43cf51d491d43746b77f890e3f7e4d` (run `46319389976`). Later commits for My Tickets history, menu link, and Bangladesh-time draw input are queued for a fresh build/deploy; do not assume those latest additions are live until that run succeeds.
+- [x] GitHub Actions build and GitHub Pages deploy succeeded for final Global Currency frontend commit `7e539de0d07a26df38da6f21dcea8413776ffcd1` (run `46320357464`). Build compiled, generated all 27 static pages, exported, uploaded the Pages artifact, and the deploy job succeeded.
+- [x] Build emitted non-blocking lint/webpack/dependency warnings (including pre-existing `<img>` optimization and unused-variable warnings); no build errors. Review/cleanup of unrelated legacy warnings is outside this Global Currency scope.
 - No actual BDT-per-USDT rate has been saved.
 - No live draw has been created or opened.
 - Therefore ticket purchase is intentionally not yet available in production until Admin configures both.
