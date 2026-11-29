@@ -210,9 +210,27 @@ Deno.serve(async (req: Request) => {
     if (action === "withdrawal.create") {
       const currency = text("currency", 8);
       if (!["BDT", "USDT"].includes(currency)) throw new Error("invalid_currency");
+      const paymentMethod = text("payment_method", 40);
+      if (paymentMethod === "method-bdt-bank-transfer") {
+        if (currency !== "BDT") throw new Error("invalid_currency");
+        const data = await rpc("financial_create_bank_withdrawal", {
+          p_user_id: user.id,
+          p_currency: currency,
+          p_amount_atomic: integer("amount_atomic"),
+          p_payment_method: paymentMethod,
+          p_bank_name: text("bank_name", 100),
+          p_account_holder_name: text("account_holder_name", 100),
+          p_account_number: text("account_number", 34),
+          p_branch_name: text("branch_name", 100),
+          p_routing_number: text("routing_number", 9),
+          p_account_type: text("account_type", 20),
+          p_district: body.district == null || body.district === "" ? null : text("district", 80),
+        });
+        return json({ ok: true, withdrawal: data }, 201);
+      }
       const data = await rpc("financial_create_withdrawal", {
         p_user_id: user.id, p_currency: currency, p_amount_atomic: integer("amount_atomic"),
-        p_payment_method: text("payment_method", 40),
+        p_payment_method: paymentMethod,
         p_payment_channel: body.payment_channel == null ? null : text("payment_channel", 40),
         p_network: body.network == null ? null : text("network", 20),
         p_destination_account: text("destination_account", 200),
@@ -233,6 +251,32 @@ Deno.serve(async (req: Request) => {
       if (status) query = query.eq("status", status);
       const { data, error } = await query;
       if (error) throw error;
+      if (action === "admin.withdrawal.list") {
+        const bankIds = (data ?? [])
+          .filter((record) => record.payment_method === "method-bdt-bank-transfer")
+          .map((record) => record.id);
+        let bankByWithdrawal = new Map<string, Record<string, unknown>>();
+        if (bankIds.length > 0) {
+          const { data: bankRows, error: bankError } = await db.from("withdrawal_bank_details")
+            .select("withdrawal_id,bank_name,account_holder_name,account_number,branch_name,routing_number,account_type,district")
+            .in("withdrawal_id", bankIds);
+          if (bankError) throw bankError;
+          bankByWithdrawal = new Map((bankRows ?? []).map((row) => [row.withdrawal_id, {
+            bank_name: row.bank_name,
+            account_holder_name: row.account_holder_name,
+            account_number: row.account_number,
+            branch_name: row.branch_name,
+            routing_number: row.routing_number,
+            account_type: row.account_type,
+            district: row.district,
+          }]));
+        }
+        const records = (data ?? []).map((record) => ({
+          ...record,
+          bank_details: bankByWithdrawal.get(record.id) ?? null,
+        }));
+        return json({ ok: true, records });
+      }
       return json({ ok: true, records: data });
     }
     if (action === "admin.deposit.review") {
