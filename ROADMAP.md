@@ -141,3 +141,14 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
   - Account-security source synchronized: `dfa2f266743f47a6cbf93ecc9a72ede40cbb484b`
 - Static source checks confirm no direct `/rest/v1/profiles` reference remains in the Profile page and the deployed Function contains profile actions, NID cleanup, and password re-authentication.
 - Runtime UI tests and GitHub Pages build/deployment have not been independently verified.
+
+
+### User-reported Profile/Card regression fix (2026-11-30)
+- [x] Investigated the supplied screenshots. The Profile page showed `user is not defined`; Account Info showed Customer ID and Account Status as blank.
+- [x] Root cause: the recent `account-security` changes had two incorrect identifier references in account-card database lookups: `cardGet(userId)` referenced undefined `user.id`, and `cardReveal(user)` referenced undefined `userId`. The card lookup error caused the Profile page's parallel load request to fail, so the profile record was not applied to the UI.
+- [x] Corrected `cardGet` to filter by its `userId` parameter and `cardReveal` to filter by authenticated `user.id`.
+- [x] Deployed `account-security` version 10 and synchronized its source to GitHub.
+- [x] Read-only database verification confirmed the selected account's profile row contains Customer ID and account status; the account-card existence flag was also checked without retrieving card number or PIN.
+- [ ] User should reload the GitHub Pages site and confirm Profile card and Account Info values render. No card number/PIN was read or disclosed during this audit.
+- No SQL was changed and no migration was required; this was an Edge Function variable-reference bug. Existing SQL functions remain untouched.
+- Fix commit: `3bd9cc656b40d946a230d6a58753b4ce57b7cd15`.
