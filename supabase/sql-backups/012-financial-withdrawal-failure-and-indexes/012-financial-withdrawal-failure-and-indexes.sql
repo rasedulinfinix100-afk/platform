@@ -55,9 +55,9 @@ begin
       reference_type,reference_id,idempotency_key,actor_user_id
     ) values (
       v.user_id,v.currency,
-      case when p_decision='failed' then 'withdrawal_failed_release' else 'withdrawal_release' end,
+      'withdrawal_release',
       v.amount_atomic+v.fee_atomic,w.available_atomic,w.reserved_atomic,
-      'withdrawal',v.id,'withdrawal-'||p_decision||'-release:'||v.id,p_actor_id
+      'withdrawal',v.id,'withdrawal-release:'||v.id,p_actor_id
     );
 
   elsif p_decision='paid' then
