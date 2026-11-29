@@ -109,7 +109,7 @@ export default function DepositPage(){
     <div><span>{draft.currency==="BDT"?"Transaction ID":"Transaction Hash"}</span><strong className="confirm-proof">{draft.reference}</strong></div>
    </div>
    {error&&<p className="deposit-demo-notice" role="alert">{error}</p>}
-   <div className="confirm-modal-actions"><button type="button" className="confirm-back-button" disabled={isSubmitting} onClick={()=>setFlow("idle")}>Go Back</button><button type="button" className="confirm-deposit-button" disabled={flow==="submitting"} onClick={()=>void confirmDeposit()}>{isSubmitting?"Submitting…":"Confirm Deposit"}</button></div>
+   <div className="confirm-modal-actions"><button type="button" className="confirm-back-button" disabled={isSubmitting} onClick={()=>setFlow("idle")}>Go Back</button><button type="button" className="confirm-deposit-button" disabled={isSubmitting} onClick={()=>void confirmDeposit()}>{isSubmitting?"Submitting…":"Confirm Deposit"}</button></div>
    <small className="confirm-demo-note">Your wallet will only be credited after Admin verifies the transaction.</small>
   </section></div>}
 
