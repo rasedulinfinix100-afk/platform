@@ -254,3 +254,12 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Add purchase history and sold-number reads through user-scoped Edge Function endpoints.
 - [ ] Add isolated/non-financial test coverage for conversion rounding, idempotency, number collision handling, rate snapshots, and currency-wallet isolation.
 - [ ] Re-check all protected financial function hashes after the remaining implementation and update this roadmap with commits/deployment versions.
+
+### Phase 3 progress update (2026-11-30)
+- [x] Added `supabase/functions/currency-system/index.ts` and committed it to GitHub (commit `2ee982919e58b12c3273e224d5c1cf9b3855e739`).
+- [x] Deployed the new isolated Supabase Edge Function `currency-system` version 1; existing `financial` function was not modified.
+- [x] Function manually verifies the access token using Supabase Auth and derives the customer id from the verified user. Admin-only actions check `app_metadata.role === 'admin'`.
+- [x] Added API actions for current rate, Admin rate history/update, ticket tiers, upcoming draws, Admin draw creation/status, sold-number lookup, ticket purchase, and customer purchase history.
+- [x] Ticket purchase Edge Function forwards only validated inputs and verified user id to the service-role-only atomic purchase RPC.
+- [ ] Authenticated live API tests still pending. No test purchase or wallet debit has been executed.
+- [ ] Admin rate and draw management UI is not yet connected; current rate remains unset and no draw is configured/open.
