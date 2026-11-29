@@ -1,0 +1,40 @@
+import { getStoredAccessToken } from "@/components/adminApi";
+
+const SUPABASE_URL = "https://vdmvgafybznsdyfartfo.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
+
+export type Currency = "BDT" | "USDT";
+export type PaymentMethod = {
+  id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
+  receiving_destination:string; fee_atomic:number; min_amount_atomic:number; max_amount_atomic:number; enabled:boolean;
+};
+export type FinancialRecord = {
+  id:string; reference_no:string; user_id:string; currency:Currency; amount_atomic:number;
+  fee_atomic?:number; payment_method:string; payment_channel:string|null; network:string|null;
+  sender_number?:string|null; sender_wallet_address?:string|null; transaction_reference?:string;
+  destination_account?:string; status:string; review_reason?:string|null; created_at:string;
+};
+export async function financialRequest<T=any>(body:Record<string,unknown>):Promise<T>{
+  const token=getStoredAccessToken();
+  if(!token) throw new Error("Please sign in first.");
+  const response=await fetch(SUPABASE_URL+"/functions/v1/financial",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+token},
+    body:JSON.stringify(body),cache:"no-store"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(typeof result.error==="string"?result.error:"Financial request failed.");
+  return result as T;
+}
+export function toAtomic(value:string,currency:Currency):number{
+  if(!/^\d+(\.\d{1,6})?$/.test(value)) throw new Error("Enter a valid amount.");
+  const [whole,fraction=""]=value.split(".");
+  const scale=currency==="BDT"?2:6;
+  if(fraction.length>scale) throw new Error(currency==="BDT"?"BDT supports up to 2 decimal places.":"USDT supports up to 6 decimal places.");
+  const amount=Number(whole)*10**scale+Number((fraction+"0".repeat(scale)).slice(0,scale));
+  if(!Number.isSafeInteger(amount)||amount<=0) throw new Error("Amount is outside the supported range.");
+  return amount;
+}
+export function fromAtomic(value:number,currency:Currency):string{
+  return (value/(currency==="BDT"?100:1_000_000)).toLocaleString("en-US",{minimumFractionDigits:currency==="BDT"?2:2,maximumFractionDigits:currency==="BDT"?2:6});
+}
