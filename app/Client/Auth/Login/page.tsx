@@ -73,7 +73,7 @@ export default function LoginPage(){
         <button className="auth-submit" type="submit" disabled={submitting}>{submitting?"Signing in…":<>{t("signIn")} <PremiumIcon name="chevron" size={18}/></>}</button>
         {message&&<p className="auth-message" role="status" aria-live="polite">{message}</p>}
       </form>
-      <div className="auth-switch"><span>{t("dontHaveAccount")}</span><Link href="/Client/Auth/Register/">{t("register")}</Link></div>
+      <div className="auth-switch"><Link href="/Client/Auth/Forgot-Password/">Forgot password?</Link></div>\n      <div className="auth-switch"><span>{t("dontHaveAccount")}</span><Link href="/Client/Auth/Register/">{t("register")}</Link></div>
     </section>
   </SiteShell>;
 }
