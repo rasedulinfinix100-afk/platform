@@ -433,3 +433,14 @@ Use this structure:
 - **Frontend:** Added Approve and Reject buttons to Pending records only. Approve has an optional review note; Reject requires a reason. The page refreshes after a successful decision. No other Admin modules or customer-facing routes were intentionally changed.
 - **GitHub changes:** SQL backup, migration mirror, Edge Function source, NID Verification page, NID Verification CSS, and this roadmap entry.
 - **Verification status:** Migration applied; backup/migration exact match confirmed; RPC permissions verified; Edge Function ACTIVE v3. No customer/test NID record was created or modified. Full authenticated Admin browser test is still pending because no live Admin browser session/token was used. GitHub Pages workflow/build must complete successfully before claiming the buttons are live on the published site.
+
+### 2026-11-29 — Customer Profile approved NID details and locked document view
+
+- **User approval:** User explicitly authorized the Profile Verification modal update, including both NID details and the submitted document in locked/read-only presentation.
+- **Customer UI:** When the latest verification is approved, show the six approved NID identity fields (full name, father name, mother name, date of birth, district, full address) in locked display rows. Show the approved uploaded image or PDF inline as a view-only preview. Existing Pending, Rejected, and resubmission UI paths remain unchanged.
+- **Private document delivery:** Recovered the currently deployed `account-security` Edge Function source (v2) and archived it at `supabase/functions/account-security/index.ts` before updating. Backup was read back and matched the live source exactly.
+- **Edge Function v3:** `verification.get` derives the user identity exclusively from the authenticated bearer token, returns NID details only for that user's approved latest verification, validates that the document path is exactly within that user's private folder, and returns a 60-second signed URL. Existing card and NID submission actions were retained.
+- **Deployment:** `account-security` deployed ACTIVE version 3 with `verify_jwt=false` retained; function performs its own bearer-token authentication.
+- **Files:** Updated the customer Profile page and CSS, added the recovered Edge Function source, and updated this roadmap. No SQL or table/RLS permissions were changed.
+- **Security note:** The lock is enforced in the UI (no edit/upload controls for approved records); it is not DRM. A user who is authorized to view their own document may still save or capture what their browser displays.
+- **Remaining verification:** Confirm GitHub Actions build/deploy and exercise the approved-user document preview using the owner's authenticated browser session.
