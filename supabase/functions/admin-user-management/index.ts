@@ -257,6 +257,8 @@ Deno.serve(async (req: Request) => {
         return await updateMobile(body, user.id, origin);
       case "audit.list":
         return await auditList(body, origin);
+      case "platform.logs.list":
+        return await platformLogs(body, origin);
       case "users.update-role":
         return await role(body, user.id, origin);
       default:
