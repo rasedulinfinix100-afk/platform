@@ -80,8 +80,8 @@ async function sha256(value: string): Promise<string> {
 }
 function normalizeMobile(value: unknown): string | null {
   if (typeof value !== "string") return null; const raw = value.trim();
-  if (!/^(?:\\+?880)?0?1[3-9][0-9]{8}$|^\\+8801[3-9][0-9]{8}$/.test(raw)) return null;
-  const digits = raw.replace(/^\\+/, "");
+  if (!/^(?:\+?880)?0?1[3-9][0-9]{8}$|^\+8801[3-9][0-9]{8}$/.test(raw)) return null;
+  const digits = raw.replace(/^\+/, "");
   if (digits.startsWith("01")) return "+88" + digits;
   if (digits.startsWith("8801")) return "+" + digits;
   if (digits.startsWith("88001")) return "+88" + digits.slice(3); return null;
