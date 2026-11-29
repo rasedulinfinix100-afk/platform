@@ -121,7 +121,8 @@ async function verifyStepToken(token: unknown, expectedStep: number, fullName: s
     return false;
   }
 }
-\nfunction clientIp(req: Request): string {
+
+function clientIp(req: Request): string {
   const value = req.headers.get("cf-connecting-ip")?.trim() ?? "";
   if (value.length <= 45 && (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) || /^[0-9a-fA-F:]+$/.test(value))) {
     return value;
