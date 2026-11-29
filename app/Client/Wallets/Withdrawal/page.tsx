@@ -7,6 +7,7 @@ import {financialRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod,ty
 import "./withdrawal.css";
 
 type Wallet={currency:Currency;available_atomic:number;reserved_atomic:number};
+const amountInput=(value:number,currency:Currency)=>(value/(currency==="BDT"?100:1_000_000)).toFixed(currency==="BDT"?2:6);
 export default function WithdrawalPage(){
  const [currency,setCurrency]=useState<Currency>("BDT");
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
@@ -61,11 +62,11 @@ export default function WithdrawalPage(){
    <section className="payment-instructions"><div className="wallet-section-title"><h2>Available Balance</h2><span>{currency}</span></div><strong>{fromAtomic(wallet?.available_atomic??0,currency)} {currency}</strong><p className="payment-help">Reserved: {fromAtomic(wallet?.reserved_atomic??0,currency)} {currency}</p></section>
    {methods.length===0?<p className="muted">No withdrawal methods are enabled by Admin yet.</p>:<>
     <h2 className="section-title">Choose Withdrawal Method</h2>
-    <div className="withdrawal-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"withdrawal-method selected":"withdrawal-method"} onClick={()=>setSelected(m.id)}><span className="payment-logo">{currency==="USDT"?"₮":m.method_name.slice(0,2)}</span><strong>{m.method_name}</strong><span className="withdrawal-select-mark">{selected===m.id?"✓":""}</span></button>)}</div>
+    <div className="withdrawal-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"withdrawal-method selected":"withdrawal-method"} onClick={()=>setSelected(m.id)}><span className="payment-logo">{m.logo_url?<img src={m.logo_url} alt={m.method_name+" logo"}/>:currency==="USDT"?"₮":m.method_name.slice(0,2)}</span><strong>{m.method_name}</strong><span className="withdrawal-select-mark">{selected===m.id?"✓":""}</span></button>)}</div>
     {method&&<form className="withdrawal-form" onSubmit={submit}>
      <h2>Withdrawal Details</h2>
-     <p className="withdrawal-selected-channel">{currency==="USDT"?"BEP20 Network":method.channel} · Fee {fromAtomic(method.fee_atomic,currency)} {currency}</p>
-     <label className="withdrawal-field"><span>Amount ({currency})</span><input type="number" min={currency==="BDT"?"0.01":"0.000001"} step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
+     <p className="withdrawal-selected-channel">{currency==="USDT"?"BEP20 Network":method.channel} · Fee {fromAtomic(method.fee_atomic,currency)} {currency} · Min {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} {currency} · Max {fromAtomic(method.max_amount_atomic,currency)} {currency}</p>
+     <label className="withdrawal-field"><span>Amount ({currency})</span><input type="number" min={amountInput(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} max={amountInput(method.max_amount_atomic,currency)} step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
      <label className="withdrawal-field"><span>{currency==="BDT"?"Receiving Number / Account":"Receiving BEP20 Wallet Address"}</span><input required minLength={6} maxLength={200} value={destination} onChange={e=>setDestination(e.target.value.trimStart())} placeholder="Enter destination"/></label>
      <button className="withdrawal-submit" disabled={busy} type="submit">{busy?"Submitting…":"Request Withdrawal"} <PremiumIcon name="chevron" size={18}/></button>
     </form>}
