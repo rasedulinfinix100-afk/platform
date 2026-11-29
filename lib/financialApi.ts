@@ -24,6 +24,17 @@ export type FinancialRecord = {
   destination_account?:string; bank_details?:BankWithdrawalDetails|null;
   status:string; review_reason?:string|null; held_from_status?:string|null; reviewed_at?:string|null; paid_at?:string|null; created_at:string;
 };
+export async function accountSecurityRequest<T=unknown>(body:Record<string,unknown>):Promise<T>{
+  const token=getStoredAccessToken();
+  if(!token) throw new Error("Please sign in first.");
+  const response=await fetch(SUPABASE_URL+"/functions/v1/account-security",{
+    method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+token},
+    body:JSON.stringify(body),cache:"no-store"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(typeof result.error==="string"?result.error:"Account security request failed.");
+  return result as T;
+}
 export async function financialRequest<T=unknown>(body:Record<string,unknown>):Promise<T>{
   const token=getStoredAccessToken();
   if(!token) throw new Error("Please sign in first.");
