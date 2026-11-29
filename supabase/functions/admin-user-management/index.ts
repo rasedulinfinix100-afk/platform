@@ -123,6 +123,51 @@ async function auditList(body: Record<string, unknown>, origin: string | null) {
   return json({ logs, page, limit, total: count ?? 0, has_more: page * limit < (count ?? 0) }, 200, origin);
 }
 
+
+const PLATFORM_LOG_SOURCES = new Set([
+  "auth_audit_logs", "auth_logs", "edge_logs", "function_edge_logs",
+  "function_logs", "pgbouncer_logs", "postgres_logs", "postgrest_logs",
+  "realtime_logs", "storage_logs",
+]);
+async function platformLogs(body: Record<string, unknown>, origin: string | null) {
+  const managementToken = Deno.env.get("MANAGEMENT_API_TOKEN");
+  if (!managementToken) return json({ error: "Platform log access is not configured. Ask the project owner to verify the Management API secret." }, 503, origin);
+  const source = clean(body.source, 40);
+  if (!PLATFORM_LOG_SOURCES.has(source)) return json({ error: "Choose a supported log stream." }, 400, origin);
+  const limit = Math.max(10, Math.min(100, Number.isInteger(body.limit) ? Number(body.limit) : 50));
+  const offset = Math.max(0, Math.min(5000, Number.isInteger(body.offset) ? Number(body.offset) : 0));
+  const end = typeof body.end === "string" ? new Date(body.end) : new Date();
+  const start = typeof body.start === "string" ? new Date(body.start) : new Date(end.getTime() - 24 * 60 * 60 * 1000);
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end || end.getTime() - start.getTime() > 24 * 60 * 60 * 1000 || end.getTime() > Date.now() + 60_000)
+    return json({ error: "Choose a valid time range of up to 24 hours, ending no later than now." }, 400, origin);
+  const search = clean(body.search, 120);
+  const escapedSearch = search.replace(/\\/g, "\\\\").replace(/'/g, "''");
+  const searchClause = search ? " AND positionCaseInsensitive(event_message, '" + escapedSearch + "') > 0" : "";
+  const sql = "SELECT timestamp, source, severity_text, event_message FROM logs WHERE source = '" + source + "'" + searchClause + " ORDER BY timestamp DESC LIMIT " + limit + " OFFSET " + offset;
+  const endpoint = "https://api.supabase.com/v1/projects/" + encodeURIComponent("vdmvgafybznsdyfartfo") + "/analytics/endpoints/logs";
+  const params = new URLSearchParams({ sql, iso_timestamp_start: start.toISOString(), iso_timestamp_end: end.toISOString() });
+  try {
+    const response = await fetch(endpoint + "?" + params.toString(), {
+      method: "GET",
+      headers: { Authorization: "Bearer " + managementToken, Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      console.error("Management API logs request failed", { status: response.status });
+      return json({ error: response.status === 401 || response.status === 403
+        ? "Management API token is invalid, expired, or missing Logs Read access."
+        : response.status === 429 ? "Supabase log API rate limit reached. Please retry shortly."
+        : "Supabase platform logs could not be loaded." }, response.status === 401 || response.status === 403 ? 502 : response.status === 429 ? 429 : 502, origin);
+    }
+    const payload = await response.json();
+    const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.result) ? payload.result : Array.isArray(payload?.data) ? payload.data : [];
+    return json({ logs: rows, source, start: start.toISOString(), end: end.toISOString(), limit, offset, has_more: rows.length === limit }, 200, origin);
+  } catch (error) {
+    console.error("Management API logs request failed", error instanceof Error ? error.name : "unknown");
+    return json({ error: "Could not reach Supabase platform logs. Please retry." }, 502, origin);
+  }
+}
+
 async function status(body: Record<string, unknown>, actorId: string, origin: string | null) {
   const id = clean(body.user_id, 64);
   const next = body.status;
