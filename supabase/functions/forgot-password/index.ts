@@ -75,7 +75,53 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function clientIp(req: Request): string {
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+
+async function signStepToken(step: number, fullName: string, mobile: string): Promise<string> {
+  const payload = toBase64Url(new TextEncoder().encode(JSON.stringify({
+    step, fullName, mobile, exp: Date.now() + 10 * 60 * 1000,
+  })));
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(serviceRoleKey),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(payload),
+  ));
+  return payload + "." + toBase64Url(signature);
+}
+
+async function verifyStepToken(token: unknown, expectedStep: number, fullName: string, mobile: string): Promise<boolean> {
+  if (typeof token !== "string" || token.length > 2048) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  try {
+    const decode = (value: string) => {
+      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+      const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+      return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    };
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(serviceRoleKey),
+      { name: "HMAC", hash: "SHA-256" }, false, ["verify"],
+    );
+    const validSignature = await crypto.subtle.verify(
+      "HMAC", key, decode(parts[1]), new TextEncoder().encode(parts[0]),
+    );
+    if (!validSignature) return false;
+    const payload = JSON.parse(new TextDecoder().decode(decode(parts[0])));
+    return payload.step === expectedStep && payload.fullName === fullName &&
+      payload.mobile === mobile && Number(payload.exp) > Date.now();
+  } catch {
+    return false;
+  }
+}
+\nfunction clientIp(req: Request): string {
   const value = req.headers.get("cf-connecting-ip")?.trim() ?? "";
   if (value.length <= 45 && (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(value) || /^[0-9a-fA-F:]+$/.test(value))) {
     return value;
@@ -167,11 +213,15 @@ async function handleVerifyStepTwo(body: Record<string, unknown>, req: Request) 
   if (!await enforceRateLimits(req, mobile)) {
     return json({ valid: false, error: "Too many attempts. Please try again later." }, 429);
   }
+  const fullName = normalizeName(body.fullName);
+  if (!fullName || !await verifyStepToken(body.stepOneToken, 1, fullName, mobile)) {
+    return json({ valid: false, error: "Please complete the previous verification step again." }, 403);
+  }
   try {
     const result = await findMatchingProfile(body);
-    return result.profile
-      ? json({ valid: true, message: "Information verified. You may set a new password." })
-      : json({ valid: false, error: "Information could not be verified." }, 400);
+    if (!result.profile) return json({ valid: false, error: "Information could not be verified." }, 400);
+    const stepTwoToken = await signStepToken(2, fullName, mobile);
+    return json({ valid: true, stepTwoToken, message: "Information verified. You may set a new password." });
   } catch {
     return json({ error: "Password reset is temporarily unavailable." }, 503);
   }
@@ -188,6 +238,11 @@ async function handleResetPassword(body: Record<string, unknown>, req: Request) 
   if (!mobile) return json({ error: "Information could not be verified." }, 400);
   if (!await enforceRateLimits(req, mobile)) {
     return json({ error: "Too many attempts. Please try again later." }, 429);
+  }
+
+  const fullName = normalizeName(body.fullName);
+  if (!fullName || !await verifyStepToken(body.stepTwoToken, 2, fullName, mobile)) {
+    return json({ error: "Please complete the verification steps again." }, 403);
   }
 
   try {
