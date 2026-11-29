@@ -8,6 +8,7 @@ export type ControlledMethod = {
   enabled?:boolean; withdrawal_enabled?:boolean;
   deposit_control_mode?:string; deposit_disabled_until?:string|null;
   withdrawal_control_mode?:string; withdrawal_disabled_until?:string|null;
+  deposit_supported?:boolean; withdrawal_supported?:boolean;
 };
 
 type Props={direction:"deposit"|"withdrawal";methods:ControlledMethod[];onRefresh:()=>Promise<void>};
@@ -24,6 +25,7 @@ export default function FinancialMethodControls({direction,methods,onRefresh}:Pr
   const [busy,setBusy]=useState("");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
+  const visibleMethods=methods.filter(method=>direction==="deposit"?method.deposit_supported!==false:method.withdrawal_supported!==false);
   async function run(operation:string,methodId?:string){
     const scheduled=operation.startsWith("temporary_disable");
     if(scheduled&&!until){setError("Scheduled disable-এর জন্য শেষ হওয়ার তারিখ ও সময় নির্বাচন করুন।");return;}
@@ -53,7 +55,7 @@ export default function FinancialMethodControls({direction,methods,onRefresh}:Pr
     {error&&<p className="fm-controls__error" role="alert">{error}</p>}
     {notice&&<p className="fm-controls__notice" role="status">{notice}</p>}
     <div className="fm-controls__list">
-      {methods.map(method=>{
+      {visibleMethods.map(method=>{
         const mode=direction==="deposit"?method.deposit_control_mode:method.withdrawal_control_mode;
         const expiry=direction==="deposit"?method.deposit_disabled_until:method.withdrawal_disabled_until;
         return <article className="fm-controls__item" key={method.id}>
@@ -65,6 +67,7 @@ export default function FinancialMethodControls({direction,methods,onRefresh}:Pr
           </div>
         </article>;
       })}
+      {visibleMethods.length===0&&<p className="fm-controls__method">No supported methods configured for this direction.</p>}
     </div>
   </section>;
 }
