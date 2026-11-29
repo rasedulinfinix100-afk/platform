@@ -6,11 +6,12 @@ const PUBLISHABLE_KEY = "sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
 export type Currency = "BDT" | "USDT";
 export type PaymentMethod = {
   id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
-  receiving_destination:string; logo_url?:string|null; qr_image_url?:string|null; fee_atomic:number; min_amount_atomic:number; withdrawal_min_amount_atomic?:number; max_amount_atomic:number; enabled:boolean;
+  receiving_destination:string; logo_url?:string|null; qr_image_url?:string|null; fee_atomic:number; min_amount_atomic:number; withdrawal_min_amount_atomic?:number; withdrawal_max_amount_atomic?:number; withdrawal_fee_atomic?:number; withdrawal_enabled?:boolean; max_amount_atomic:number; enabled:boolean;
 };
 export type WithdrawalMethod = {
   id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
-  logo_url:string|null; fee_atomic:number; withdrawal_min_amount_atomic:number; max_amount_atomic:number; enabled:boolean;
+  logo_url:string|null; withdrawal_fee_atomic:number; withdrawal_min_amount_atomic:number;
+  withdrawal_max_amount_atomic:number; withdrawal_enabled:boolean;
 };
 export type FinancialRecord = {
   id:string; reference_no:string; user_id:string; currency:Currency; amount_atomic:number;
