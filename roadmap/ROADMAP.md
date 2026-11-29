@@ -498,3 +498,14 @@ Use this structure:
 - **Backup verification:** Both files were fetched back and matched the reviewed SQL exactly.
 - **Database execution:** Not yet executed at this checkpoint. Execution is permitted only after the exact backup verification above.
 - **Remaining verification:** After execution, confirm both existing profiles have distinct 8-digit IDs, default generates a nonzero-leading 8-digit ID for a new profile insert, sequence privileges are restricted to service_role, and the existing trigger/function/RLS/grants remain unchanged.
+
+
+- **Execution result:** Migration `customer_id` applied successfully to production Supabase.
+- **Post-migration verification:** Both existing profiles now have distinct IDs: `10000000` and `10000001`. Both are exactly 8 digits and begin with a nonzero digit. Database counts: 2 profiles, 2 assigned IDs, 2 distinct IDs, 0 invalid IDs.
+- **Default behavior:** `profiles.customer_id` is NOT NULL and has a default backed by `public.profiles_customer_id_seq`; future inserts that omit `customer_id` automatically receive the next ID. Sequence range is 10000000–99999999.
+- **Uniqueness/format enforcement:** `profiles_customer_id_key` UNIQUE and `profiles_customer_id_format_check` are present.
+- **Permissions:** Sequence USAGE is present for `service_role` and owner `postgres`; no USAGE grant appears for `anon` or `authenticated`. Existing service_role table INSERT/SELECT grants remain. No table grants were broadened.
+- **Preservation check:** Existing `set_profiles_updated_at()` function and `set_profiles_updated_at` trigger remain unchanged. All three existing `profiles` RLS policies remain unchanged. No existing SQL function or trigger was replaced or dropped.
+- **GitHub integrity:** SQL backup and migration were fetched back before execution and matched exactly. Roadmap was updated after successful verification.
+- **Remaining scope:** The database now assigns IDs during Registration, but the current Registration response does not yet include the new `customer_id` value. Showing it in the customer Profile or using it in Forgot Password UI requires a separate explicitly scoped frontend/Edge Function update. Existing real email remains optional for one of the two profiles.
+- **Status:** Database Customer ID generation and backfill are VERIFIED. No frontend files or Edge Functions were changed in this task.
