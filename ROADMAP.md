@@ -27,11 +27,14 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
   - supabase/sql-backups/022-financial-method-controls/022-financial-method-controls.sql
   - supabase/sql-backups/023-financial-method-control-guards/023-financial-method-control-guards.sql
   - supabase/sql-backups/024-financial-method-control-expiry/024-financial-method-control-expiry.sql
+  - supabase/sql-backups/025-method-direction-support/025-method-direction-support.sql
 - Migration 024 (financial_method_control_expiry) was applied successfully; backup and migration Git blob SHA are identical: 6269e995bd73d7bb3f662191c8565629569d80a6.
+- Migration 025 (method_direction_support) was applied successfully; backup and migration Git blob SHA are identical: 7295087389d87d5bf02239407a2c397fc0eeba32.
+- Payment methods now explicitly declare deposit_supported and withdrawal_supported. The existing Bank Transfer method is withdrawal-only and is excluded from Deposit controls.
 - The corresponding migration and backup files have matching Git blob SHA values.
 - Two BEFORE INSERT triggers currently enforce method controls on deposit_requests and withdrawal_requests.
 - Existing financial request and wallet SQL functions remain present in the database.
-- The financial Edge Function is deployed ACTIVE at version 13 (self-validates the bearer token and admin role).
+- The financial Edge Function is deployed ACTIVE at version 15 (self-validates the bearer token and admin role).
 - Customer deposit and withdrawal method lists now filter by control mode and expiry; scheduled methods become visible after expiry without a cron job.
 - Admin method lists expose the control mode and expiry.
 - Method configuration edits preserve manual/scheduled controls; withdrawal amount/fee updates continue to call the original financial_admin_update_withdrawal_method function.
@@ -48,6 +51,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 ### Phase 2 — Additive database correction
 - [x] Keep existing financial SQL functions unchanged.
 - [x] Use the separate admin-control RPC; tightened it so scheduled disable requires a future expiry within 365 days.
+- [x] Add direction-support flags and preserve the existing Bank Transfer withdrawal-only behavior.
 - [x] Scheduled expiry is effective from the stored timestamp; no cron job is required.
 - [x] Manual disable remains indefinite until an explicit admin enable action.
 - [x] Save and verify numbered SQL backup before applying migration 024.
@@ -55,6 +59,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 ### Phase 3 — Edge Function integration
 - [x] Add admin-only method-control action using the authenticated admin identity.
 - [x] Add expiry-aware customer method lists for deposit and withdrawal.
+- [x] Filter unsupported directions from customer lists and admin controls; database triggers reject unsupported direction requests.
 - [x] Expose control mode and expiry in admin method-list responses.
 - [x] Preserve existing financial actions and payload contracts.
 - [x] Preserve active manual/scheduled controls during configuration edits.
@@ -81,8 +86,8 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 
 ## Current status (2026-11-30)
 - Phases 1–4 implemented.
-- Migrations 022, 023, and 024 are applied; all three backup/migration pairs are byte-for-byte identical.
-- Edge Function financial is ACTIVE version 13.
+- Migrations 022, 023, 024, and 025 are applied; all four backup/migration pairs are byte-for-byte identical.
+- Edge Function financial is ACTIVE version 15.
 - GitHub frontend files are committed to main. No separate GitHub Pages deployment status was verified.
 - Verified that the definitions and signatures of all seven protected existing financial SQL functions remain identical to the baseline hashes captured before this update:
   - financial_admin_update_withdrawal_method: 16a6bb226edf08b4782a904d4735cad6
