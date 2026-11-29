@@ -24,7 +24,7 @@ export default function WithdrawalPage(){
   setLoading(true);setError("");
   try{
    const [m,w,r]=await Promise.all([
-    financialRequest<{methods:PaymentMethod[]}>({action:"payment-methods.list",currency}),
+    financialRequest<{methods:PaymentMethod[]}>({action:"withdrawal-methods.list",currency}),
     financialRequest<{wallet:Wallet[]}>({action:"wallet.get"}),
     financialRequest<{records:FinancialRecord[]}>({action:"withdrawal.mine"})
    ]);
@@ -73,6 +73,6 @@ export default function WithdrawalPage(){
    </>}
   </>}
   <h2 className="section-title">Recent Withdrawal Requests</h2>
-  {records.length===0?<p className="muted">No withdrawal requests found.</p>:<div className="admin-method-list">{records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>{r.payment_method} · {r.status}</span><small>{new Date(r.created_at).toLocaleString()}</small></article>)}</div>}
+  {records.length===0?<p className="muted">No withdrawal requests found.</p>:<div className="admin-method-list">{records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>{r.payment_method} · {r.status==="on_hold"?"Hold":r.status}</span>{r.review_reason&&<small>{r.review_reason}</small>}<small>{new Date(r.created_at).toLocaleString()}</small></article>)}</div>}
  </SiteShell></AuthGate>
 }
