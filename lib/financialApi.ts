@@ -14,7 +14,7 @@ export type FinancialRecord = {
   sender_number?:string|null; sender_wallet_address?:string|null; transaction_reference?:string;
   destination_account?:string; status:string; review_reason?:string|null; created_at:string;
 };
-export async function financialRequest<T=any>(body:Record<string,unknown>):Promise<T>{
+export async function financialRequest<T=unknown>(body:Record<string,unknown>):Promise<T>{
   const token=getStoredAccessToken();
   if(!token) throw new Error("Please sign in first.");
   const response=await fetch(SUPABASE_URL+"/functions/v1/financial",{
