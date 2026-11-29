@@ -104,7 +104,14 @@ export default function WithdrawalManagement(){
   {error&&<p className="notice withdrawal-admin__notice" role="alert">{error}</p>}
   {notice&&<p className="notice withdrawal-admin__notice" role="status">{notice}</p>}
 
-  <section className="withdrawal-admin__section">
+  <nav className="withdrawal-admin__shortcuts" aria-label="Withdrawal management shortcuts">
+   <button type="button" onClick={()=>document.getElementById("withdrawal-method-settings")?.scrollIntoView({behavior:"smooth",block:"start"})}>Method Settings</button>
+   <button type="button" onClick={()=>document.getElementById("withdrawal-request-list")?.scrollIntoView({behavior:"smooth",block:"start"})}>Withdrawal Requests</button>
+   <button type="button" onClick={()=>{setStatus("pending");document.getElementById("withdrawal-request-list")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Pending Requests</button>
+   <button type="button" onClick={()=>void refresh()}>Refresh Data</button>
+  </nav>
+
+  <section className="withdrawal-admin__section" id="withdrawal-method-settings">
    <div className="withdrawal-admin__section-head">
     <div><span className="eyebrow">ADMIN CONTROLS</span><h2>Method Settings</h2><p className="muted">Withdrawal minimum is independent of the Deposit minimum.</p></div>
    </div>
@@ -138,7 +145,7 @@ export default function WithdrawalManagement(){
    }
   </section>
 
-  <section className="withdrawal-admin__section">
+  <section className="withdrawal-admin__section" id="withdrawal-request-list">
    <div className="withdrawal-admin__section-head withdrawal-admin__request-head">
     <div><span className="eyebrow">CUSTOMER REQUESTS</span><h2>Withdrawal Requests</h2></div>
     <select aria-label="Filter withdrawal requests" value={status} onChange={e=>setStatus(e.target.value)}>
