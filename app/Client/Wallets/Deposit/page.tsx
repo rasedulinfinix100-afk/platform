@@ -24,7 +24,8 @@ export default function DepositPage(){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
- const [flow,setFlow]=useState<"idle"|"processing"|"checking"|"confirming"|"submitting">("idle");
+ const [flow,setFlow]=useState<"idle"|"processing"|"checking"|"confirming">("idle");
+ const [isSubmitting,setIsSubmitting]=useState(false);
  const [profile,setProfile]=useState<DepositProfile|null>(null);
  const [draft,setDraft]=useState<DepositDraft|null>(null);
  const load=useCallback(async()=>{
@@ -62,8 +63,8 @@ export default function DepositPage(){
   }catch(e){setError(e instanceof Error?e.message:"Could not verify deposit details.");setFlow("idle");}
  }
  async function confirmDeposit(){
-  if(!draft||!profile||flow==="submitting")return;
-  setFlow("submitting");setError("");
+  if(!draft||!profile||isSubmitting)return;
+  setIsSubmitting(true);setError("");
   try{
    const payload:Record<string,unknown>={action:"deposit.create",currency:draft.currency,amount_atomic:draft.amount_atomic,payment_method:draft.method.id,transaction_reference:draft.reference};
    if(draft.currency==="BDT"){payload.payment_channel=draft.method.channel;payload.sender_number=draft.sender;}
@@ -73,7 +74,7 @@ export default function DepositPage(){
    setAmount(draft.currency==="BDT"?"100":"");setSender("");setReference("");
    setFlow("idle");setDraft(null);setProfile(null);
    router.push("/");
-  }catch(e){setError(e instanceof Error?e.message:"Deposit request failed.");setFlow("confirming");}
+  }catch(e){setError(e instanceof Error?e.message:"Deposit request failed.");setIsSubmitting(false);setFlow("confirming");}
  }
 
  return <AuthGate><SiteShell>
@@ -108,7 +109,7 @@ export default function DepositPage(){
     <div><span>{draft.currency==="BDT"?"Transaction ID":"Transaction Hash"}</span><strong className="confirm-proof">{draft.reference}</strong></div>
    </div>
    {error&&<p className="deposit-demo-notice" role="alert">{error}</p>}
-   <div className="confirm-modal-actions"><button type="button" className="confirm-back-button" disabled={flow==="submitting"} onClick={()=>setFlow("idle")}>Go Back</button><button type="button" className="confirm-deposit-button" disabled={flow==="submitting"} onClick={()=>void confirmDeposit()}>{flow==="submitting"?"Submitting…":"Confirm Deposit"}</button></div>
+   <div className="confirm-modal-actions"><button type="button" className="confirm-back-button" disabled={isSubmitting} onClick={()=>setFlow("idle")}>Go Back</button><button type="button" className="confirm-deposit-button" disabled={flow==="submitting"} onClick={()=>void confirmDeposit()}>{isSubmitting?"Submitting…":"Confirm Deposit"}</button></div>
    <small className="confirm-demo-note">Your wallet will only be credited after Admin verifies the transaction.</small>
   </section></div>}
 
