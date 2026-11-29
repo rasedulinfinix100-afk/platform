@@ -229,3 +229,28 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - No Global Currency files, SQL, database objects, Edge Functions, commits, or deployments have been changed yet.
 - Initial manual rate is intentionally not assumed or seeded; Admin must enter the real rate through the new rate-management screen before USDT pricing/purchase can be enabled.
 - Ticket Purchase remains demo-only until the dedicated draw and atomic purchase backend is implemented and verified.
+
+### Phase 1–2 completion update (2026-11-30)
+- [x] Created additive migration `supabase/migrations/20261129223302_global_currency_ticket_core.sql`.
+- [x] Saved byte-identical SQL backup at `supabase/sql-backups/20261129223302_global_currency_ticket_core.sql`.
+- [x] Verified GitHub blob SHA matches for migration and backup: `b7a362da0d6e48dbc93adf32f28e4fb6484de310`.
+- [x] Applied Supabase migration `20261129223302_global_currency_ticket_core` successfully.
+- [x] Verified migration appears in Supabase migration history.
+- [x] Verified new tables exist with RLS enabled: `currency_rate_history`, `currency_rate_settings`, `ticket_draws`, `ticket_price_tiers`, `ticket_purchases`, `ticket_purchase_numbers`, `ticket_purchase_ledger`.
+- [x] Seeded the seven existing BDT ticket price/prize-pool tiers as atomic BDT values.
+- [x] Added service-role-only RPCs `currency_admin_set_rate` and `ticket_purchase_create`; the latter validates tier, draw state, exact number count, duplicate numbers, sold-number conflicts, selected wallet currency, and performs wallet debit + purchase + number reservation + purchase ledger atomically.
+- [x] Ticket purchases snapshot BDT base price, BDT prize pool, charged currency/amount, and the exact applied rate history id/value for USDT purchases.
+- [x] Existing `wallet_ledger` schema and allowed entry types were not modified; a dedicated `ticket_purchase_ledger` was added.
+- [x] Verified baseline hashes unchanged for protected functions: `financial_create_deposit` = `11583f5f1b9ac312d2e55cac96e24be4`; `financial_create_withdrawal` = `af9be81ee5486922d361dbe9b152326b`; `financial_review_deposit` = `a44581aab0d9dac8cbf9fa78553a110d`.
+- [x] Verified protected function grants remain service_role-only (no anon/authenticated execute).
+- [ ] Do not treat migration application as end-to-end purchase verification. No wallet was debited and no real purchase was run.
+- [ ] Security advisor reports RLS-enabled/no-policy informational findings on service-role-only tables, including the newly added tables. This is intentional for the current Edge Function-only access design; customer-facing reads must go through authenticated Edge Function endpoints.
+- [ ] Leaked Password Protection remains deferred per prior user instruction.
+
+### Remaining work after database core
+- [ ] Create a dedicated currency/ticket Edge Function (or isolated new function paths) with verified JWT, server-derived user id, Admin role verification, input validation, rate/tier/draw reads, and RPC calls.
+- [ ] Add Admin rate-management UI and Admin draw management; no initial exchange rate or live draw was seeded. USDT purchase remains unavailable until Admin saves a rate and a draw is configured/opened.
+- [ ] Add shared CurrencyProvider/selector/formatter and integrate header, Ticket Chart, Ticket Purchase, Deposit, Withdrawal and other monetary displays.
+- [ ] Add purchase history and sold-number reads through user-scoped Edge Function endpoints.
+- [ ] Add isolated/non-financial test coverage for conversion rounding, idempotency, number collision handling, rate snapshots, and currency-wallet isolation.
+- [ ] Re-check all protected financial function hashes after the remaining implementation and update this roadmap with commits/deployment versions.
