@@ -4,7 +4,7 @@ import {financialRequest,fromAtomic,toAtomic,type Currency,type FinancialRecord,
 import "./page.css";
 
 type Decision="approved"|"rejected"|"paid"|"failed"|"hold"|"release_hold";
-type Draft={minimum:string;logo:string};
+type Draft={minimum:string;maximum:string;fee:string;enabled:boolean;logo:string};
 const amountInput=(value:number,currency:Currency)=>(value/(currency==="BDT"?100:1_000_000)).toFixed(currency==="BDT"?2:6);
 const statusLabel=(status:string)=>status==="on_hold"?"Hold":status==="approved"?"Approved · Awaiting payout":status.charAt(0).toUpperCase()+status.slice(1);
 
@@ -35,6 +35,9 @@ export default function WithdrawalManagement(){
    for(const method of list){
     if(!next[method.id]) next[method.id]={
      minimum:amountInput(method.withdrawal_min_amount_atomic,method.currency),
+     maximum:amountInput(method.withdrawal_max_amount_atomic,method.currency),
+     fee:amountInput(method.withdrawal_fee_atomic,method.currency),
+     enabled:method.withdrawal_enabled,
      logo:method.logo_url??""
     };
    }
@@ -76,10 +79,14 @@ export default function WithdrawalManagement(){
   setBusy("method:"+method.id);setError("");setNotice("");
   try{
    const minimum=toAtomic(draft.minimum,method.currency);
-   if(minimum>method.max_amount_atomic) throw new Error("Withdrawal minimum cannot exceed the maximum amount.");
+   const maximum=toAtomic(draft.maximum,method.currency);
+   const fee=draft.fee.trim()==="0"?0:toAtomic(draft.fee,method.currency);
+   if(maximum<minimum) throw new Error("Withdrawal maximum cannot be below the minimum.");
+   if(fee>=minimum) throw new Error("Withdrawal fee must be lower than the minimum amount.");
    await financialRequest({
     action:"admin.withdrawal.methods.update",id:method.id,
-    withdrawal_min_amount_atomic:minimum,logo_url:draft.logo.trim()||null
+    withdrawal_min_amount_atomic:minimum,withdrawal_max_amount_atomic:maximum,
+    withdrawal_fee_atomic:fee,withdrawal_enabled:draft.enabled,logo_url:draft.logo.trim()||null
    });
    setNotice(`${method.method_name} withdrawal settings saved.`);
    await loadMethods();
@@ -103,17 +110,23 @@ export default function WithdrawalManagement(){
    {loading?<p className="muted">Loading method settings…</p>:methods.length===0?<p className="muted">No payment methods configured.</p>:
     <div className="withdrawal-admin__method-grid">
      {methods.map(method=>{
-      const draft=drafts[method.id]??{minimum:amountInput(method.withdrawal_min_amount_atomic,method.currency),logo:method.logo_url??""};
+      const draft=drafts[method.id]??{minimum:amountInput(method.withdrawal_min_amount_atomic,method.currency),maximum:amountInput(method.withdrawal_max_amount_atomic,method.currency),fee:amountInput(method.withdrawal_fee_atomic,method.currency),enabled:method.withdrawal_enabled,logo:method.logo_url??""};
       return <article className="withdrawal-admin__method-card" key={method.id}>
        <div className="withdrawal-admin__method-top">
         <div className="withdrawal-admin__logo">{draft.logo.trim()?<img src={draft.logo.trim()} alt={method.method_name+" logo"}/>:<span>{method.method_name.slice(0,2).toUpperCase()}</span>}</div>
         <div className="withdrawal-admin__method-title"><strong>{method.method_name}</strong><span>{method.currency}{method.network?" · "+method.network:method.channel?" · "+method.channel:""}</span></div>
-        <span className={method.enabled?"withdrawal-admin__enabled":"withdrawal-admin__disabled"}>{method.enabled?"Enabled":"Disabled"}</span>
+        <span className={method.withdrawal_enabled?"withdrawal-admin__enabled":"withdrawal-admin__disabled"}>{method.withdrawal_enabled?"Enabled":"Disabled"}</span>
        </div>
        <label className="withdrawal-admin__field"><span>Minimum withdrawal ({method.currency})</span>
         <input inputMode="decimal" value={draft.minimum} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,minimum:e.target.value}}))} placeholder={method.currency==="BDT"?"100.00":"1.000000"}/>
        </label>
-       <small className="withdrawal-admin__range">Maximum: {fromAtomic(method.max_amount_atomic,method.currency)} {method.currency} · Fee: {fromAtomic(method.fee_atomic,method.currency)} {method.currency}</small>
+       <label className="withdrawal-admin__field"><span>Maximum withdrawal ({method.currency})</span>
+        <input inputMode="decimal" value={draft.maximum} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,maximum:e.target.value}}))} placeholder="Enter maximum"/>
+       </label>
+       <label className="withdrawal-admin__field"><span>Withdrawal fee ({method.currency})</span>
+        <input inputMode="decimal" value={draft.fee} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,fee:e.target.value}}))} placeholder="0"/>
+       </label>
+       <label className="withdrawal-admin__toggle"><input type="checkbox" checked={draft.enabled} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,enabled:e.target.checked}}))}/><span>Enable this withdrawal method</span></label>
        <label className="withdrawal-admin__field"><span>Method logo URL (HTTPS)</span>
         <input type="url" value={draft.logo} onChange={e=>setDrafts(v=>({...v,[method.id]:{...draft,logo:e.target.value}}))} placeholder="https://example.com/logo.png"/>
        </label>
