@@ -23,6 +23,7 @@ export default function WithdrawalPage(){
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [bankOpen,setBankOpen]=useState(false);
+ const [preparing,setPreparing]=useState(false);
  const [confirmOpen,setConfirmOpen]=useState(false);
  const [successAnimating,setSuccessAnimating]=useState(false);
  const [summary,setSummary]=useState<Summary>({fullName:"—",cardNumber:"Not available",balance:null});
@@ -70,7 +71,8 @@ export default function WithdrawalPage(){
     const name=bankName==="Other"?otherBank.trim():bankName;
     if(!name||accountHolder.trim().length<2||accountNumber.trim().length<6||branchName.trim().length<2||!/^\d{9}$/.test(routingNumber))throw new Error("Complete all bank account details correctly.");
    }else if(destination.trim().length<6)throw new Error("Enter a valid receiving number or wallet address.");
-   setBankOpen(false);setConfirmOpen(true);void loadSummary();
+   setBankOpen(false);setPreparing(true);
+   window.setTimeout(()=>{setPreparing(false);setConfirmOpen(true);void loadSummary();},2100);
   }catch(err){setError(err instanceof Error?err.message:"Please check your withdrawal details.");}
  }
  async function confirmWithdrawal(){
@@ -86,7 +88,7 @@ export default function WithdrawalPage(){
   }catch(err){setConfirmOpen(false);setBankOpen(isBank);setError(err instanceof Error?err.message:"Withdrawal request failed.");}
   finally{setBusy(false);}
  }
- const receivingValue=isBank?[bankName==="Other"?otherBank:bankName,accountNumber].filter(Boolean).join(" · "):destination;
+ const receivingValue=isBank?[(bankName==="Other"?otherBank:bankName),accountHolder,accountNumber].filter(Boolean).join(" · "):destination;
  const availableBalance=summary.balance===null?"—":fromAtomic(summary.balance,currency)+" "+currency;
  const withdrawAmount=amount?fromAtomic(toAtomic(amount,currency),currency)+" "+currency:"—";
  const logoFor=(m:PaymentMethod)=>{
@@ -106,7 +108,7 @@ export default function WithdrawalPage(){
   {notice&&<p className="withdrawal-demo-notice" role="status">{notice}</p>}
   {loading?<p className="muted">Loading withdrawal methods…</p>:methods.length===0?<p className="muted">No withdrawal methods are enabled by Admin yet.</p>:
    <div className="withdrawal-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"withdrawal-method selected":"withdrawal-method"} onClick={()=>chooseMethod(m.id)}>
-    <span className={"payment-logo payment-logo--"+m.id.replace(/[^a-z0-9-]/gi,"-")}>{logoFor(m)}</span>
+    <span className={"payment-logo payment-logo--"+m.id.replace(/[^a-z0-9-]/gi,"-")} aria-hidden="true">{logoFor(m)}</span>
     <strong>{m.id===BANK_METHOD_ID?"Bank":m.method_name}</strong><span className="withdrawal-select-mark">{selected===m.id?"✓":""}</span>
    </button>)}</div>}
   {method&&!isBank&&<form className="withdrawal-form" onSubmit={openConfirmation}>
@@ -135,6 +137,9 @@ export default function WithdrawalPage(){
      <button className="withdrawal-submit" type="submit">Request Withdrawal <PremiumIcon name="chevron" size={18}/></button>
     </form>
    </section>
+  </div>}
+  {preparing&&<div className="withdrawal-preparing-screen" role="status" aria-live="polite">
+   <div className="withdrawal-preparing-content"><div className="withdrawal-preparing-orbit"><span/><span/><span/></div><span className="eyebrow">SECURE WITHDRAWAL</span><h2>Preparing Your Request</h2><p>Verifying your withdrawal details…</p><div className="withdrawal-preparing-progress"><i/></div></div>
   </div>}
   {confirmOpen&&<div className="withdrawal-confirm-backdrop" role="presentation"><section className="withdrawal-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="withdrawal-confirm-title">
    <header className="withdrawal-confirm-head"><span className="withdrawal-confirm-icon"><PremiumIcon name="wallet" size={22}/></span><div><span className="eyebrow">FINAL REVIEW</span><h2 id="withdrawal-confirm-title">Confirm Withdrawal</h2><p>Check your information before confirming.</p></div></header>
