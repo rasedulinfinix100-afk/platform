@@ -203,9 +203,16 @@ async function handleVerifyStepOne(body: Record<string, unknown>, req: Request) 
 
   const valid = !!data &&
     (data.full_name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === fullName;
-  return valid
-    ? json({ valid: true, message: "Information verified. Continue to the next step." })
-    : json({ valid: false, error: "Information could not be verified." }, 400);
+  if (!valid) {
+    return json({ valid: false, error: "Information could not be verified." }, 400);
+  }
+
+  const stepOneToken = await signStepToken(1, fullName, mobile);
+  return json({
+    valid: true,
+    stepOneToken,
+    message: "Information verified. Continue to the next step.",
+  });
 }
 
 async function handleVerifyStepTwo(body: Record<string, unknown>, req: Request) {
