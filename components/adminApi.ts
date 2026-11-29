@@ -2,7 +2,7 @@ const SUPABASE_URL = "https://vdmvgafybznsdyfartfo.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
 const SESSION_KEY = "lotto-auth-session";
 export type AdminUser = {
-  id:string; full_name:string; mobile:string; account_status:"active"|"suspended"|"blocked";
+  id:string; full_name:string; mobile:string; email:string; account_status:"active"|"suspended"|"blocked";
   created_at:string; last_login_at:string|null; last_login_browser:string|null;
   last_login_device_model:string|null; is_admin:boolean;
 };
