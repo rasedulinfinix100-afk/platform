@@ -444,3 +444,12 @@ Use this structure:
 - **Files:** Updated the customer Profile page and CSS, added the recovered Edge Function source, and updated this roadmap. No SQL or table/RLS permissions were changed.
 - **Security note:** The lock is enforced in the UI (no edit/upload controls for approved records); it is not DRM. A user who is authorized to view their own document may still save or capture what their browser displays.
 - **Remaining verification:** Confirm GitHub Actions build/deploy and exercise the approved-user document preview using the owner's authenticated browser session.
+
+### 2026-11-29 — Approved NID document display changed to locked placeholder
+
+- **User request:** Keep the document drop area locked and show the label **Approved NID document**, without displaying the underlying image/PDF.
+- **Frontend:** Removed the inline image/PDF preview. The Profile Verification modal now shows a locked document box with the Approved NID document label and a short read-only notice. The six approved NID details remain visible.
+- **Backend privacy:** Removed signed-URL generation from `account-security` `verification.get`; the user's browser no longer receives a document URL when loading the approved verification. Document ownership/path validation remains in place.
+- **Deployment:** `account-security` deployed ACTIVE version 4; `verify_jwt=false` retained with bearer-token validation performed inside the function.
+- **GitHub:** Updated customer Profile page and Edge Function source; both files were read back and matched the committed contents.
+- **Remaining verification:** GitHub Pages build/deploy for the latest frontend commit must complete, then verify the modal in a logged-in browser.
