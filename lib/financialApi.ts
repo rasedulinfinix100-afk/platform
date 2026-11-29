@@ -6,12 +6,12 @@ const PUBLISHABLE_KEY = "sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
 export type Currency = "BDT" | "USDT";
 export type PaymentMethod = {
   id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
-  receiving_destination:string; logo_url?:string|null; qr_image_url?:string|null; fee_atomic:number; min_amount_atomic:number; withdrawal_min_amount_atomic?:number; withdrawal_max_amount_atomic?:number; withdrawal_fee_atomic?:number; withdrawal_enabled?:boolean; max_amount_atomic:number; enabled:boolean;
+  receiving_destination:string; logo_url?:string|null; qr_image_url?:string|null; fee_atomic:number; min_amount_atomic:number; withdrawal_min_amount_atomic?:number; withdrawal_max_amount_atomic?:number; withdrawal_fee_atomic?:number; withdrawal_enabled?:boolean; max_amount_atomic:number; enabled:boolean; deposit_control_mode?:string; deposit_disabled_until?:string|null; withdrawal_control_mode?:string; withdrawal_disabled_until?:string|null;
 };
 export type WithdrawalMethod = {
   id:string; currency:Currency; method_name:string; channel:string|null; network:string|null;
   logo_url:string|null; withdrawal_fee_atomic:number; withdrawal_min_amount_atomic:number;
-  withdrawal_max_amount_atomic:number; withdrawal_enabled:boolean;
+  withdrawal_max_amount_atomic:number; withdrawal_enabled:boolean; withdrawal_control_mode?:string; withdrawal_disabled_until?:string|null;
 };
 export type BankWithdrawalDetails = {
   bank_name:string; account_holder_name:string; account_number:string;
