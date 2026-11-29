@@ -485,3 +485,16 @@ Use this structure:
 - **Verification status:** GitHub files were fetched back after commit; Edge Function deployment returned ACTIVE v8. The PAT's live permission and actual Management API response still require an authenticated primary-Admin browser test. The GitHub Pages build/deploy for the frontend commits is not yet confirmed. Do not claim platform log data is visible in production until both tests pass.
 - **Scope guard:** No wallet or balance functionality was added or modified. No user account, role, or mobile number was changed.
 - **Next:** Check GitHub Actions for the latest frontend commit; then test System Logs as an authenticated Admin. Confirm the endpoint returns records for each source, handles empty sources and expired/invalid PATs safely, and denies unauthenticated/non-Admin callers. Rotate/reissue the seven-day scoped PAT when it expires.
+
+
+### 2026-11-29 — Eight-digit Customer ID (pre-execution backup checkpoint)
+
+- **User approval:** User approved read-only verification, GitHub SQL backup and roadmap preservation, followed by the database change.
+- **Requirements:** Every profile receives a unique 8-digit numeric Customer ID; the first digit must not be zero. Existing two profiles must also receive IDs.
+- **Read-only findings:** `public.profiles` had 2 rows and no Customer ID column. One profile has a real email and one has no real email. The existing `set_profiles_updated_at()` trigger is the only user-defined trigger on `profiles`; it only updates `updated_at`. No Customer ID function, trigger, or sequence exists. Existing profile RLS policies and service_role INSERT/SELECT grants were inspected.
+- **Compatibility design:** Add a dedicated sequence from 10000000 through 99999999 and a `customer_id` text column with a sequence-backed default, format CHECK, and UNIQUE constraint. Backfill existing profiles from the same sequence. Grant sequence USAGE/SELECT only to `service_role` for server-side registration inserts. No existing function, trigger, policy, table grant, or RLS rule is dropped or replaced.
+- **SQL backup:** `supabase/sql-backups/009-customer-id/009-customer-id.sql`.
+- **Migration mirror:** `supabase/migrations/20261129000400_customer_id.sql`.
+- **Backup verification:** Both files were fetched back and matched the reviewed SQL exactly.
+- **Database execution:** Not yet executed at this checkpoint. Execution is permitted only after the exact backup verification above.
+- **Remaining verification:** After execution, confirm both existing profiles have distinct 8-digit IDs, default generates a nonzero-leading 8-digit ID for a new profile insert, sequence privileges are restricted to service_role, and the existing trigger/function/RLS/grants remain unchanged.
