@@ -186,3 +186,121 @@
   .withdrawal-confirm-modal{padding-left:max(32px,calc((100vw - 620px)/2));padding-right:max(32px,calc((100vw - 620px)/2))}
   .withdrawal-confirm-actions{padding-left:max(32px,calc((100vw - 620px)/2));padding-right:max(32px,calc((100vw - 620px)/2))}
 }
+
+
+/* Final review redesign: compact info grid and fixed bottom action dock. */
+.withdrawal-preparing-progress i{animation-duration:3.4s!important}
+.withdrawal-success-progress i{animation-duration:3.3s!important}
+.withdrawal-confirm-modal{
+  justify-content:flex-start;
+  gap:18px;
+  padding-top:calc(30px + env(safe-area-inset-top));
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+}
+.withdrawal-confirm-summary{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  border:0;
+  border-radius:0;
+  overflow:visible;
+  background:transparent;
+  box-shadow:none;
+}
+.withdrawal-review-card{
+  min-width:0;
+  min-height:88px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:10px;
+  padding:14px;
+  border:1px solid #214b62;
+  border-radius:15px;
+  background:linear-gradient(145deg,#0d2d42,#092237);
+  box-shadow:inset 0 1px 0 #ffffff08,0 8px 20px #00000012;
+}
+.withdrawal-review-card>span{
+  color:#8eafbf;
+  font-size:9px;
+  line-height:1.3;
+  font-weight:850;
+  letter-spacing:.075em;
+}
+.withdrawal-review-card>strong{
+  display:block;
+  max-width:100%;
+  color:#f2f7fb;
+  font-size:clamp(12px,3.5vw,15px);
+  font-weight:850;
+  line-height:1.35;
+  text-align:left;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.withdrawal-review-card--card,.withdrawal-review-card--receiving,.withdrawal-review-card--amount{grid-column:1/-1}
+.withdrawal-review-card--receiving>strong{font-size:14px}
+.withdrawal-review-card--amount{
+  min-height:100px;
+  justify-content:center;
+  gap:9px;
+  border:1px solid #168b91;
+  background:linear-gradient(120deg,#0b3b4a,#0b4b51);
+}
+.withdrawal-review-card--amount>span{color:#a4d8d6}
+.withdrawal-review-card--amount>strong{
+  color:#5ce0d5;
+  font-size:clamp(24px,7vw,32px);
+  letter-spacing:-.04em;
+}
+.withdrawal-confirm-warning{
+  border-radius:14px;
+  background:linear-gradient(120deg,#2b271c,#302b20);
+  border-color:#6a5933;
+  font-size:12px;
+  padding:14px 15px;
+}
+.withdrawal-confirm-actions{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:2600;
+  margin:0;
+  padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:10px;
+  background:linear-gradient(180deg,#061d30ee,#020e1b 38%);
+  border-top:1px solid #17394b;
+  backdrop-filter:blur(14px);
+}
+.withdrawal-confirm-actions button{
+  min-width:0;
+  min-height:56px;
+  border-radius:14px;
+  padding:0 10px;
+  font-size:clamp(11px,3.2vw,13px);
+}
+.withdrawal-confirm-cancel{border:1px solid #31566c;background:linear-gradient(145deg,#102d40,#0a2032)}
+.withdrawal-confirm-submit{background:linear-gradient(100deg,#13bcb5,#08a99f);box-shadow:0 8px 24px #08a99f30}
+@media(max-width:390px){
+  .withdrawal-confirm-modal{gap:15px;padding-left:15px;padding-right:15px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .withdrawal-confirm-head{gap:12px}
+  .withdrawal-confirm-icon{width:48px;height:48px;flex-basis:48px}
+  .withdrawal-confirm-head h2{font-size:20px}
+  .withdrawal-review-card{min-height:78px;padding:12px;border-radius:13px}
+  .withdrawal-review-card>span{font-size:8px}
+  .withdrawal-review-card>strong{font-size:12px}
+  .withdrawal-review-card--receiving>strong{font-size:12px}
+  .withdrawal-review-card--amount{min-height:88px}
+  .withdrawal-review-card--amount>strong{font-size:25px}
+  .withdrawal-confirm-warning{font-size:10px;line-height:1.5;padding:11px 12px}
+  .withdrawal-confirm-actions{padding-left:12px;padding-right:12px;gap:8px}
+  .withdrawal-confirm-actions button{min-height:52px;font-size:10px;padding:0 7px}
+}
+@media(min-width:700px){
+  .withdrawal-confirm-modal{max-width:620px;margin:0 auto}
+  .withdrawal-confirm-actions{padding-left:max(18px,calc((100vw - 620px)/2));padding-right:max(18px,calc((100vw - 620px)/2))}
+}
