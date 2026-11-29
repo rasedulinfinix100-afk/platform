@@ -97,3 +97,92 @@
 @keyframes withdrawal-success-run{to{width:100%}}
 @media(max-width:390px){.withdrawal-confirm-modal{gap:15px;padding:12px 0}.withdrawal-confirm-summary>div{padding:12px 11px}.withdrawal-confirm-head h2{font-size:20px}.withdrawal-confirm-actions button{min-height:46px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.withdrawal-preparing-orbit,.withdrawal-preparing-orbit:before,.withdrawal-preparing-orbit:after,.withdrawal-success-ring,.withdrawal-preparing-progress i,.withdrawal-success-progress i,.withdrawal-success-ring path{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* Final review: edge-to-edge full-screen surface with actions clear of mobile browser/system bars. */
+.withdrawal-confirm-backdrop{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  min-height:100svh;
+  display:block;
+  overflow-x:hidden;
+  overflow-y:auto;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:radial-gradient(ellipse at 50% 12%,#10445a 0%,#061d30 44%,#020e1b 100%);
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.withdrawal-confirm-modal{
+  position:relative;
+  width:100%;
+  max-width:none;
+  min-height:100%;
+  min-height:100dvh;
+  margin:0;
+  padding:calc(28px + env(safe-area-inset-top)) 22px calc(150px + env(safe-area-inset-bottom));
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:20px;
+  box-sizing:border-box;
+}
+.withdrawal-confirm-head{gap:16px}
+.withdrawal-confirm-icon{width:58px;height:58px;flex-basis:58px;border-radius:18px}
+.withdrawal-confirm-head h2{font-size:clamp(22px,5.5vw,29px);letter-spacing:-.045em}
+.withdrawal-confirm-head p{font-size:13px}
+.withdrawal-confirm-summary{
+  border:1px solid #24516a;
+  border-radius:19px;
+  box-shadow:0 16px 40px #0002;
+}
+.withdrawal-confirm-summary>div{padding:17px 16px;gap:18px}
+.withdrawal-confirm-summary span{font-size:13px}
+.withdrawal-confirm-summary strong{font-size:14px}
+.withdrawal-confirm-summary .withdrawal-confirm-amount strong{font-size:23px}
+.withdrawal-confirm-warning{padding:15px 16px;font-size:13px;line-height:1.6}
+.withdrawal-confirm-actions{
+  position:fixed;
+  z-index:2;
+  left:0;
+  right:0;
+  bottom:calc(76px + env(safe-area-inset-bottom));
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+  gap:10px;
+  margin:0;
+  padding:14px 22px 12px;
+  background:linear-gradient(180deg,#061d30e8 0%,#020e1b 35%);
+  backdrop-filter:blur(12px);
+}
+.withdrawal-confirm-actions button{
+  min-width:0;
+  min-height:54px;
+  border-radius:14px;
+  font-size:13px;
+  white-space:normal;
+  line-height:1.25;
+}
+.withdrawal-confirm-cancel{border-color:#31566c;background:#0b263a}
+.withdrawal-confirm-submit{box-shadow:0 9px 26px #08a99f38}
+@media(max-width:390px){
+  .withdrawal-confirm-modal{padding-left:16px;padding-right:16px;padding-bottom:calc(150px + env(safe-area-inset-bottom));gap:16px}
+  .withdrawal-confirm-summary>div{padding:14px 12px}
+  .withdrawal-confirm-summary span{font-size:11px}
+  .withdrawal-confirm-summary strong{font-size:12px}
+  .withdrawal-confirm-summary .withdrawal-confirm-amount strong{font-size:20px}
+  .withdrawal-confirm-warning{font-size:11px;padding:12px}
+  .withdrawal-confirm-actions{padding-left:16px;padding-right:16px;bottom:calc(76px + env(safe-area-inset-bottom));gap:8px}
+  .withdrawal-confirm-actions button{min-height:52px;padding:0 9px;font-size:11px}
+}
+@media(min-width:700px){
+  .withdrawal-confirm-modal{padding-left:max(32px,calc((100vw - 620px)/2));padding-right:max(32px,calc((100vw - 620px)/2))}
+  .withdrawal-confirm-actions{padding-left:max(32px,calc((100vw - 620px)/2));padding-right:max(32px,calc((100vw - 620px)/2))}
+}
