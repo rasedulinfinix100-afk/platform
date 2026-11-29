@@ -192,8 +192,8 @@ begin
 
   v_numbers_count := cardinality(p_numbers);
   if v_numbers_count <> v_draw.numbers_per_purchase
-     or (select count(distinct n) from unnest(p_numbers) as n) <> v_numbers_count
-     or exists(select 1 from unnest(p_numbers) as n where n < v_draw.number_min or n > v_draw.number_max) then
+     or (select count(distinct num) from unnest(p_numbers) as nums(num)) <> v_numbers_count
+     or exists(select 1 from unnest(p_numbers) as nums(num) where num < v_draw.number_min or num > v_draw.number_max) then
     raise exception 'invalid_ticket_numbers';
   end if;
 
@@ -231,7 +231,7 @@ begin
   ) returning * into v_purchase;
 
   insert into public.ticket_purchase_numbers(draw_id,purchase_id,number)
-    select p_draw_id,v_purchase.id,n::smallint from unnest(p_numbers) as n order by n;
+    select p_draw_id,v_purchase.id,num::smallint from unnest(p_numbers) as nums(num) order by num;
 
   update public.wallet_accounts
     set available_atomic=available_atomic-v_charge, updated_at=now()
