@@ -95,7 +95,7 @@ export default function DepositPage(){
     <button className="deposit-review-button" disabled={flow!=="idle"} type="submit">{flow==="processing"?"Processing":flow==="checking"?"Checking verification…":"Submit Deposit Request"} <PremiumIcon name="chevron" size={18}/></button>
    </form>}
   </>}
-  {flow==="checking"&&<div className="transaction-verify-screen" role="status" aria-live="assertive"><div className="verify-emblem is-spinning"><PremiumIcon name="shield" size={27}/></div><strong>Checking verification</strong><span>Please wait while we verify your account and deposit information.</span><div className="verify-progress"><i/></div></div>}
+  {flow==="checking"&&<div className="transaction-verify-screen" role="status" aria-live="assertive"><div className="verify-emblem is-spinning"><PremiumIcon name="policy" size={27}/></div><strong>Checking verification</strong><span>Please wait while we verify your account and deposit information.</span><div className="verify-progress"><i/></div></div>}
   {flow==="confirming"&&draft&&profile&&<div className="deposit-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="deposit-confirm-title"><section className="deposit-confirm-modal">
    <div className="confirm-modal-header"><span>SECURE DEPOSIT REVIEW</span><button type="button" aria-label="Close confirmation" onClick={()=>{setFlow("idle");setDraft(null);setProfile(null);}}>×</button></div>
    <h2 id="deposit-confirm-title">Confirm Deposit Details</h2><p className="confirm-modal-subtitle">Please make sure this is your account and all payment details are correct.</p>
