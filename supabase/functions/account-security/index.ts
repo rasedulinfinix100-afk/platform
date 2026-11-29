@@ -94,8 +94,13 @@ async function profileEmailUpdate(userId: string, body: Record<string, unknown>)
   if (email === undefined || (email !== null && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))) {
     return reply({ error: "Enter a valid contact email address." }, 400);
   }
-  const { data, error } = await admin.from("profiles").update({ email }).eq("id", userId).select("id").maybeSingle();
-  if (error || !data) throw new Error("Could not update contact email.");
+  if (!email) return reply({ error: "Contact email cannot be cleared after it is set." }, 400);
+  const { data, error } = await admin.rpc("profile_set_contact_email", { p_user_id: userId, p_email: email });
+  if (error) {
+    console.error("Contact email first-write failed:", error.message);
+    return reply({ error: "Could not save contact email. It may already be locked; contact an administrator." }, 409);
+  }
+  if (data !== true) return reply({ error: "A contact email is already set and locked. Contact an administrator to change it." }, 409);
   return reply({ success: true });
 }
 
