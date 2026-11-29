@@ -263,3 +263,58 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Ticket purchase Edge Function forwards only validated inputs and verified user id to the service-role-only atomic purchase RPC.
 - [ ] Authenticated live API tests still pending. No test purchase or wallet debit has been executed.
 - [ ] Admin rate and draw management UI is not yet connected; current rate remains unset and no draw is configured/open.
+
+
+---
+
+## Global Currency System & Ticket Purchase (2026-11-30)
+
+### Approved rules
+- [x] BDT and USDT are separate wallets; changing the global currency selector never converts or transfers wallet balances.
+- [x] Ticket price/prize-pool accounting remains in BDT. USDT display and charging use the latest Admin-managed BDT-per-USDT rate.
+- [x] New purchases snapshot charged currency, charged amount, applied rate id/value, and BDT base price/prize pool. Historical purchases do not change when the rate changes.
+- [x] BDT uses 2 decimal places; USDT uses 6 decimal places. Conversion and charge calculation occur server-side.
+- [x] No default exchange rate or draw was seeded. USDT purchase stays unavailable until Admin saves the real rate; all purchases stay unavailable until a draw is opened.
+
+### Database / SQL
+- [x] Additive migration `20261129223302_global_currency_ticket_core` applied successfully.
+- [x] Exact migration/backup pair: `supabase/migrations/20261129223302_global_currency_ticket_core.sql` and `supabase/sql-backups/20261129223302_global_currency_ticket_core.sql`.
+- [x] Additive migration `20261129223953_currency_draw_admin_atomic` applied successfully.
+- [x] Exact migration/backup pair: `supabase/migrations/20261129223953_currency_draw_admin_atomic.sql` and `supabase/sql-backups/20261129223953_currency_draw_admin_atomic.sql`. The migration and backup Git blob SHA is `f6a6c948a78633be006396210456f70cab20f7a6`; both files contain the exact SQL submitted to the database.
+- [x] New atomic Admin draw-create and draw-status RPCs write the draw change and audit log in one transaction.
+- [x] Existing protected financial functions were not changed; previously verified hashes remain the baseline. Re-run hash verification after frontend work before declaring final verification complete.
+- [x] New ticket/currency tables have RLS enabled and no direct anon/authenticated policies; access is through the authenticated Edge Function/service-role path.
+
+### Edge Function
+- [x] `currency-system` deployed ACTIVE version 2; manual bearer-token verification and Admin role check remain enabled in function code (gateway `verify_jwt=false` because the function self-verifies).
+- [x] Admin draw creation/status now call the new atomic audited RPCs.
+- [x] Customer ticket purchase uses the selected BDT or USDT wallet and server-side conversion; no client-supplied converted amount/rate is trusted.
+- [ ] Authenticated live API tests with a dedicated test account remain pending. No production wallet debit, ticket purchase, or financial request was used as a test.
+
+### Frontend
+- [x] Added shared `CurrencyProvider` and BDT/USDT selector; preference persists in localStorage across refresh.
+- [x] Site header shows the actual available balance for the selected wallet, not a converted spendable balance.
+- [x] Deposit and Withdrawal pages now use the same global currency preference and continue to request payment methods for the selected wallet currency only.
+- [x] Ticket Chart loads enabled ticket tiers, current rate and upcoming/open draw data from the Edge Function; hardcoded test draw time removed.
+- [x] Ticket Purchase loads the selected draw, sold numbers and wallet balance from authenticated APIs and submits the 11-number purchase to the atomic server-side purchase RPC.
+- [x] Admin App Settings now includes manual exchange-rate management, rate audit history, scheduled draw creation, and open/close/cancel controls.
+- [ ] User-facing purchase history UI and dedicated end-to-end regression coverage remain follow-up work.
+
+### Current production configuration / safety
+- No actual BDT-per-USDT rate has been saved.
+- No live draw has been created or opened.
+- Therefore ticket purchase is intentionally not yet available in production until Admin configures both.
+- No real wallet debit or ticket purchase was executed during implementation.
+- GitHub Actions static-site build/deploy must complete successfully before considering the frontend published. The current deployment run is being checked; do not assume success until its conclusion is `success`.
+- Supabase Security Advisor still reports informational `RLS Enabled No Policy` findings for service-role-only tables; this is intentional, not a request to add broad customer policies. Leaked Password Protection remains disabled per the earlier user decision.
+
+### Key implementation commits
+- Global provider/selector/API: `8e64839`, `7f36254`, `cf82bcf`
+- Root provider and styles: `2692d0a`
+- Header dual-wallet display: `a00687b`, `b064e85`
+- Deposit/Withdrawal global preference: `cc4edfd`, `638316b`
+- Admin currency/draw settings: `d9690df`, `3911dcdf`, `3f4e4e4`
+- Ticket Chart live data: `cb58855`, `4e3c7e3`
+- Ticket Purchase integration: `0b394d6`
+- Atomic draw RPC migration + backup: `42428f9`, `2413a5f`
+- Edge Function atomic draw integration: `cdca0e3`; deployed version 2
