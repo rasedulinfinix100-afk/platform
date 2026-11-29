@@ -56,6 +56,7 @@ async function users(body: Record<string, unknown>, actorId: string, origin: str
       id: u.id,
       full_name: p?.full_name ?? clean(u.user_metadata?.full_name, 80),
       mobile: p?.mobile ?? "",
+      email: p?.email ?? "",
       account_status: p?.account_status ?? "active",
       created_at: u.created_at,
       last_login_at: p?.last_login_at ?? null,
@@ -71,6 +72,55 @@ async function users(body: Record<string, unknown>, actorId: string, origin: str
     has_more: data.users.length === perPage,
     can_manage_roles: actorId === PRIMARY_ADMIN_ID,
   }, 200, origin);
+}
+
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value); const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function normalizeMobile(value: unknown): string | null {
+  if (typeof value !== "string") return null; const raw = value.trim();
+  if (!/^(?:\\+?880)?0?1[3-9][0-9]{8}$|^\\+8801[3-9][0-9]{8}$/.test(raw)) return null;
+  const digits = raw.replace(/^\\+/, "");
+  if (digits.startsWith("01")) return "+88" + digits;
+  if (digits.startsWith("8801")) return "+" + digits;
+  if (digits.startsWith("88001")) return "+88" + digits.slice(3); return null;
+}
+async function updateMobile(body: Record<string, unknown>, actorId: string, origin: string | null) {
+  const id = clean(body.user_id, 64); const mobile = normalizeMobile(body.mobile); const reason = clean(body.reason, 300);
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !mobile || reason.length < 5) return json({ error: "Provide a valid Bangladesh mobile number and reason (at least 5 characters)." }, 400, origin);
+  if (id === PRIMARY_ADMIN_ID) return json({ error: "The primary administrator account is protected." }, 403, origin);
+  const { data: target, error: targetError } = await admin.auth.admin.getUserById(id);
+  if (targetError || !target.user) return json({ error: "User not found." }, 404, origin);
+  const { data: existing, error: existingError } = await admin.from("profiles").select("mobile").eq("id", id).maybeSingle();
+  if (existingError || !existing) return json({ error: "Could not load target profile." }, 500, origin);
+  if (existing.mobile === mobile) return json({ error: "This mobile number is already assigned to the user." }, 409, origin);
+  const { data: duplicate, error: duplicateError } = await admin.from("profiles").select("id").eq("mobile", mobile).neq("id", id).maybeSingle();
+  if (duplicateError) return json({ error: "Could not verify mobile number availability." }, 500, origin);
+  if (duplicate) return json({ error: "This mobile number is already used by another account." }, 409, origin);
+  const previousEmail = target.user.email ?? ""; const previousMetadata = target.user.user_metadata ?? {};
+  const nextEmail = "mobile-" + await sha256(mobile) + "@accounts.lotto.invalid"; const nextMetadata = { ...previousMetadata, mobile };
+  const { error: authError } = await admin.auth.admin.updateUserById(id, { email: nextEmail, email_confirm: true, user_metadata: nextMetadata });
+  if (authError) return json({ error: "The login identity could not be updated; mobile number was not changed." }, 500, origin);
+  const { error: profileError } = await admin.from("profiles").update({ mobile, updated_at: new Date().toISOString() }).eq("id", id);
+  if (profileError) { const { error: rb } = await admin.auth.admin.updateUserById(id, { email: previousEmail, email_confirm: true, user_metadata: previousMetadata }); console.error("Mobile profile update failed; Auth rollback attempted", { profile: profileError.message, rollback: rb?.message }); return json({ error: rb ? "Mobile update failed and Auth rollback needs immediate inspection." : "Mobile update failed; login identity was restored." }, 500, origin); }
+  const { error: auditError } = await admin.from("admin_audit_log").insert({ actor_user_id: actorId, target_user_id: id, action: "user.mobile.update", entity_type: "profile", entity_id: id, details: { from: existing.mobile, to: mobile, reason } });
+  if (auditError) { const { error: prb } = await admin.from("profiles").update({ mobile: existing.mobile }).eq("id", id); const { error: arb } = await admin.auth.admin.updateUserById(id, { email: previousEmail, email_confirm: true, user_metadata: previousMetadata }); console.error("Mobile audit failed; rollback attempted", { profile: prb?.message, auth: arb?.message }); return json({ error: prb || arb ? "Audit failed; automatic rollback needs immediate inspection." : "Audit failed; mobile change was rolled back." }, 500, origin); }
+  return json({ message: "Mobile number and login identity updated.", mobile }, 200, origin);
+}
+async function auditList(body: Record<string, unknown>, origin: string | null) {
+  const page = Math.max(1, Math.min(10000, Number.isInteger(body.page) ? Number(body.page) : 1));
+  const limit = Math.max(10, Math.min(100, Number.isInteger(body.limit) ? Number(body.limit) : 25));
+  const search = clean(body.search, 100).toLowerCase(); const action = clean(body.action_filter, 80);
+  let query = admin.from("admin_audit_log").select("id,actor_user_id,target_user_id,action,entity_type,entity_id,details,created_at", { count: "exact" }).order("created_at", { ascending: false }).range((page - 1) * limit, page * limit - 1);
+  if (action) query = query.eq("action", action);
+  const { data, error, count } = await query; if (error) return json({ error: "Could not load audit logs." }, 500, origin);
+  const ids = [...new Set((data ?? []).flatMap((r) => [r.actor_user_id, r.target_user_id]).filter(Boolean))] as string[];
+  const { data: profiles, error: pErr } = ids.length ? await admin.from("profiles").select("id,full_name,mobile").in("id", ids) : { data: [], error: null };
+  if (pErr) return json({ error: "Could not load audit identities." }, 500, origin);
+  const people = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const logs = (data ?? []).map((r) => ({ ...r, actor: people.get(r.actor_user_id) ?? null, target: people.get(r.target_user_id) ?? null })).filter((r) => !search || [r.action,r.entity_type,r.entity_id,r.actor?.full_name,r.actor?.mobile,r.target?.full_name,r.target?.mobile,JSON.stringify(r.details)].some((v) => String(v ?? "").toLowerCase().includes(search)));
+  return json({ logs, page, limit, total: count ?? 0, has_more: page * limit < (count ?? 0) }, 200, origin);
 }
 
 async function status(body: Record<string, unknown>, actorId: string, origin: string | null) {
@@ -158,6 +208,10 @@ Deno.serve(async (req: Request) => {
         return await users(body, user.id, origin);
       case "users.update-status":
         return await status(body, user.id, origin);
+      case "users.update-mobile":
+        return await updateMobile(body, user.id, origin);
+      case "audit.list":
+        return await auditList(body, origin);
       case "users.update-role":
         return await role(body, user.id, origin);
       default:
