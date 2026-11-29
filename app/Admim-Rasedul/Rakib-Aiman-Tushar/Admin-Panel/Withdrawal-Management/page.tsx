@@ -5,7 +5,7 @@ import FinancialMethodControls from "@/components/admin/FinancialMethodControls"
 import "./page.css";
 
 type Decision="approved"|"rejected"|"paid"|"failed"|"hold"|"release_hold";
-type Draft={minimum:string;maximum:string;fee:string;enabled:boolean;logo:string};
+type Draft={minimum:string;maximum:string;fee:string;logo:string};
 const amountInput=(value:number,currency:Currency)=>(value/(currency==="BDT"?100:1_000_000)).toFixed(currency==="BDT"?2:6);
 const statusLabel=(status:string)=>status==="on_hold"?"Hold":status==="approved"?"Approved · Awaiting payout":status.charAt(0).toUpperCase()+status.slice(1);
 
@@ -39,8 +39,7 @@ export default function WithdrawalManagement(){
      minimum:amountInput(method.withdrawal_min_amount_atomic,method.currency),
      maximum:amountInput(method.withdrawal_max_amount_atomic,method.currency),
      fee:amountInput(method.withdrawal_fee_atomic,method.currency),
-     enabled:method.withdrawal_enabled,
-     logo:method.logo_url??""
+      logo:method.logo_url??""
     };
    }
    return next;
@@ -115,7 +114,7 @@ export default function WithdrawalManagement(){
    {loading?<p className="muted">Loading method settings…</p>:methods.length===0?<p className="muted">No payment methods configured.</p>:
     <div className="withdrawal-admin__method-grid">
      {methods.map(method=>{
-      const draft=drafts[method.id]??{minimum:amountInput(method.withdrawal_min_amount_atomic,method.currency),maximum:amountInput(method.withdrawal_max_amount_atomic,method.currency),fee:amountInput(method.withdrawal_fee_atomic,method.currency),enabled:method.withdrawal_enabled,logo:method.logo_url??""};
+      const draft=drafts[method.id]??{minimum:amountInput(method.withdrawal_min_amount_atomic,method.currency),maximum:amountInput(method.withdrawal_max_amount_atomic,method.currency),fee:amountInput(method.withdrawal_fee_atomic,method.currency),logo:method.logo_url??""};
       return <article className="withdrawal-admin__method-card" key={method.id}>
        <div className="withdrawal-admin__method-top">
         <div className="withdrawal-admin__logo">{draft.logo.trim()?<img src={draft.logo.trim()} alt={method.method_name+" logo"}/>:<span>{method.method_name.slice(0,2).toUpperCase()}</span>}</div>
