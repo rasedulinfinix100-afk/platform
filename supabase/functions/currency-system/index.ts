@@ -1,0 +1,174 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+const fail = (error: string, status = 400) => json({ ok: false, error }, status);
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return fail("method_not_allowed", 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return fail("currency_service_not_configured", 500);
+
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return fail("unauthorized", 401);
+
+  const db = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: authData, error: authError } = await db.auth.getUser(token);
+  if (authError || !authData.user) return fail("unauthorized", 401);
+  const user = authData.user;
+  const isAdmin = user.app_metadata?.role === "admin";
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) return fail("invalid_request");
+  } catch { return fail("invalid_json"); }
+
+  const action = String(body.action ?? "");
+  const adminOnly = () => { if (!isAdmin) throw new Error("forbidden"); };
+  const rpc = async (name: string, args: Record<string, unknown>) => {
+    const { data, error } = await db.rpc(name, args);
+    if (error) throw new Error(error.message);
+    return data;
+  };
+  const activeRate = async () => {
+    const { data, error } = await db.from("currency_rate_settings")
+      .select("active_rate_id,currency_rate_history(id,rate_bdt_per_usdt,created_at)")
+      .eq("singleton", true).maybeSingle();
+    if (error) throw error;
+    const history = Array.isArray(data?.currency_rate_history) ? data.currency_rate_history[0] : data?.currency_rate_history;
+    return history ? { id: history.id, rate_bdt_per_usdt: history.rate_bdt_per_usdt, updated_at: history.created_at } : null;
+  };
+
+  try {
+    if (action === "currency.rate.get") {
+      return json({ ok: true, rate: await activeRate(), display_precision: { BDT: 2, USDT: 6 } });
+    }
+    if (action === "currency.rate.history") {
+      adminOnly();
+      const { data, error } = await db.from("currency_rate_history")
+        .select("id,rate_bdt_per_usdt,change_note,created_at,changed_by")
+        .order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return json({ ok: true, history: data ?? [] });
+    }
+    if (action === "currency.rate.set") {
+      adminOnly();
+      const rateText = String(body.rate_bdt_per_usdt ?? "").trim();
+      if (!/^\d{1,7}(\.\d{1,6})?$/.test(rateText)) throw new Error("invalid_exchange_rate");
+      const rate = Number(rateText);
+      if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000) throw new Error("invalid_exchange_rate");
+      const note = typeof body.change_note === "string" ? body.change_note.trim().slice(0, 500) : null;
+      const result = await rpc("currency_admin_set_rate", {
+        p_actor_user_id: user.id, p_rate_bdt_per_usdt: rate, p_change_note: note,
+      });
+      return json({ ok: true, rate: result });
+    }
+    if (action === "ticket.tiers.list") {
+      const { data, error } = await db.from("ticket_price_tiers")
+        .select("price_bdt_atomic,prize_pool_bdt_atomic,enabled")
+        .eq("enabled", true).order("price_bdt_atomic");
+      if (error) throw error;
+      return json({ ok: true, tiers: data ?? [], rate: await activeRate() });
+    }
+    if (action === "ticket.draws.list") {
+      const { data, error } = await db.from("ticket_draws")
+        .select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase")
+        .in("status", ["scheduled", "open"]).gt("draw_at", new Date().toISOString())
+        .order("draw_at").limit(20);
+      if (error) throw error;
+      return json({ ok: true, draws: data ?? [] });
+    }
+    if (action === "admin.ticket.draw.create") {
+      adminOnly();
+      const name = typeof body.draw_name === "string" ? body.draw_name.trim() : "";
+      const drawAt = typeof body.draw_at === "string" ? new Date(body.draw_at) : new Date(NaN);
+      if (name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime()) || drawAt.getTime() <= Date.now()) {
+        throw new Error("invalid_draw_configuration");
+      }
+      const { data, error } = await db.from("ticket_draws").insert({
+        draw_name: name, draw_at: drawAt.toISOString(), status: "scheduled",
+        number_min: 1, number_max: 72, numbers_per_purchase: 11, created_by: user.id,
+      }).select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase").single();
+      if (error) throw error;
+      const audit = await db.from("admin_audit_log").insert({
+        actor_user_id: user.id, action: "ticket.draw.created", entity_type: "ticket_draw",
+        entity_id: data.id, details: { draw_name: name, draw_at: data.draw_at },
+      });
+      if (audit.error) throw audit.error;
+      return json({ ok: true, draw: data }, 201);
+    }
+    if (action === "admin.ticket.draw.status") {
+      adminOnly();
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      const status = body.status;
+      if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["open", "closed", "cancelled"].includes(String(status))) {
+        throw new Error("invalid_draw_status");
+      }
+      const { data: previous, error: readError } = await db.from("ticket_draws")
+        .select("id,status,draw_at").eq("id", drawId).maybeSingle();
+      if (readError) throw readError;
+      if (!previous) throw new Error("draw_not_found");
+      if (new Date(previous.draw_at).getTime() <= Date.now() && status === "open") throw new Error("draw_time_passed");
+      const { data, error } = await db.from("ticket_draws").update({ status, updated_at: new Date().toISOString() })
+        .eq("id", drawId).select("id,draw_name,draw_at,status").single();
+      if (error) throw error;
+      const audit = await db.from("admin_audit_log").insert({
+        actor_user_id: user.id, action: "ticket.draw.status_updated", entity_type: "ticket_draw",
+        entity_id: drawId, details: { from: previous.status, to: status },
+      });
+      if (audit.error) throw audit.error;
+      return json({ ok: true, draw: data });
+    }
+    if (action === "ticket.sold-numbers") {
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("invalid_draw_id");
+      const { data, error } = await db.from("ticket_purchase_numbers")
+        .select("number").eq("draw_id", drawId).order("number");
+      if (error) throw error;
+      return json({ ok: true, sold_numbers: (data ?? []).map(row => row.number) });
+    }
+    if (action === "ticket.purchase") {
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      const currency = body.currency;
+      const price = Number(body.ticket_price_bdt_atomic);
+      const numbers = body.numbers;
+      const key = typeof body.idempotency_key === "string" ? body.idempotency_key : "";
+      if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["BDT", "USDT"].includes(String(currency))) throw new Error("invalid_purchase_request");
+      if (!Number.isSafeInteger(price) || price <= 0) throw new Error("invalid_ticket_price");
+      if (!Array.isArray(numbers) || numbers.length !== 11 || !numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 72)) {
+        throw new Error("invalid_ticket_numbers");
+      }
+      if (key.length < 8 || key.length > 120) throw new Error("invalid_idempotency_key");
+      const result = await rpc("ticket_purchase_create", {
+        p_user_id: user.id, p_draw_id: drawId, p_ticket_price_bdt_atomic: price,
+        p_currency: currency, p_numbers: numbers, p_idempotency_key: key,
+      });
+      return json({ ok: true, purchase: result }, 201);
+    }
+    if (action === "ticket.purchases.mine") {
+      const { data, error } = await db.from("ticket_purchases")
+        .select("id,reference_no,draw_id,ticket_price_bdt_atomic,prize_pool_bdt_atomic,charged_currency,charged_amount_atomic,rate_bdt_per_usdt_snapshot,created_at,ticket_purchase_numbers(number),ticket_draws(draw_name,draw_at)")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return json({ ok: true, purchases: data ?? [] });
+    }
+    return fail("unknown_action", 404);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "request_failed";
+    const status = message === "forbidden" ? 403 :
+      /not_found/.test(message) ? 404 :
+      /invalid_|unavailable|insufficient_|not_configured|number_unavailable|sold|draw_time_passed/.test(message) ? 400 : 500;
+    console.error("currency-system", action, message);
+    return fail(message, status);
+  }
+});
