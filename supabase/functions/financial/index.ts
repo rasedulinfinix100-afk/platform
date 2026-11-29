@@ -162,39 +162,30 @@ Deno.serve(async (req: Request) => {
       const minimum = integer("withdrawal_min_amount_atomic");
       const maximum = integer("withdrawal_max_amount_atomic");
       const feeValue = body.withdrawal_fee_atomic;
-      if ((typeof feeValue !== "number" && typeof feeValue !== "string") || !/^\d+$/.test(String(feeValue))) throw new Error("invalid_withdrawal_fee");
+      if ((typeof feeValue !== "number" && typeof feeValue !== "string") || !/^\\d+$/.test(String(feeValue))) throw new Error("invalid_withdrawal_fee");
       const fee = Number(feeValue);
       if (!Number.isSafeInteger(fee) || fee < 0 || fee >= minimum) throw new Error("invalid_withdrawal_fee");
       if (maximum < minimum) throw new Error("invalid_withdrawal_maximum");
       if (typeof body.withdrawal_enabled !== "boolean") throw new Error("invalid_withdrawal_enabled");
-      const { data: current, error: currentError } = await db.from("financial_payment_methods")
-        .select("currency,method_name,logo_url")
-        .eq("id", id).maybeSingle();
-      if (currentError) throw currentError;
-      if (!current) throw new Error("payment_method_not_found");
-      let logoUrl = current.logo_url as string | null;
-      if (Object.prototype.hasOwnProperty.call(body, "logo_url")) {
-        const value = body.logo_url;
-        if (value == null || value === "") logoUrl = null;
-        else {
-          if (typeof value !== "string" || value.length > 2048) throw new Error("invalid_logo_url");
-          let parsed: URL;
-          try { parsed = new URL(value.trim()); } catch { throw new Error("invalid_logo_url"); }
-          if (parsed.protocol !== "https:") throw new Error("invalid_logo_url");
-          logoUrl = parsed.toString();
-        }
+      let logoUrl: string | null = null;
+      const value = body.logo_url;
+      if (value != null && value !== "") {
+        if (typeof value !== "string" || value.length > 2048) throw new Error("invalid_logo_url");
+        let parsed: URL;
+        try { parsed = new URL(value.trim()); } catch { throw new Error("invalid_logo_url"); }
+        if (parsed.protocol !== "https:") throw new Error("invalid_logo_url");
+        logoUrl = parsed.toString();
       }
-      const { data, error } = await db.from("financial_payment_methods")
-        .update({ withdrawal_min_amount_atomic: minimum, withdrawal_max_amount_atomic: maximum, withdrawal_fee_atomic: fee, withdrawal_enabled: body.withdrawal_enabled, logo_url: logoUrl, updated_at: new Date().toISOString() })
-        .eq("id", id).select("id,currency,method_name,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled").single();
-      if (error) throw error;
-      const audit = await db.from("admin_audit_log").insert({
-        actor_user_id: user.id, action: "financial.withdrawal_method.update",
-        entity_type: "financial_payment_method", entity_id: id,
-        details: { currency: current.currency, method_name: current.method_name, withdrawal_min_amount_atomic: minimum, withdrawal_max_amount_atomic: maximum, withdrawal_fee_atomic: fee, withdrawal_enabled: body.withdrawal_enabled, logo_url: logoUrl }
+      const method = await rpc("financial_admin_update_withdrawal_method", {
+        p_method_id: id,
+        p_actor_id: user.id,
+        p_withdrawal_min_amount_atomic: minimum,
+        p_withdrawal_max_amount_atomic: maximum,
+        p_withdrawal_fee_atomic: fee,
+        p_withdrawal_enabled: body.withdrawal_enabled,
+        p_logo_url: logoUrl
       });
-      if (audit.error) throw audit.error;
-      return json({ ok: true, method: data });
+      return json({ ok: true, method });
     }
     if (action === "wallet.get") {
       const data = await rpc("financial_get_wallet", { p_user_id: user.id });
