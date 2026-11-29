@@ -299,9 +299,13 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Ticket Purchase loads the selected draw, sold numbers and wallet balance from authenticated APIs and submits the 11-number purchase to the atomic server-side purchase RPC.
 - [x] The same idempotency key is reused when a purchase request is retried after an uncertain network response; the key resets after success or when the number selection changes.
 - [x] Admin App Settings now includes manual exchange-rate management, rate audit history, scheduled draw creation, and open/close/cancel controls.
-- [ ] User-facing purchase history UI and dedicated end-to-end regression coverage remain follow-up work.
+- [x] Replaced the demo My Tickets placeholder with authenticated purchase history showing original charged currency/amount, BDT base price/prize pool, reserved numbers, and saved USDT rate snapshot.
+- [x] Added My Tickets to the authenticated account drawer.
+- [x] Admin draw datetime-local input is interpreted explicitly as Bangladesh UTC+06:00 rather than relying on the device timezone.
+- [ ] Dedicated authenticated end-to-end regression coverage remains pending; no real wallet debit or ticket purchase was used.
 
 ### Current production configuration / safety
+- [x] GitHub Actions build and GitHub Pages deploy succeeded for commit `77bd30141e43cf51d491d43746b77f890e3f7e4d` (run `46319389976`). Later commits for My Tickets history, menu link, and Bangladesh-time draw input are queued for a fresh build/deploy; do not assume those latest additions are live until that run succeeds.
 - No actual BDT-per-USDT rate has been saved.
 - No live draw has been created or opened.
 - Therefore ticket purchase is intentionally not yet available in production until Admin configures both.
