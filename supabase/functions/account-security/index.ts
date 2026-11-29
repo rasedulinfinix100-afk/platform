@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const PUBLISHABLE = Deno.env.get("SUPABASE_ANON_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}").default ?? "";
 const ENCRYPTION_KEY = Deno.env.get("CARD_PIN_ENCRYPTION_KEY") ?? "";
 const BUCKET = "profile-verification-documents";
 const cors = {
@@ -80,8 +81,26 @@ function validPin(pin: unknown): pin is string {
 }
 function masked(number: string) { return "•••• •••• •••• " + number.slice(-4); }
 
+async function profileGet(userId: string) {
+  const { data, error } = await admin.from("profiles")
+    .select("customer_id,full_name,mobile,email,email_verified,avatar_url,account_status,last_login_at")
+    .eq("id", userId).maybeSingle();
+  if (error) throw new Error("Could not load profile.");
+  return reply({ profile: data ?? null });
+}
+async function profileEmailUpdate(userId: string, body: Record<string, unknown>) {
+  const raw = body.email;
+  const email = raw === null || raw === "" ? null : typeof raw === "string" ? raw.trim().toLowerCase() : undefined;
+  if (email === undefined || (email !== null && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))) {
+    return reply({ error: "Enter a valid contact email address." }, 400);
+  }
+  const { data, error } = await admin.from("profiles").update({ email }).eq("id", userId).select("id").maybeSingle();
+  if (error || !data) throw new Error("Could not update contact email.");
+  return reply({ success: true });
+}
+
 async function cardGet(userId: string) {
-  const { data, error } = await admin.from("account_cards").select("card_number,created_at").eq("user_id", userId).maybeSingle();
+  const { data, error } = await admin.from("account_cards").select("card_number,created_at").eq("user_id", user.id).maybeSingle();
   if (error) throw new Error("Could not load account card.");
   return reply({ card: data ? { masked_number: masked(data.card_number), created_at: data.created_at } : null });
 }
@@ -109,8 +128,13 @@ async function cardCreate(userId: string, body: Record<string, unknown>) {
   }
   throw new Error("Could not allocate a unique card number. Please try again.");
 }
-async function cardReveal(userId: string) {
-  if (!await rateLimit(userId, "card-reveal", 3, 600)) return reply({ error: "Too many card reveal attempts. Try again in 10 minutes." }, 429);
+async function cardReveal(user: { id: string; email?: string }, body: Record<string, unknown>) {
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!user.email || !password || password.length > 256) return reply({ error: "Enter your account password to reveal card details." }, 400);
+  if (!await rateLimit(user.id, "card-reveal", 3, 600)) return reply({ error: "Too many card reveal attempts. Try again in 10 minutes." }, 429);
+  const verifier = createClient(URL, PUBLISHABLE, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({ email: user.email, password });
+  if (verifyError || verified.user?.id !== user.id) return reply({ error: "Password verification failed. Please check your password." }, 401);
   const { data, error } = await admin.from("account_cards").select("card_number,pin_ciphertext").eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Could not load account card.");
   if (!data) return reply({ error: "No account card exists yet." }, 404);
@@ -125,18 +149,29 @@ async function nidSubmit(userId: string, body: Record<string, unknown>) {
   const address = clean(body.full_address, 500);
   const dob = typeof body.date_of_birth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date_of_birth) ? body.date_of_birth : null;
   const path = typeof body.document_path === "string" ? body.document_path : "";
-  if (!fullName || !father || !mother || !district || !address || !dob) return reply({ error: "Complete all NID information fields correctly." }, 400);
+  const cleanup = async () => {
+    if (path.startsWith(userId + "/") && path.length <= 250 && !path.includes("..") &&
+        /^[a-f0-9-]+\.(jpg|png|pdf)$/i.test(path.slice(userId.length + 1))) {
+      const { error } = await admin.storage.from(BUCKET).remove([path]);
+      if (error) console.error("NID orphan cleanup failed:", error.message);
+    }
+  };
+  if (!fullName || !father || !mother || !district || !address || !dob) {
+    await cleanup();
+    return reply({ error: "Complete all NID information fields correctly." }, 400);
+  }
   if (!path.startsWith(userId + "/") || path.length > 250 || path.includes("..") || !/^[a-f0-9-]+\.(jpg|png|pdf)$/i.test(path.slice(userId.length + 1))) {
+    await cleanup();
     return reply({ error: "Invalid NID document reference." }, 400);
   }
   const birth = new Date(dob + "T00:00:00Z");
-  if (!Number.isFinite(birth.getTime()) || birth.toISOString().slice(0, 10) !== dob || birth > new Date()) return reply({ error: "Enter a valid date of birth." }, 400);
-  if (!await rateLimit(userId, "nid-submit", 3, 3600)) return reply({ error: "Too many NID submissions. Try again later." }, 429);
+  if (!Number.isFinite(birth.getTime()) || birth.toISOString().slice(0, 10) !== dob || birth > new Date()) { await cleanup(); return reply({ error: "Enter a valid date of birth." }, 400); }
+  if (!await rateLimit(userId, "nid-submit", 3, 3600)) { await cleanup(); return reply({ error: "Too many NID submissions. Try again later." }, 429); }
   const { data: objects, error: storageError } = await admin.storage.from(BUCKET).list(userId, { search: path.slice(userId.length + 1), limit: 5 });
-  if (storageError || !objects?.some(o => o.name === path.slice(userId.length + 1))) return reply({ error: "NID document was not found in your private upload area." }, 400);
+  if (storageError || !objects?.some(o => o.name === path.slice(userId.length + 1))) { await cleanup(); return reply({ error: "NID document was not found in your private upload area." }, 400); }
   const { data: pending, error: pendingError } = await admin.from("profile_verifications").select("id").eq("user_id", userId).eq("status", "pending").limit(1);
-  if (pendingError) throw new Error("Could not check existing verification.");
-  if (pending?.length) return reply({ error: "You already have a pending NID verification." }, 409);
+  if (pendingError) { await cleanup(); throw new Error("Could not check existing verification."); }
+  if (pending?.length) { await cleanup(); return reply({ error: "You already have a pending NID verification." }, 409); }
   const { data, error } = await admin.from("profile_verifications").insert({
     user_id: userId, document_type: "NID", document_path: path, status: "pending",
     nid_full_name: fullName, nid_father_name: father, nid_mother_name: mother,
@@ -144,6 +179,7 @@ async function nidSubmit(userId: string, body: Record<string, unknown>) {
   }).select("id,status,submitted_at,rejection_reason").single();
   if (error) {
     console.error("NID submission failed:", error.message);
+    await cleanup();
     if (error.code === "23505") return reply({ error: "You already have a pending NID verification." }, 409);
     throw new Error("Could not submit NID verification.");
   }
@@ -191,9 +227,11 @@ Deno.serve(async (req: Request) => {
     if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "Invalid request body." }, 400);
     const action = body.action;
     switch (action) {
+      case "profile.get": return await profileGet(user.id);
+      case "profile.email.update": return await profileEmailUpdate(user.id, body);
       case "card.get": return await cardGet(user.id);
       case "card.create": return await cardCreate(user.id, body);
-      case "card.reveal": return await cardReveal(user.id);
+      case "card.reveal": return await cardReveal(user, body);
       case "nid.submit": return await nidSubmit(user.id, body);
       case "verification.get": return await verificationGet(user.id);
       default: return reply({ error: "Unsupported account security action." }, 400);
