@@ -100,7 +100,7 @@ async function profileEmailUpdate(userId: string, body: Record<string, unknown>)
 }
 
 async function cardGet(userId: string) {
-  const { data, error } = await admin.from("account_cards").select("card_number,created_at").eq("user_id", user.id).maybeSingle();
+  const { data, error } = await admin.from("account_cards").select("card_number,created_at").eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Could not load account card.");
   return reply({ card: data ? { masked_number: masked(data.card_number), created_at: data.created_at } : null });
 }
@@ -135,7 +135,7 @@ async function cardReveal(user: { id: string; email?: string }, body: Record<str
   const verifier = createClient(URL, PUBLISHABLE, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({ email: user.email, password });
   if (verifyError || verified.user?.id !== user.id) return reply({ error: "Password verification failed. Please check your password." }, 401);
-  const { data, error } = await admin.from("account_cards").select("card_number,pin_ciphertext").eq("user_id", userId).maybeSingle();
+  const { data, error } = await admin.from("account_cards").select("card_number,pin_ciphertext").eq("user_id", user.id).maybeSingle();
   if (error) throw new Error("Could not load account card.");
   if (!data) return reply({ error: "No account card exists yet." }, 404);
   const pin = await decryptPin(data.pin_ciphertext);
