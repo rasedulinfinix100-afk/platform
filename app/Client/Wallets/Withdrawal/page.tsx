@@ -72,7 +72,7 @@ export default function WithdrawalPage(){
     if(!name||accountHolder.trim().length<2||accountNumber.trim().length<6||branchName.trim().length<2||!/^\d{9}$/.test(routingNumber))throw new Error("Complete all bank account details correctly.");
    }else if(destination.trim().length<6)throw new Error("Enter a valid receiving number or wallet address.");
    setBankOpen(false);setPreparing(true);
-   window.setTimeout(()=>{setPreparing(false);setConfirmOpen(true);void loadSummary();},2900);
+   window.setTimeout(()=>{setPreparing(false);setConfirmOpen(true);void loadSummary();},3400);
   }catch(err){setError(err instanceof Error?err.message:"Please check your withdrawal details.");}
  }
  async function confirmWithdrawal(){
@@ -84,7 +84,7 @@ export default function WithdrawalPage(){
    else{payload={action:"withdrawal.create",currency,amount_atomic,payment_method:method.id,destination_account:destination.trim()};if(currency==="BDT")payload.payment_channel=method.channel;else payload.network="BEP20";}
    await financialRequest<{withdrawal:{reference_no:string;status:string}}>(payload);
    setConfirmOpen(false);setSuccessAnimating(true);
-   window.setTimeout(()=>router.replace("/"),2700);
+   window.setTimeout(()=>router.replace("/"),3300);
   }catch(err){setConfirmOpen(false);setBankOpen(isBank);setError(err instanceof Error?err.message:"Withdrawal request failed.");}
   finally{setBusy(false);}
  }
@@ -144,9 +144,11 @@ export default function WithdrawalPage(){
   {confirmOpen&&<div className="withdrawal-confirm-backdrop" role="presentation"><section className="withdrawal-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="withdrawal-confirm-title">
    <header className="withdrawal-confirm-head"><span className="withdrawal-confirm-icon"><PremiumIcon name="wallet" size={22}/></span><div><span className="eyebrow">FINAL REVIEW</span><h2 id="withdrawal-confirm-title">Confirm Withdrawal</h2><p>Check your information before confirming.</p></div></header>
    <div className="withdrawal-confirm-summary">
-    <div><span>Available Balance</span><strong>{availableBalance}</strong></div><div><span>Full Name</span><strong>{summary.fullName}</strong></div>
-    <div><span>Account Card Number</span><strong>{summary.cardNumber}</strong></div><div><span>Receiving Number / Account</span><strong>{receivingValue||"—"}</strong></div>
-    <div className="withdrawal-confirm-amount"><span>Withdrawal Amount</span><strong>{withdrawAmount}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--balance"><span>AVAILABLE BALANCE</span><strong>{availableBalance}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--name"><span>ACCOUNT HOLDER</span><strong>{summary.fullName}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--card"><span>ACCOUNT CARD NUMBER</span><strong>{summary.cardNumber}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--receiving"><span>RECEIVING ACCOUNT</span><strong>{receivingValue||"—"}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--amount"><span>YOU WILL WITHDRAW</span><strong>{withdrawAmount}</strong></div>
    </div>
    <p className="withdrawal-confirm-warning">Once confirmed, your request will be submitted and the amount will be reserved from your available balance.</p>
    <div className="withdrawal-confirm-actions"><button type="button" className="withdrawal-confirm-cancel" disabled={busy} onClick={()=>{setConfirmOpen(false);if(isBank)setBankOpen(true);}}>Back to Edit</button><button type="button" className="withdrawal-confirm-submit" disabled={busy} onClick={()=>void confirmWithdrawal()}>{busy?"Submitting…":"Confirm Withdrawal"}</button></div>
