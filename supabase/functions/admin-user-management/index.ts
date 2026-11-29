@@ -86,6 +86,23 @@ function normalizeMobile(value: unknown): string | null {
   if (digits.startsWith("8801")) return "+" + digits;
   if (digits.startsWith("88001")) return "+88" + digits.slice(3); return null;
 }
+async function updateContactEmail(body: Record<string, unknown>, actorId: string, origin: string | null) {
+  const id = clean(body.user_id, 64);
+  const email = clean(body.email, 254).toLowerCase();
+  const reason = clean(body.reason, 300);
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || reason.length < 5) {
+    return json({ error: "Provide a valid email address and reason (at least 5 characters)." }, 400, origin);
+  }
+  const { data, error } = await admin.rpc("admin_update_contact_email", {
+    p_actor_id: actorId, p_target_user_id: id, p_email: email, p_reason: reason,
+  });
+  if (error || data !== true) {
+    console.error("Admin contact email update failed:", error?.message);
+    return json({ error: "Could not update contact email. Check whether the email is already in use or try again." }, 409, origin);
+  }
+  return json({ message: "Contact email updated. The user can no longer change it." }, 200, origin);
+}
+
 async function updateMobile(body: Record<string, unknown>, actorId: string, origin: string | null) {
   const id = clean(body.user_id, 64); const mobile = normalizeMobile(body.mobile); const reason = clean(body.reason, 300);
   if (!/^[0-9a-f-]{36}$/i.test(id) || !mobile || reason.length < 5) return json({ error: "Provide a valid Bangladesh mobile number and reason (at least 5 characters)." }, 400, origin);
@@ -255,6 +272,8 @@ Deno.serve(async (req: Request) => {
         return await status(body, user.id, origin);
       case "users.update-mobile":
         return await updateMobile(body, user.id, origin);
+      case "users.update-contact-email":
+        return await updateContactEmail(body, user.id, origin);
       case "audit.list":
         return await auditList(body, origin);
       case "platform.logs.list":
