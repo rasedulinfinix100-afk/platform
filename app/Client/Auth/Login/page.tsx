@@ -34,7 +34,7 @@ export default function LoginPage(){
         },
         body:JSON.stringify({
           action:"login",
-          mobile:String(data.get("mobile")??""),
+          identifier:String(data.get("identifier")??""),
           password:String(data.get("password")??"")
         }),
         cache:"no-store"
@@ -63,11 +63,8 @@ export default function LoginPage(){
       </header>
       <form className="auth-form" onSubmit={submit}>
         <label className="auth-field">
-          <span>{t("mobile")}</span>
-          <span className="auth-input-wrap">
-            <span className="country-code" aria-label="Bangladesh country code"><span className="country-flag">🇧🇩</span><span>+880</span></span>
-            <input name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder={t("mobilePlaceholder")} required pattern="01[3-9][0-9]{8}" minLength={11} maxLength={11} onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^0-9]/g,"");}}/>
-          </span>
+          <span>Mobile number or Customer ID</span>
+          <input name="identifier" type="text" inputMode="numeric" autoComplete="username" placeholder="01XXXXXXXXX or 8-digit Customer ID" required maxLength={11} pattern="(?:01[3-9][0-9]{8}|[1-9][0-9]{7})" onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^0-9]/g,"").slice(0,11);}}/>
         </label>
         <label className="auth-field">
           <span>{t("password")}</span>
