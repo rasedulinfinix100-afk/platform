@@ -18,6 +18,7 @@ export default function WithdrawalManagement(){
  const [busy,setBusy]=useState("");
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
+ const [revealedBankAccounts,setRevealedBankAccounts]=useState<Record<string,boolean>>({});
 
  const loadRecords=useCallback(async()=>{
   const result=await financialRequest<{records:FinancialRecord[]}>({
@@ -163,7 +164,15 @@ export default function WithdrawalManagement(){
        <div className="withdrawal-admin__details">
         <span><b>Customer ID</b>{record.user_id}</span>
         <span><b>Method / Channel</b>{record.payment_channel??record.network??"—"}</span>
-        <span className="withdrawal-admin__destination"><b>Destination</b>{record.destination_account??"—"}</span>
+        {record.bank_details?<>
+         <span><b>Bank Name</b>{record.bank_details.bank_name}</span>
+         <span><b>Account Holder</b>{record.bank_details.account_holder_name}</span>
+         <span className="withdrawal-admin__bank-account"><b>Account Number</b><span>{revealedBankAccounts[record.id]?record.bank_details.account_number:"••••••••"+record.bank_details.account_number.slice(-4)}</span><button type="button" onClick={()=>setRevealedBankAccounts(current=>({...current,[record.id]:!current[record.id]}))}>{revealedBankAccounts[record.id]?"Hide":"Show"}</button></span>
+         <span><b>Branch</b>{record.bank_details.branch_name}</span>
+         <span><b>Routing Number</b>{record.bank_details.routing_number}</span>
+         <span><b>Account Type</b>{record.bank_details.account_type}</span>
+         {record.bank_details.district&&<span><b>District</b>{record.bank_details.district}</span>}
+        </>:<span className="withdrawal-admin__destination"><b>Destination</b>{record.destination_account??"—"}</span>}
         <span><b>Submitted</b>{new Date(record.created_at).toLocaleString()}</span>
         {record.reviewed_at&&<span><b>Last reviewed</b>{new Date(record.reviewed_at).toLocaleString()}</span>}
         {record.paid_at&&<span><b>Paid at</b>{new Date(record.paid_at).toLocaleString()}</span>}
