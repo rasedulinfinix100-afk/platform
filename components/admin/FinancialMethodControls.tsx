@@ -11,9 +11,12 @@ export type ControlledMethod = {
 };
 
 type Props={direction:"deposit"|"withdrawal";methods:ControlledMethod[];onRefresh:()=>Promise<void>};
-const modeLabel=(mode?:string,until?:string|null)=>{
-  if(mode==="disabled") return "Manual disable";
-  if(mode==="temporary_disabled") return until ? "Scheduled disable" : "Invalid schedule";
+const modeLabel=(mode?:string,until?:string|null,legacyEnabled?:boolean)=>{
+  if(mode==="disabled"||legacyEnabled===false) return "Manual disable";
+  if(mode==="temporary_disabled") {
+    if(!until) return "Invalid schedule";
+    return Date.parse(until)<=Date.now()?"Enabled · schedule expired":"Scheduled disable";
+  }
   return "Enabled";
 };
 export default function FinancialMethodControls({direction,methods,onRefresh}:Props){
@@ -54,7 +57,7 @@ export default function FinancialMethodControls({direction,methods,onRefresh}:Pr
         const mode=direction==="deposit"?method.deposit_control_mode:method.withdrawal_control_mode;
         const expiry=direction==="deposit"?method.deposit_disabled_until:method.withdrawal_disabled_until;
         return <article className="fm-controls__item" key={method.id}>
-          <div className="fm-controls__method"><strong>{method.method_name}</strong><span>{method.currency} · {modeLabel(mode,expiry)}{mode==="temporary_disabled"&&expiry?" · "+new Date(expiry).toLocaleString():""}</span></div>
+          <div className="fm-controls__method"><strong>{method.method_name}</strong><span>{method.currency} · {modeLabel(mode,expiry,direction==="deposit"?method.enabled:method.withdrawal_enabled)}{mode==="temporary_disabled"&&expiry?" · "+new Date(expiry).toLocaleString():""}</span></div>
           <div className="fm-controls__actions">
             <button type="button" disabled={!!busy} onClick={()=>void run("enable_one",method.id)}>Enable</button>
             <button type="button" className="is-warning" disabled={!!busy} onClick={()=>void run("disable_one",method.id)}>Manual disable</button>
