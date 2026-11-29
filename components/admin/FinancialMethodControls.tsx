@@ -53,7 +53,6 @@ export default function FinancialMethodControls({direction,methods,onRefresh}:Pr
       {methods.map(method=>{
         const mode=direction==="deposit"?method.deposit_control_mode:method.withdrawal_control_mode;
         const expiry=direction==="deposit"?method.deposit_disabled_until:method.withdrawal_disabled_until;
-        const enabled=direction==="deposit"?method.enabled:method.withdrawal_enabled;
         return <article className="fm-controls__item" key={method.id}>
           <div className="fm-controls__method"><strong>{method.method_name}</strong><span>{method.currency} · {modeLabel(mode,expiry)}{mode==="temporary_disabled"&&expiry?" · "+new Date(expiry).toLocaleString():""}</span></div>
           <div className="fm-controls__actions">
