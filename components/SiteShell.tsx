@@ -5,20 +5,54 @@ import { MenuDrawer } from "./MenuDrawer";
 import { PremiumIcon } from "./PremiumIcon";
 import { ProfileFooterLink } from "./ProfileFooterLink";
 import { useAuth } from "./AuthProvider";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { financialRequest, fromAtomic } from "@/lib/financialApi";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
   const [balance, setBalance] = useState<number | null>(null);
+
+  const refreshBalance = useCallback(async () => {
+    try {
+      const result = await financialRequest<{
+        wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }>;
+      }>({ action: "wallet.get" });
+      const bdtWallet = result.wallet?.find(item => item.currency === "BDT");
+      setBalance(bdtWallet?.available_atomic ?? 0);
+    } catch {
+      // Keep the last successfully loaded balance visible during temporary network errors.
+    }
+  }, []);
+
   useEffect(() => {
+    if (!isReady || !isAuthenticated) {
+      setBalance(null);
+      return;
+    }
+
     let active = true;
-    if (!isReady || !isAuthenticated) { setBalance(null); return; }
-    financialRequest<{ wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }> }>({ action: "wallet.get" })
-      .then(result => { if (active) setBalance(result.wallet.find(item => item.currency === "BDT")?.available_atomic ?? 0); })
-      .catch(() => { if (active) setBalance(null); });
-    return () => { active = false; };
-  }, [isAuthenticated, isReady]);
+    const load = async () => {
+      if (!active) return;
+      await refreshBalance();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+
+    void load();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
+    window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [isAuthenticated, isReady, refreshBalance]);
 
   return (
     <div className="site-shell">
