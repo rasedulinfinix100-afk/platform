@@ -261,15 +261,17 @@ Deno.serve(async (req: Request) => {
             .select("withdrawal_id,bank_name,account_holder_name,account_number,branch_name,routing_number,account_type,district")
             .in("withdrawal_id", bankIds);
           if (bankError) throw bankError;
-          bankByWithdrawal = new Map((bankRows ?? []).map((row) => [row.withdrawal_id, {
-            bank_name: row.bank_name,
-            account_holder_name: row.account_holder_name,
-            account_number: row.account_number,
-            branch_name: row.branch_name,
-            routing_number: row.routing_number,
-            account_type: row.account_type,
-            district: row.district,
-          }]));
+          for (const row of bankRows ?? []) {
+            bankByWithdrawal.set(row.withdrawal_id, {
+              bank_name: row.bank_name,
+              account_holder_name: row.account_holder_name,
+              account_number: row.account_number,
+              branch_name: row.branch_name,
+              routing_number: row.routing_number,
+              account_type: row.account_type,
+              district: row.district,
+            });
+          }
         }
         const records = (data ?? []).map((record) => ({
           ...record,
