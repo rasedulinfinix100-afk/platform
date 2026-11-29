@@ -150,9 +150,41 @@ async function nidSubmit(userId: string, body: Record<string, unknown>) {
   return reply({ verification: data, message: "NID submitted securely. Your verification is pending review." }, 201);
 }
 async function verificationGet(userId: string) {
-  const { data, error } = await admin.from("profile_verifications").select("id,status,submitted_at,rejection_reason").eq("user_id", userId).order("submitted_at", { ascending: false }).limit(1);
+  const { data, error } = await admin.from("profile_verifications")
+    .select("id,status,submitted_at,rejection_reason,nid_full_name,nid_father_name,nid_mother_name,nid_date_of_birth,nid_district,nid_full_address,document_path")
+    .eq("user_id", userId).order("submitted_at", { ascending: false }).limit(1);
   if (error) throw new Error("Could not load verification status.");
-  return reply({ verification: data?.[0] ?? null });
+  const row = data?.[0];
+  if (!row) return reply({ verification: null });
+  if (row.status !== "approved") {
+    return reply({ verification: {
+      id: row.id, status: row.status, submitted_at: row.submitted_at,
+      rejection_reason: row.rejection_reason,
+    } });
+  }
+
+  const path = typeof row.document_path === "string" ? row.document_path : "";
+  const segments = path.split("/");
+  if (!path.startsWith(userId + "/") || segments.length !== 2 ||
+      segments.some(segment => !segment || segment === "." || segment === "..") ||
+      !/^[a-f0-9-]+\.(jpg|png|pdf)$/i.test(segments[1])) {
+    throw new Error("The approved NID document reference is invalid.");
+  }
+  const { data: signed, error: signedError } = await admin.storage
+    .from(BUCKET).createSignedUrl(path, 60);
+  if (signedError || !signed?.signedUrl) {
+    throw new Error("Could not securely open your approved NID document.");
+  }
+  return reply({ verification: {
+    id: row.id, status: row.status, submitted_at: row.submitted_at,
+    rejection_reason: null,
+    nid_details: {
+      full_name: row.nid_full_name, father_name: row.nid_father_name,
+      mother_name: row.nid_mother_name, date_of_birth: row.nid_date_of_birth,
+      district: row.nid_district, full_address: row.nid_full_address,
+    },
+    document_url: signed.signedUrl,
+  } });
 }
 
 Deno.serve(async (req: Request) => {
