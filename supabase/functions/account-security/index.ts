@@ -178,7 +178,6 @@ async function verificationGet(userId: string) {
       mother_name: row.nid_mother_name, date_of_birth: row.nid_date_of_birth,
       district: row.nid_district, full_address: row.nid_full_address,
     },
-    document_url: signed.signedUrl,
   } });
 }
 
