@@ -62,11 +62,11 @@ function ProfileContent(){
     if(!token||!user?.id)return;
     try{
       const [profiles,verificationResult,cardResult]=await Promise.all([
-        api("/rest/v1/profiles?select=customer_id,full_name,mobile,email,email_verified,avatar_url,account_status,last_login_at&id=eq."+encodeURIComponent(user.id),token),
+        api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"profile.get"})}),
         api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verification.get"})}),
         api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.get"})})
       ]);
-      const row=Array.isArray(profiles)?profiles[0] as ProfileData|undefined:undefined;
+      const row=(profiles as {profile:ProfileData|null}).profile??undefined;
       setProfile(row??null);setEmail(row?.email??"");
       setVerification((verificationResult as {verification:VerificationData|null}).verification??null);
       setCard((cardResult as {card:CardData}).card??null);
@@ -75,7 +75,7 @@ function ProfileContent(){
   useEffect(()=>{void load();},[load]);
   async function saveProfile(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!token||!user?.id)return;setSaving(true);setError("");setMessage("");
-    try{await api("/rest/v1/profiles?id=eq."+encodeURIComponent(user.id),token,{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({email:email.trim()||null})});setMessage("Profile updated successfully.");await load();}
+    try{await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"profile.email.update",email:email.trim()||null})});setMessage("Profile updated successfully.");await load();}
     catch(e){setError(e instanceof Error?e.message:"Could not save profile.");}finally{setSaving(false);}
   }
   function chooseFile(event:ChangeEvent<HTMLInputElement>){
