@@ -97,8 +97,6 @@ Deno.serve(async (req: Request) => {
         if (parsed.protocol !== "https:") throw new Error("invalid_" + key);
         return parsed.toString();
       };
-      const logoUrl = imageUrl("logo_url");
-      const qrImageUrl = currency === "USDT" ? imageUrl("qr_image_url") : null;
       const fee = body.fee_atomic == null ? 0 : Number(body.fee_atomic);
       const min = Number(body.min_amount_atomic);
       const max = Number(body.max_amount_atomic);
@@ -107,8 +105,12 @@ Deno.serve(async (req: Request) => {
       if (currency === "BDT" && (!channel || network)) throw new Error("invalid_local_method_configuration");
       const enabled = body.enabled === true;
       const { data: existingMethod, error: existingMethodError } = await db.from("financial_payment_methods")
-        .select("withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled").eq("id", id).maybeSingle();
+        .select("logo_url,qr_image_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled").eq("id", id).maybeSingle();
       if (existingMethodError) throw existingMethodError;
+      const logoUrl = Object.prototype.hasOwnProperty.call(body, "logo_url") ? imageUrl("logo_url") : (existingMethod?.logo_url ?? null);
+      const qrImageUrl = currency === "USDT"
+        ? (Object.prototype.hasOwnProperty.call(body, "qr_image_url") ? imageUrl("qr_image_url") : (existingMethod?.qr_image_url ?? null))
+        : null;
       const withdrawalMin = Number(body.withdrawal_min_amount_atomic ?? existingMethod?.withdrawal_min_amount_atomic ?? min);
       const withdrawalMax = Number(body.withdrawal_max_amount_atomic ?? existingMethod?.withdrawal_max_amount_atomic ?? max);
       const withdrawalFee = Number(body.withdrawal_fee_atomic ?? existingMethod?.withdrawal_fee_atomic ?? fee);
