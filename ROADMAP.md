@@ -456,10 +456,48 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 
 ### Remaining work / next phase
 - [ ] Connect Winner Management to the per-Draw prize configuration: require Draw ID for new Manual Winners, record Winner Rank (1st/2nd/3rd) and prize amount, and assign Random Winners by rank without replacing the legacy winner functions.
-- [ ] Generate a unique Ticket ID for every individual ticket; link each ticket to its Draw, purchase/profile, and ticket numbers. Manual Winner entries must also receive a generated Ticket ID.
-- [ ] Build/verify the public Ticket Verify page using Ticket ID and Draw ID.
+- [x] Generate one unique Ticket ID per complete purchased ticket (one purchase containing exactly 11 numbers), linked to Draw, profile, purchase and all 11 numbers. Manual Winner entries also receive one generated Ticket ID with 11 manually supplied numbers.
+- [x] Build the public Ticket Verify page using Ticket ID and Draw ID; show only safe ticket/draw/result fields and never expose profile PII.
 - [ ] Run the authenticated Admin UI tests and ticket purchase flow only with isolated test accounts and controlled test data; do not debit real customer wallets.
 
 - **Follow-up corrections (2026-11-30):** Edge Function status validation now accepts the Hold transition; deployed `currency-system` ACTIVE version 5. Open Draw edit is routed to the separate `currency_admin_update_draw_v3` RPC, which rejects edits after any purchase or winner exists.
 - **Additional frontend commits:** Admin Draw UI `87413b6`, styling `28c45fe`, Ticket Chart `a49e3b9` / `6d6e9af` / `6f31c3c`, Ticket Purchase `060b9c9` / `9af6b1f`, Edge Function integration `dd85569` / `b367ace` / `1d64aea` / `8184e01`.
 - **Final code status at this update:** GitHub Actions latest build run was still pending; static build/deploy must be checked after it finishes. Manual Admin UI/API test remains pending.
+
+
+---
+
+## Ranked Winners & Complete Ticket ID Verification (2026-11-30)
+
+### Correct Ticket model
+- [x] Confirmed the site's existing rule: one Ticket Purchase is a complete ticket containing 11 selected numbers. Therefore each purchase receives **one** Ticket ID, not 11 separate IDs.
+- [x] Canonical table: `public.ticket_issues`; one row per purchased or manual ticket, with unique `LT-XXXXXXXXXXXXXXXX` code, Draw ID, Profile ID, optional Purchase ID, all 11 numbers, ticket price and source.
+- [x] Purchase trigger creates the Ticket ID only after all 11 number rows have been inserted; backfill covers existing complete purchases.
+- [x] The interim `ticket_registry` table from the first additive verification migration is retained for compatibility but no longer used as the canonical ticket identifier. Its per-number trigger was disabled; no existing data was deleted.
+- [x] Ticket Purchase response and purchase history return the single Ticket ID and its 11-number set. Purchase page shows the Ticket ID, number list, Copy ID and direct Verify link.
+
+### Winner rules
+- [x] Manual Winner requires a configured Draw, ticket price configured for that Draw, exactly 11 unique numbers (1–72), Winner Rank (1st/2nd/3rd), and the existing profile/winner/result timestamps.
+- [x] Manual ticket numbers are rejected if any number has already been sold or issued for that Draw.
+- [x] Prize Amount is derived from that Draw's Prize Configuration for the selected ticket price and rank; it is saved atomically with the Winner.
+- [x] Random selection runs only on a Closed Draw. For each configured ticket price it selects one eligible purchased ticket for each unfilled rank (1st, 2nd, 3rd). If any required rank lacks an eligible ticket, the entire operation rolls back and the Draw is not finalized.
+- [x] Winner History displays rank, prize amount, single Ticket ID, all 11 numbers, Draw and profile dates. Historical winners without new ticket linkage remain visible as legacy records.
+
+### Public Ticket Verification
+- [x] Public `ticket_verify_public(draw_id, ticket_code)` RPC checks both identifiers and returns the ticket's 11 numbers, price, Draw details and winner rank/prize when applicable.
+- [x] The Verify page does not expose name, mobile, email, customer ID or other profile information.
+- [x] Ticket IDs generated after purchase link directly to the Verify page with Draw ID and Ticket ID prefilled.
+
+### SQL backups and deployed services
+- [x] Migration `20261130065439_winner_ticket_verification_v1` backup: `supabase/sql-backups/20261130065439_winner_ticket_verification_v1.sql`; exact backup/migration SHA `f6a20df0507541c1be1838083bb5488b32e55a88`.
+- [x] Migration `20261130065918_one_ticket_one_id_v2` backup: `supabase/sql-backups/20261130065918_one_ticket_one_id_v2.sql`; exact backup/migration SHA `68dfdd8be2a712520e323a50fdc412ee69b53b3d`.
+- [x] Both migrations applied successfully. Backups and migration files were fetched and verified byte-for-byte identical before application.
+- [x] Added new versioned RPCs `winner_admin_create_manual_v4` and `winner_admin_pick_random_v3`; legacy Winner and Financial Functions were not replaced.
+- [x] `winner-management` deployed ACTIVE version 6; `currency-system` deployed ACTIVE version 7. Deployed function source was compared with the repository source.
+- [x] Rollback-only integration test covered one manual ticket with 11 numbers, two purchased tickets each with 11 numbers, automatic one-ID-per-purchase trigger, first/second/third prize allocation, Random Winner selection and public verification. Transaction rolled back; no test profile, purchase, ticket or winner remained.
+- [ ] Real authenticated Admin browser test and a customer test purchase on an isolated test account remain pending; no real customer wallet was debited.
+
+### Database state after rollback test
+- [x] Existing historical Winner rows preserved.
+- [x] No rollback test Draw or Ticket Issue persisted.
+- [x] Existing Draw configuration was not changed by these tests.
