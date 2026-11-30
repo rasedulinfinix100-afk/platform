@@ -126,6 +126,13 @@ Deno.serve(async (req: Request) => {
       });
       return json({ ok: true, draw: data });
     }
+    if (action === "admin.ticket.tiers.list") {
+      adminOnly();
+      const { data, error } = await db.from("ticket_price_tiers")
+        .select("price_bdt_atomic,prize_pool_bdt_atomic,enabled").eq("enabled", true).order("price_bdt_atomic");
+      if (error) throw error;
+      return json({ ok: true, tiers: data ?? [] });
+    }
     if (action === "admin.ticket.draws.manage.list") {
       adminOnly();
       const { data, error } = await db.from("ticket_draws")
