@@ -7,6 +7,9 @@ type Draw={id:string;draw_name:string;draw_at:string;status:string;ticket_draw_p
 type Ticket={id:string;ticket_code:string;ticket_numbers:number[];ticket_source:string}|null;
 type Winner={id:string;winner_type:"manual"|"random";ticket_price_bdt_atomic:number;winner_at:string;result_at:string|null;winner_rank:string|null;prize_amount_bdt_atomic:number|null;notes:string|null;ticket:Ticket;profile:{id:string;full_name:string;mobile:string|null;email:string|null;customer_id:string;profile_source:string;created_at:string}|null;draw:{draw_name:string;draw_at:string}|null};
 type Guard={allowed:boolean;level:string;message:string};
+type HistoricalInput={winner_name:string;mobile:string;draw_name:string;winner_rank:string;ticket_price_bdt:string;winner_at:string};
+type HistoricalPreviewRow={row_number:number;winner_name:string;mobile:string;draw_name:string;winner_rank:string;ticket_price_bdt_atomic:number;prize_amount_bdt_atomic:number|null;winner_at:string;status:string;error_message:string|null};
+type HistoricalPreview={batch:{id:string;status:string;row_count:number};rows:HistoricalPreviewRow[];ready:boolean};
 const money=(atomic:number)=>"৳"+(Number(atomic)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const rankLabel=(rank:string|null)=>rank==="first"?"1st":rank==="second"?"2nd":rank==="third"?"3rd":"—";
 const toBangladeshIso=(value:string,label:string)=>{
@@ -18,19 +21,88 @@ const toBangladeshIso=(value:string,label:string)=>{
  if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||hour>23||mins>59)throw new Error(label+" সঠিক তারিখ ও সময় দিন।");
  return new Date(`${yyyy}-${mm}-${dd}T${hh}:${minute}:00+06:00`).toISOString();
 };
+const initialHistoricalRows:HistoricalInput[]=[
+ {winner_name:"Turikul Muzumdar",mobile:"01468562748",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:"01/01/2025 12:30 am"},
+ {winner_name:"Sabbir Noyan",mobile:"01735627548",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:"07/01/2025 12:30 am"},
+ {winner_name:"Tawhid Mia",mobile:"01978562754",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:"14/01/2025 12:30 am"}
+];
+const parseHistoricalDate=(value:string)=>{
+ const m=value.trim().match(/^([0-9]{2})\\/([0-9]{2})\\/([0-9]{4})\\s+([0-9]{1,2}):([0-9]{2})\\s*(am|pm)$/i);
+ if(!m)throw new Error("Winner Date format: DD/MM/YYYY hh:mm am/pm");
+ const [,dd,mm,yyyy,hh,mi,ampm]=m;let hour=Number(hh);
+ if(hour<1||hour>12||Number(mi)>59)throw new Error("Invalid Winner Date time.");
+ hour=hour%12+(ampm.toLowerCase()==="pm"?12:0);
+ const date=new Date(Date.UTC(Number(yyyy),Number(mm)-1,Number(dd)));
+ if(date.getUTCFullYear()!==Number(yyyy)||date.getUTCMonth()!==Number(mm)-1||date.getUTCDate()!==Number(dd))throw new Error("Invalid Winner Date.");
+ return new Date(yyyy+"-"+mm+"-"+dd+"T"+String(hour).padStart(2,"0")+":"+mi+":00+06:00").toISOString();
+};
 export default function WinnerManagement(){
  const [draws,setDraws]=useState<Draw[]>([]);const [winners,setWinners]=useState<Winner[]>([]);
  const [name,setName]=useState("");const [mobile,setMobile]=useState("");const [email,setEmail]=useState("");const [winnerRank,setWinnerRank]=useState("first");const [profileCreatedAt,setProfileCreatedAt]=useState("");const [winnerAt,setWinnerAt]=useState("");const [resultAt,setResultAt]=useState("");const [drawId,setDrawId]=useState("");const [notes,setNotes]=useState("");
  const [sql,setSql]=useState("");const [guard,setGuard]=useState<Guard|null>(null);
+ const [historicalRows,setHistoricalRows]=useState<HistoricalInput[]>(initialHistoricalRows);
+ const [historicalPreview,setHistoricalPreview]=useState<HistoricalPreview|null>(null);
+ const [historicalWinners,setHistoricalWinners]=useState<Array<{id:string;winner_name:string;draw_name:string;winner_rank:string;ticket_price_bdt_atomic:number;prize_amount_bdt_atomic:number;winner_at:string}>>([]);
+ const [historicalBatchId,setHistoricalBatchId]=useState("");
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{try{const [d,w]=await Promise.all([winnerRequest<{draws:Draw[]}>({action:"draws.list"}),winnerRequest<{winners:Winner[]}>({action:"winners.list"})]);setDraws(d.draws||[]);setWinners(w.winners||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load winner data.");}},[]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{void load();void winnerRequest<{winners:typeof historicalWinners}>({action:"historical.winners.list"}).then(r=>setHistoricalWinners(r.winners||[])).catch(()=>{});},[load]);
  const manualDraw=draws.find(d=>d.id===drawId);
  async function createManual(e:FormEvent){e.preventDefault();if(!manualDraw)return;setBusy(true);setError("");setNotice("");try{const profileDate=toBangladeshIso(profileCreatedAt,"Profile Created Date & Time");const winnerDate=toBangladeshIso(winnerAt,"Winner Date & Time");const resultDate=toBangladeshIso(resultAt,"Draw / Result Date & Time");const r=await winnerRequest<{winner:{ticket_code:string;ticket_numbers:number[];ticket_price_bdt_atomic:number;winner_rank:string;prize_amount_bdt_atomic:number}}>({action:"winner.manual.create",full_name:name,mobile,email,winner_rank:winnerRank,profile_created_at:profileDate,winner_at:winnerDate,result_at:resultDate,draw_id:drawId,notes});setNotice("Manual Winner saved · Ticket ID: "+r.winner.ticket_code+" · Numbers: "+(r.winner.ticket_numbers||[]).join(", ")+" · Ticket Price: "+money(r.winner.ticket_price_bdt_atomic)+" · "+rankLabel(r.winner.winner_rank)+" Prize: "+money(r.winner.prize_amount_bdt_atomic));setName("");setMobile("");setEmail("");setWinnerRank("first");setProfileCreatedAt("");setWinnerAt("");setResultAt("");setDrawId("");setNotes("");await load();}catch(e){setError(e instanceof Error?e.message:"Manual winner could not be saved.");}finally{setBusy(false);}}
+ async function createHistoricalPreview(){
+  setBusy(true);setError("");setNotice("");setHistoricalPreview(null);
+  try{
+   const rows=historicalRows.map((r)=>({winner_name:r.winner_name,mobile:r.mobile,draw_name:r.draw_name,winner_rank:r.winner_rank,ticket_price_bdt:Number(r.ticket_price_bdt),winner_at:parseHistoricalDate(r.winner_at)}));
+   const created=await winnerRequest<{batch:{id:string}}>({action:"historical.batch.create",rows});
+   setHistoricalBatchId(created.batch.id);
+   const preview=await winnerRequest<HistoricalPreview>({action:"historical.batch.preview",batch_id:created.batch.id});
+   setHistoricalPreview(preview);
+  }catch(e){setError(e instanceof Error?e.message:"Historical preview could not be prepared.");}
+  finally{setBusy(false);}
+ }
+ async function importHistorical(){
+  if(!historicalBatchId||!historicalPreview?.ready)return;
+  if(!window.confirm("সব "+historicalPreview.rows.length+"টি Valid historical record একসাথে Import করবেন? এই কাজ Profile ও Historical Winner record তৈরি করবে।"))return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const r=await winnerRequest<{result:{imported_count:number;status:string}}>({action:"historical.batch.import",batch_id:historicalBatchId});
+   setNotice("Historical import completed: "+r.result.imported_count+" records.");
+   setHistoricalPreview(null);setHistoricalBatchId("");
+   const h=await winnerRequest<{winners:typeof historicalWinners}>({action:"historical.winners.list"});setHistoricalWinners(h.winners||[]);
+   await load();
+  }catch(e){setError(e instanceof Error?e.message:"Historical import failed. No partial batch should be committed.");}
+  finally{setBusy(false);}
+ }
  async function checkSql(){setBusy(true);setGuard(null);try{const r=await winnerRequest<Guard>({action:"sql.guard",sql});setGuard(r);}catch(e){setError(e instanceof Error?e.message:"SQL safety check failed.");}finally{setBusy(false);}}
  return <main className="winner-page">
   <header className="winner-head"><span className="winner-eyebrow">ADMINISTRATION · WINNER CONTROL</span><h1>Winner Management</h1><p>Every new winner is linked to a Draw, a unique Ticket ID, a ticket number, a rank and the configured prize amount.</p></header>
   {error&&<div className="winner-alert error" role="alert">{error}</div>}{notice&&<div className="winner-alert" role="status">{notice}</div>}
+  <section className="winner-card historical-import-card">
+   <div className="winner-section-title"><h2>Historical Winner Import</h2><span className="historical-note">Handwritten notebook · Pilot batch</span></div>
+   <p>পুরোনো খাতার তথ্য একসাথে যোগ করুন। প্রথমে Preview করে প্রতিটি রেকর্ড যাচাই হবে; সবগুলো Valid না হলে Import চালু হবে না। পুরোনো Ticket Number দেওয়া না থাকলে কোনো কৃত্রিম নম্বর তৈরি হবে না।</p>
+   <div className="historical-rows">
+    {historicalRows.map((row,index)=><div className="historical-row" key={index}>
+     <div className="historical-row-title"><b>Record {index+1}</b><button type="button" className="winner-secondary" disabled={busy||historicalRows.length<=1} onClick={()=>{setHistoricalRows(rows=>rows.filter((_,i)=>i!==index));setHistoricalPreview(null);}}>Remove</button></div>
+     <label>Winner Name<input value={row.winner_name} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,winner_name:e.target.value}:x));setHistoricalPreview(null);}} /></label>
+     <label>Mobile<input inputMode="tel" value={row.mobile} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,mobile:e.target.value}:x));setHistoricalPreview(null);}} /></label>
+     <label>Draw Name<input value={row.draw_name} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,draw_name:e.target.value}:x));setHistoricalPreview(null);}} /></label>
+     <label>Winner Rank<select value={row.winner_rank} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,winner_rank:e.target.value}:x));setHistoricalPreview(null);}}><option value="first">1st</option><option value="second">2nd</option><option value="third">3rd</option></select></label>
+     <label>Ticket Price (BDT)<input inputMode="numeric" value={row.ticket_price_bdt} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,ticket_price_bdt:e.target.value}:x));setHistoricalPreview(null);}} /></label>
+     <label>Winner Date & Time (Bangladesh)<input placeholder="DD/MM/YYYY hh:mm am/pm" value={row.winner_at} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,winner_at:e.target.value}:x));setHistoricalPreview(null);}} /></label>
+    </div>)}
+   </div>
+   <div className="historical-actions">
+    <button type="button" className="winner-secondary" disabled={busy||historicalRows.length>=200} onClick={()=>{setHistoricalRows(rows=>[...rows,{winner_name:"",mobile:"",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:""}]);setHistoricalPreview(null);}}>+ Add Record</button>
+    <button type="button" disabled={busy||historicalRows.length===0} onClick={()=>void createHistoricalPreview()}>{busy?"Please wait…":"Preview & Validate Batch"}</button>
+   </div>
+   {historicalPreview&&<div className="historical-preview">
+    <h3>Import Preview · {historicalPreview.rows.length} records</h3>
+    <p>Status: <b>{historicalPreview.batch.status}</b> · Prize is calculated from the current configured rank prize for the exact supplied ticket price.</p>
+    <div className="winner-table-wrap"><table className="winner-table"><thead><tr><th>Name</th><th>Rank</th><th>Ticket Price</th><th>Prize</th><th>Winner Date</th><th>Validation</th></tr></thead><tbody>{historicalPreview.rows.map(r=><tr key={r.row_number}><td>{r.winner_name}</td><td>{rankLabel(r.winner_rank)}</td><td>{money(r.ticket_price_bdt_atomic)}</td><td>{r.prize_amount_bdt_atomic?money(r.prize_amount_bdt_atomic):"—"}</td><td>{new Date(r.winner_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</td><td><span className={r.status==="valid"?"manual-tag":"random-tag"}>{r.status}</span><small>{r.error_message||""}</small></td></tr>)}</tbody></table></div>
+    {historicalPreview.ready?<button type="button" disabled={busy} onClick={()=>void importHistorical()}>Import All {historicalPreview.rows.length} Valid Records</button>:<p className="historical-warning">Import is locked. Resolve every duplicate or validation error, then create a fresh preview.</p>}
+   </div>}
+   {historicalWinners.length>0&&<div className="historical-history"><h3>Imported Historical Records</h3><div className="winner-table-wrap"><table className="winner-table"><thead><tr><th>Winner</th><th>Draw</th><th>Rank</th><th>Ticket Price</th><th>Prize</th><th>Winner Date</th></tr></thead><tbody>{historicalWinners.map(w=><tr key={w.id}><td>{w.winner_name}</td><td>{w.draw_name}</td><td>{rankLabel(w.winner_rank)}</td><td>{money(w.ticket_price_bdt_atomic)}</td><td>{money(w.prize_amount_bdt_atomic)}</td><td>{new Date(w.winner_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</td></tr>)}</tbody></table></div></div>}
+  </section>
   <section className="winner-card"><h2>Manual Profile + Winner</h2><p>নতুন Manual Winner-এর জন্য Full Name, Mobile, Profile Created Date, Related Draw, Winner Rank, Winner Date এবং Draw / Result Date দিন। Ticket Price Tier ও ১১টি ইউনিক Ticket Number সার্ভার নিজে নির্বাচন করবে। একজন ব্যক্তিকে একবারের বেশি Winner করা যাবে না।</p>
    <form className="winner-form" onSubmit={createManual}>
     <label>Full Name<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} /></label>
