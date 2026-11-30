@@ -836,3 +836,15 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Run rollback-only import-path test against v2 after migration and deployment; confirm profile, audit, winner and staged-row changes all roll back.
 - [ ] Recheck the protected `winner_admin_create_manual_v6` function fingerprint and v1 function definition/ACL remain unchanged.
 - [ ] Actual pilot import remains blocked pending a separate explicit approval; current validated batch must remain at imported_count 0.
+
+
+### v2 Apply, Deploy & Rollback Verification (2026-12-01)
+- [x] Re-fetched migration and backup immediately before execution; byte-for-byte equal, Git blob SHA `9a641c6013acb5c3ee1897e04267c576842da3a9`.
+- [x] Applied migration `historical_winner_import_commit_v2` successfully to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Deployed `winner-management` Edge Function version 18 (ACTIVE); `verify_jwt=false` preserved because Bearer-token and Admin-role checks remain in the handler.
+- [x] Fetched deployed function and confirmed the historical import action calls `historical_winner_import_commit_v2`.
+- [x] Rollback-only integration test passed: v2 completed the three-row import path inside a rollback subtransaction; deliberate test exception rolled back every write.
+- [x] Post-rollback read-only verification: batch remains `validated`; valid staged rows 3; imported staged rows 0; historical winners 0; profiles created 0; audit rows created 0.
+- [x] Protected `winner_admin_create_manual_v6` definition MD5 remains `ab399cf36953e58c36d0cedfb51291fa`; ACL remains postgres + service_role.
+- [x] v1 remains present and unchanged by this corrective migration; its ACL remains postgres + service_role.
+- [ ] Actual import of the three pilot winners is NOT performed; it requires separate explicit user approval.
