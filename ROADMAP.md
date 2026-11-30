@@ -429,14 +429,14 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Existing Financial Functions, legacy draw RPCs, and legacy ticket_purchase_create remain unchanged. New versioned RPCs are used by the currency-system Edge Function.
 
 ### Database and SQL safety
-- [x] Added migration `20261130170000_draw_management_prize_v2`.
-- [x] Saved backup before applying: `supabase/sql-backups/20261130170000_draw_management_prize_v2.sql`.
+- [x] Added migration `20261130063333_draw_management_prize_v2`.
+- [x] Saved backup before applying: `supabase/sql-backups/20261130063333_draw_management_prize_v2.sql`.
 - [x] Exact backup/migration blob SHA: `0d73dfd01457ebd14d66af5295329cae9053b213`; backup and migration were fetched and verified byte-for-byte identical before execution.
 - [x] Migration applied successfully to Supabase project `vdmvgafybznsdyfartfo`.
 - [x] Added RLS-enabled, service-role-only `ticket_draw_prizes` table and new service-role-only RPCs for Draw create, update, next-day duplicate, status lifecycle, and ticket purchase v2.
 - [x] Added `hold` to Draw status constraints and `hold_previous_status` metadata.
-- [x] Added migration `20261130171000_draw_open_edit_v3` for safe editing of an existing Open Draw only when it has no purchases or winners.
-- [x] Saved exact backup `supabase/sql-backups/20261130171000_draw_open_edit_v3.sql` before applying. Backup/migration blob SHA: `52916a58f090681a72f8d515091be419e05d4f76`; byte-identical.
+- [x] Added migration `20261130063544_draw_open_edit_v3` for safe editing of an existing Open Draw only when it has no purchases or winners.
+- [x] Saved exact backup `supabase/sql-backups/20261130063544_draw_open_edit_v3.sql` before applying. Backup/migration blob SHA: `52916a58f090681a72f8d515091be419e05d4f76`; byte-identical.
 - [x] Migration applied successfully.
 - [x] Transactional rollback test exercised create, edit, duplicate-next-day, open, hold, resume, and close RPCs. The transaction was rolled back; no test Draw or audit row persisted.
 - [ ] Authenticated Admin browser tests, ticket checkout regression, and live Draw lifecycle checks remain pending.
@@ -444,7 +444,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 ### Frontend and Edge Function
 - [x] Expanded Admin App Settings with per-Draw ticket price selection, Prize Pool and First/Second/Third prize fields, Draw edit, Hold/Resume, Close, Cancel, and Duplicate Next Day.
 - [x] Added Draw-specific prize distribution to Ticket Chart and Ticket Purchase confirmation.
-- [x] `currency-system` deployed ACTIVE version 4 with manual Bearer token verification and Admin role validation retained.
+- [x] `currency-system` deployed ACTIVE version 5 with manual Bearer token verification and Admin role validation retained.
 - [x] New Edge Function actions use the versioned Draw and ticket-purchase RPCs; the legacy functions remain in place.
 - [ ] GitHub Pages build/deploy run `46367519121` for commit `2f26c978a2307e1554c2f78c52f354d80c35116a` was still pending at the last check. Do not treat the frontend as published until the workflow concludes successfully.
 
@@ -459,3 +459,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Generate a unique Ticket ID for every individual ticket; link each ticket to its Draw, purchase/profile, and ticket numbers. Manual Winner entries must also receive a generated Ticket ID.
 - [ ] Build/verify the public Ticket Verify page using Ticket ID and Draw ID.
 - [ ] Run the authenticated Admin UI tests and ticket purchase flow only with isolated test accounts and controlled test data; do not debit real customer wallets.
+
+- **Follow-up corrections (2026-11-30):** Edge Function status validation now accepts the Hold transition; deployed `currency-system` ACTIVE version 5. Open Draw edit is routed to the separate `currency_admin_update_draw_v3` RPC, which rejects edits after any purchase or winner exists.
+- **Additional frontend commits:** Admin Draw UI `87413b6`, styling `28c45fe`, Ticket Chart `a49e3b9` / `6d6e9af` / `6f31c3c`, Ticket Purchase `060b9c9` / `9af6b1f`, Edge Function integration `dd85569` / `b367ace` / `1d64aea` / `8184e01`.
+- **Final code status at this update:** GitHub Actions latest build run was still pending; static build/deploy must be checked after it finishes. Manual Admin UI/API test remains pending.
