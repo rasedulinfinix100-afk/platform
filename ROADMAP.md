@@ -673,3 +673,11 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Applied migration successfully; it only replaces the new v6 function definition and uses `[+]` to match a literal plus without backslash escaping.
 - [x] Rollback-only integration test passed: valid `+8801912345678` accepted; invalid operator/length samples rejected; first-prize tier selected correctly; 11 unique numbers generated; 11 registry rows and one audit row observed inside the test transaction.
 - [x] Test transaction intentionally rolled back; post-test counts unchanged (2 winners, 2 manual profiles, 0 manual issues, 0 v6 audit rows, 0 manual registry rows).
+
+
+### 2026-11-30 — Typeable Bangladesh Date & Time Inputs
+- [x] Replaced all three native `datetime-local` scroll-wheel pickers in Manual Winner with ordinary text inputs; Admin can type date/time directly without scrolling.
+- [x] Input format is `DD/MM/YYYY HH:MM` using 24-hour time and Bangladesh timezone (UTC+06:00).
+- [x] Added strict date/time validation before sending the request; invalid dates, times or format are rejected with a clear message.
+- [x] Frontend commit: `42f304bf3fe5fe849dd831e4629a85e49bb41ce4`.
+- [ ] Verify GitHub Actions build and Pages deployment, then confirm typed date/time behavior on Android Chrome.
