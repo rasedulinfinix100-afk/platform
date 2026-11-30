@@ -622,3 +622,38 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] No SQL, migration, database table, RPC, financial function, or Supabase Edge Function was changed or executed for this UI redesign.
 - [ ] Verify GitHub Actions build and Pages deployment for the two UI commits; perform mobile visual check and authenticated Admin lifecycle tests.
 - Frontend commits: dashboard/modal logic `20e391463c63a429750343d7a131c052a7f2c864`; dashboard and modal styling `36eedd0e694db6ab9acc86fcca795500dfeeddb3`.
+
+
+---
+
+## 2026-11-30 — Manual Winner Auto Tier & Ticket Allocation (additive v1)
+
+### User-approved behavior
+- [x] Admin inputs Full Name, Mobile (required), optional Email, Profile Created Date, Related Draw, Winner Rank, Winner Date, Draw / Result Date, and optional notes.
+- [x] Admin does not choose Ticket Price or enter Ticket Numbers.
+- [x] Server chooses the configured tier with the highest prize for the selected rank; ties choose the lower Ticket Price.
+- [x] Server generates 11 unused numbers within the Draw's configured number range and creates the canonical ticket_issues row, Ticket ID, Manual Winner row, and audit record.
+- [x] Lifetime one-winner contact check remains enforced.
+
+### Existing SQL preservation and additive migration
+- [x] Added 20261130170000_manual_winner_auto_ticket_v1.sql and identical backup at supabase/sql-backups/20261130170000_manual_winner_auto_ticket_v1.sql.
+- [x] Fetched both files after creation and verified byte-for-byte identity; Git blob SHA: 495d3bfe958069042b1e0d6666063ae610ff0318.
+- [x] Applied Supabase migration manual_winner_auto_ticket_v1 successfully (database migration version recorded as 20261130114432).
+- [x] Added new winner_admin_create_manual_v6; old winner_admin_create_manual_v5, winner_admin_pick_random_v4, and ticket_purchase_create were not replaced or dropped by this migration.
+- [x] Added a new ticket_issues AFTER INSERT trigger to populate the existing unique per-Draw number registry for both Purchase and Manual tickets. No existing trigger/function was replaced or dropped.
+- [x] Backfilled the 3 existing purchased Ticket Issues into 33 per-number registry rows. Read-only checks: 0 missing registry numbers, 0 invalid Purchase-number links, and exactly 1 new trigger.
+- [x] New v6 RPC EXECUTE is granted only to service_role; anon and authenticated have no EXECUTE permission. Trigger function direct EXECUTE is revoked from client roles.
+- [x] Existing Purchase RPC remains the same signature; new registry unique index rejects any concurrent Purchase/Manual number collision without modifying the Purchase RPC definition.
+
+### Application integration
+- [x] Winner Management form removes Ticket Price and Ticket Numbers inputs; Mobile is required and Email optional.
+- [x] UI displays server-returned Ticket ID, 11 numbers, selected Ticket Price, Winner Rank and Prize after successful creation.
+- [x] winner-management Edge Function now calls winner_admin_create_manual_v6; deployed ACTIVE version 12 with verify_jwt=false retained because Bearer/Admin validation remains inside the handler.
+- [x] GitHub commits: migration d5bdd83454b263c9fd7140f5cef796b237e14543; backup c6783f4b24fb002ee6f5026ba8ff3f546df376c2; UI 31c367321375a03f2907bece51b42260703c1ac1; Edge source b67e6e82d3e3b2e3630950f13275b9968c220c66.
+
+### Still pending verification
+- [ ] Run GitHub Actions build and confirm GitHub Pages deployment for the UI change.
+- [ ] Perform authenticated Admin browser test using a dedicated test identity and an isolated Draw.
+- [ ] Run a rollback-only database integration test for the new v6 RPC, registry trigger, tier selection, generated 11-number ticket and audit row; no production winner was created during this implementation.
+- [ ] Verify the next real Purchase writes all 11 per-number registry rows and that a deliberate collision is rejected in a rollback-only test.
+- No existing SQL Function was altered, replaced, dropped or renamed by this migration.
