@@ -42,7 +42,7 @@ export default function WinnerManagement(){
     <label>Winner Date & Time (Bangladesh)<input required type="datetime-local" value={winnerAt} onChange={e=>setWinnerAt(e.target.value)} /></label>
     <label>Draw / Result Date & Time (Bangladesh)<input required type="datetime-local" value={resultAt} onChange={e=>setResultAt(e.target.value)} /></label>
     <label className="wide">Admin Notes (optional)<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} /></label>
-    <button disabled={busy||!name.trim()||!manualDraw||!selectedTier||!prizeAmount||!profileCreatedAt||!winnerAt||!resultAt||ticketNumbers.split(/[\\s,]+/).filter(Boolean).length!==11}>Create Manual Profile + Winner + Ticket ID</button>
+    <button disabled={busy||!name.trim()||(!mobile.trim()&&!email.trim())||!manualDraw||!selectedTier||!prizeAmount||!profileCreatedAt||!winnerAt||!resultAt||ticketNumbers.split(/[\\s,]+/).filter(Boolean).length!==11}>Create Manual Profile + Winner + Ticket ID</button>
    </form>
   </section>
   <section className="winner-card"><h2>Random Winner Selection</h2><p>শুধুমাত্র Closed Draw-এর registered profile থেকে কেনা valid Ticket ID নির্বাচন হবে। প্রতিটি configured Ticket Price-এর জন্য 1st, 2nd ও 3rd Rank নির্বাচন হবে। প্রতিটি Rank-এর জন্য eligible ticket না থাকলে Draw finalize হবে না।</p>
