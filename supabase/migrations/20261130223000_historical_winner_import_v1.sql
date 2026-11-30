@@ -65,7 +65,7 @@ alter table public.historical_winner_import_batches enable row level security;
 alter table public.historical_winner_import_rows enable row level security;
 alter table public.historical_winners enable row level security;
 
-revoke all on all tables in schema private from public, anon, authenticated;
+revoke all on public.historical_winner_import_batches, public.historical_winner_import_rows, public.historical_winners from public, anon, authenticated;
 grant select, insert, update, delete on
   public.historical_winner_import_batches,
   public.historical_winner_import_rows,
