@@ -27,14 +27,17 @@ Deno.serve(async(req:Request)=>{
  if(action==="public.winners.list"){
   const price=body.ticket_price_bdt_atomic;
   const rank=clean(body.winner_rank,10);
+  const page=body.page===undefined?0:body.page;
   const allowedPrices=new Set([1000,2000,5000,10000,20000,50000,100000]);
   if(typeof price!=="number"||!Number.isSafeInteger(price)||!allowedPrices.has(price))return reply({error:"invalid_ticket_price"},400,origin);
   if(!["first","second","third"].includes(rank))return reply({error:"invalid_winner_rank"},400,origin);
+  if(typeof page!=="number"||!Number.isSafeInteger(page)||page<0||page>100000)return reply({error:"invalid_page"},400,origin);
   try{
+   const pageSize=100;
    const {data:winners,error}=await db.from("ticket_winners")
     .select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic")
     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank)
-    .order("result_at",{ascending:true}).order("winner_at",{ascending:true}).limit(5000);
+    .order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(page*pageSize,(page+1)*pageSize-1);
    if(error)throw error;
    const rows=winners??[];
    const profileIds=[...new Set(rows.map(x=>x.profile_id).filter(Boolean))] as string[];
@@ -64,7 +67,7 @@ Deno.serve(async(req:Request)=>{
      draw_at:draw?.draw_at??x.result_at??x.winner_at
     };
    }).sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
-   return reply({winners:publicWinners,has_more:rows.length===5000},200,origin);
+   return reply({winners:publicWinners,has_more:rows.length===pageSize,page},200,origin);
   }catch(error){
    const message=error instanceof Error?error.message:"request_failed";
    console.error("winner-management public.winners.list",message);
