@@ -671,4 +671,5 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Added additive migration `supabase/migrations/20261130183000_fix_manual_winner_mobile_regex.sql` and identical backup `supabase/sql-backups/20261130183000_fix_manual_winner_mobile_regex.sql`.
 - [x] Fetched both files after creation and verified byte-for-byte identity; Git blob SHA: `f6f56673828a5a1282a328403b3cd4201a0de75a`.
 - [x] Applied migration successfully; it only replaces the new v6 function definition and uses `[+]` to match a literal plus without backslash escaping.
-- [ ] Re-run rollback-only integration test for valid Bangladesh mobile, automatic tier selection, 11 unique ticket numbers, registry rows, audit row and full rollback.
+- [x] Rollback-only integration test passed: valid `+8801912345678` accepted; invalid operator/length samples rejected; first-prize tier selected correctly; 11 unique numbers generated; 11 registry rows and one audit row observed inside the test transaction.
+- [x] Test transaction intentionally rolled back; post-test counts unchanged (2 winners, 2 manual profiles, 0 manual issues, 0 v6 audit rows, 0 manual registry rows).
