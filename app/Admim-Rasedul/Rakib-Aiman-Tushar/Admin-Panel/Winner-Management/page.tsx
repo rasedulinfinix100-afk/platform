@@ -65,7 +65,8 @@ export default function WinnerManagement(){
  const [draws,setDraws]=useState<Draw[]>([]);const [winners,setWinners]=useState<Winner[]>([]);
  const [name,setName]=useState("");const [mobile,setMobile]=useState("");const [email,setEmail]=useState("");const [winnerRank,setWinnerRank]=useState("first");const [profileCreatedAt,setProfileCreatedAt]=useState("");const [winnerAt,setWinnerAt]=useState("");const [resultAt,setResultAt]=useState("");const [drawId,setDrawId]=useState("");const [notes,setNotes]=useState("");
  const [sql,setSql]=useState("");const [guard,setGuard]=useState<Guard|null>(null);
- const [historicalRows,setHistoricalRows]=useState<HistoricalInput[]>(initialHistoricalRows);\n const [csvFileName,setCsvFileName]=useState("");const [csvMessage,setCsvMessage]=useState("");
+ const [historicalRows,setHistoricalRows]=useState<HistoricalInput[]>(initialHistoricalRows);
+ const [csvFileName,setCsvFileName]=useState("");const [csvMessage,setCsvMessage]=useState("");
  const [historicalPreview,setHistoricalPreview]=useState<HistoricalPreview|null>(null);
  const [historicalWinners,setHistoricalWinners]=useState<Array<{id:string;winner_name:string;draw_name:string;winner_rank:string;ticket_price_bdt_atomic:number;prize_amount_bdt_atomic:number;winner_at:string;ticket:{ticket_code:string;ticket_numbers:number[];reference_source:string}|null}>>([]);
  const [historicalBatchId,setHistoricalBatchId]=useState("");
