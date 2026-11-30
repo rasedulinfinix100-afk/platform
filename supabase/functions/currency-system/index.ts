@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
       adminOnly();
       const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
       const status = body.status;
-      if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["open", "closed", "cancelled"].includes(String(status))) {
+      if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["open", "hold", "closed", "cancelled"].includes(String(status))) {
         throw new Error("invalid_draw_status");
       }
       const data = await rpc("currency_admin_set_draw_status_v2", {
