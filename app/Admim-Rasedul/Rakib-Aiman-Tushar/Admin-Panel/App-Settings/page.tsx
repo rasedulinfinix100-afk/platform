@@ -62,7 +62,7 @@ export default function AppSettings(){
      {d.status==="scheduled"&&<button type="button" disabled={busy||!rate} onClick={()=>void changeStatus(d,"open")}>Open Sales</button>}
      {d.status==="open"&&<><button type="button" disabled={busy} onClick={()=>void changeStatus(d,"hold")}>Hold Sales</button><button type="button" disabled={busy} onClick={()=>void changeStatus(d,"closed")}>Close Sales</button></>}
      {d.status==="hold"&&<><button type="button" disabled={busy||!rate} onClick={()=>void changeStatus(d,"open")}>Resume Sales</button><button type="button" disabled={busy} onClick={()=>void changeStatus(d,"closed")}>Close Draw</button></>}
-     {(d.status==="scheduled"||d.status==="hold")&&<button type="button" className="secondary" disabled={busy} onClick={()=>editDraw(d)}>Edit</button>}
+     {(d.status==="scheduled"||d.status==="hold"||d.status==="open")&&<button type="button" className="secondary" disabled={busy} onClick={()=>editDraw(d)}>Edit</button>}
      {d.status!=="drawn"&&d.status!=="cancelled"&&<button type="button" className="secondary" disabled={busy} onClick={()=>void duplicate(d)}>Duplicate Next Day</button>}
      {(d.status==="scheduled"||d.status==="open"||d.status==="hold")&&<button type="button" className="danger" disabled={busy} onClick={()=>void changeStatus(d,"cancelled")}>Cancel</button>}
     </div>
