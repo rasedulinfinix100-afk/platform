@@ -22,11 +22,11 @@ export default function TicketChartPage(){
   {error&&<p className="ticket-chart-error" role="alert">{error}</p>}
   {!loading&&!draws.length&&<section className="ticket-chart-empty"><strong>No upcoming Draws are available.</strong><p>Admin must create a Draw and open sales before tickets can be purchased.</p></section>}
   {loading?<p>Loading Draws and ticket tiers…</p>:<div className="ticket-draw-list">{draws.map((draw,index)=><section className="ticket-draw-section" key={draw.id}>
-   <header className="ticket-draw-banner"><span className="ticket-draw-serial">DRAW {String(index+1).padStart(2,"0")}</span><strong>{draw.draw_name}</strong><span>{draw.status==="open"?"Sales Open":"Scheduled"} · {new Date(draw.draw_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</span><Timer target={draw.draw_at} now={now}/></header>
-   {draw.tiers.length===0?<div className="ticket-chart-empty"><strong>Prize configuration pending</strong><p>This Draw has no enabled ticket tiers yet.</p></div>:<div className="ticket-chart-list">{draw.tiers.map(t=>{const price=t.price_bdt_atomic/100;const canBuy=draw.status==="open"&&new Date(draw.draw_at).getTime()>Date.now();return <Link className={"ticket-chart-card"+(!canBuy?" is-locked":"")} key={t.price_bdt_atomic} href={canBuy?"/Ticket/Purchase/?price="+price+"&draw="+draw.id:"#"} aria-disabled={!canBuy} onClick={e=>{if(!canBuy)e.preventDefault();}}>
+   
+   {draw.tiers.length===0?<div className="ticket-chart-empty"><strong>Prize configuration pending</strong><p>This Draw has no enabled ticket tiers yet.</p></div>:<div className="ticket-chart-list">{draw.tiers.map(t=>{const price=t.price_bdt_atomic/100;const canBuy=draw.status==="open"&&new Date(draw.draw_at).getTime()>Date.now();return <Link className={"ticket-chart-card"+(!canBuy?" is-locked":"")} key={t.price_bdt_atomic+"-"+draw.id} href={canBuy?"/Ticket/Purchase/?price="+price+"&draw="+draw.id:"#"} aria-disabled={!canBuy} onClick={e=>{if(!canBuy)e.preventDefault();}}>
     <img className="ticket-chart-image" src={images[price]||images[10]} alt={price+" BDT ticket"} loading="lazy"/>
-    <span className="ticket-chart-price">{amount(t.price_bdt_atomic,currency,rate)}</span><span className="ticket-chart-prize">Prize Pool · {amount(t.prize_pool_bdt_atomic,currency,rate)}</span>
-    <small className="ticket-chart-status">{!canBuy?"Sales not open":"Select ticket"}</small>
+    <span className="ticket-chart-draw-serial">DRAW {String(index+1).padStart(2,"0")} · {draw.draw_name}</span><span className="ticket-chart-price">{amount(t.price_bdt_atomic,currency,rate)}</span><span className="ticket-chart-prize">Prize Pool · {amount(t.prize_pool_bdt_atomic,currency,rate)}</span>
+    <small className="ticket-chart-status">{!canBuy?"Sales not open":draw.status==="open"?"Sales Open":"Scheduled"}</small><Timer target={draw.draw_at} now={now}/>
     <span className="ticket-chart-ranks">1st {amount(t.first_prize_bdt_atomic,currency,rate)} · 2nd {amount(t.second_prize_bdt_atomic,currency,rate)} · 3rd {amount(t.third_prize_bdt_atomic,currency,rate)}</span>
    </Link>;})}</div>}
   </section>)}</div>}
