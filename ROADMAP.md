@@ -885,3 +885,23 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] CSV file upload is not implemented in this release; current Admin importer remains the existing editable multi-row batch UI. No CSV capability is claimed.
 - [x] No live draw, live ticket, purchase, wallet balance, or financial ledger was changed by archive reference generation.
 - [x] No existing SQL function was replaced, altered, dropped, or renamed.
+
+
+---
+
+## 2026-12-01 — Historical Winner CSV Upload v1
+
+### Admin CSV upload
+- [x] Added CSV file selection to the existing Historical Winner Import panel; retained the editable multi-row importer.
+- [x] Added downloadable CSV template with the exact header order: `winner_name,mobile,draw_name,winner_rank,ticket_price_bdt,winner_at`.
+- [x] Supports UTF-8 (including BOM), CRLF/LF line endings, quoted CSV fields, and escaped double quotes.
+- [x] Enforces a 1 MB file-size limit and a maximum of 200 non-empty data rows.
+- [x] Requires the exact six-column header and validates column count for every data row before loading rows into the preview form.
+- [x] CSV import populates the existing preview workflow; no database write occurs merely by selecting a file.
+- [x] Preview continues to use the authenticated Admin Edge Function, Bangladesh mobile normalization, configured draw/rank/ticket-price prize matching, and per-row duplicate/error checks.
+- [x] Import remains disabled unless every row is valid; permanent import still uses the existing atomic `historical_winner_import_commit_v2` RPC.
+- [x] No new SQL, table, policy, trigger, or database function was required; no SQL was executed.
+- [x] No live draw, live ticket, wallet, or financial ledger data was changed.
+- [ ] GitHub Actions build/deploy and Admin browser test with a real sample CSV remain pending.
+- [ ] Verify malformed CSV, duplicate mobile, invalid date, and 201-row rejection in the deployed Admin UI.
+- [ ] No historical CSV has been imported by this UI change.
