@@ -522,4 +522,6 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Both winner RPCs share a transaction advisory lock so concurrent manual/random winner operations cannot race. Random selection excludes any profile with an existing winner row across all Draws.
 - [x] Manual Winner requires at least one contact identifier (mobile or email) and rejects a contact already present on an existing winner profile. Ticket purchase eligibility is not restricted by this rule.
 - [x] Existing two historical Manual Winner rows were preserved; read-only duplicate profile audit returned no duplicate winner profiles.
-- [ ] Deploy and verify the updated Edge Functions, run CI/build, and complete authenticated Admin browser checks. No customer purchase or wallet debit used.
+- [x] Deployed `currency-system` ACTIVE version 8 and `winner-management` ACTIVE version 7 after updating the source to call the new Draw validation and Winner RPCs.
+- [x] Verified the unique Winner profile index exists; both new Winner RPCs grant EXECUTE only to `service_role` (not `authenticated` or `anon`). Existing Winner History remains 2 rows across 2 distinct profiles.
+- [ ] GitHub Actions static build/deploy run 728 is pending at the last check. Authenticated Admin browser checks, date/time round-trip and Draw lifecycle tests remain pending. No customer purchase or wallet debit used.
