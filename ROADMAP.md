@@ -812,3 +812,27 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Corrected the historical date parser regex after source review.
 - [x] Rechecked the protected existing manual winner function after the latest changes; MD5 remains ab399cf36953e58c36d0cedfb51291fa.
 - [ ] No frontend build, Edge Function deployment, database migration, or pilot import has been run yet.
+
+
+---
+
+## 2026-12-01 — Historical Winner Import v2 Profile-ID Fix
+
+### Root cause and correction
+- [x] Rollback-only import-path test exposed SQLSTATE 23502: `profiles.id` is NOT NULL and has no default; v1 attempted to insert a profile without supplying `id`.
+- [x] Confirmed the established manual-profile pattern in the database: explicit `gen_random_uuid()`, `auth_user_id = null`, `profile_source = 'manual'`, `account_status = 'active'`, and an `admin_audit_log` entry.
+- [x] Added new additive RPC `public.historical_winner_import_commit_v2(uuid, uuid)`; v1 and all existing functions are preserved unchanged.
+- [x] v2 explicitly supplies the profile UUID, captures the generated customer_id, writes the corresponding audit entry, and then creates the historical winner in the same transaction.
+- [x] EXECUTE is revoked from PUBLIC, anon and authenticated; granted only to service_role.
+- [x] Added migration `supabase/migrations/20261201010000_historical_winner_import_commit_v2.sql`.
+- [x] Added matching backup `supabase/sql-backups/20261201010000_historical_winner_import_commit_v2.sql`.
+- [x] Fetched both files back from GitHub and verified byte-for-byte equality; matching Git blob SHA: `9a641c6013acb5c3ee1897e04267c576842da3a9`.
+- [x] Updated `supabase/functions/winner-management/index.ts` so `historical.batch.import` calls v2 instead of v1; fetched back and verified the exact source.
+- [x] Changes were committed directly to the existing default branch; no new branch was created.
+
+### Not yet authorized / pending
+- [ ] Apply the v2 SQL migration to Supabase — requires separate explicit approval after review.
+- [ ] Deploy the updated `winner-management` Edge Function — requires separate explicit approval.
+- [ ] Run rollback-only import-path test against v2 after migration and deployment; confirm profile, audit, winner and staged-row changes all roll back.
+- [ ] Recheck the protected `winner_admin_create_manual_v6` function fingerprint and v1 function definition/ACL remain unchanged.
+- [ ] Actual pilot import remains blocked pending a separate explicit approval; current validated batch must remain at imported_count 0.
