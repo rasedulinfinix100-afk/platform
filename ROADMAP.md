@@ -657,3 +657,10 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Run a rollback-only database integration test for the new v6 RPC, registry trigger, tier selection, generated 11-number ticket and audit row; no production winner was created during this implementation.
 - [ ] Verify the next real Purchase writes all 11 per-number registry rows and that a deliberate collision is rejected in a rollback-only test.
 - No existing SQL Function was altered, replaced, dropped or renamed by this migration.
+
+
+### 2026-11-30 — Remove unused Manual Profile Only UI
+- [x] Removed the standalone Manual Profile Only form and its `profile.manual.create` UI handler from Winner Management, as requested.
+- [x] Winner creation form remains the only manual profile-creation path; Mobile remains required and Email optional.
+- [x] Updated explanatory copy and SQL safety heading to remove references to the deleted standalone profile feature.
+- [ ] Verify GitHub Actions build/deployment for removal commit `68666d5771cf70ca4080d7ca638c39cb8c7acd7f`.
