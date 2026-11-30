@@ -190,11 +190,11 @@ Deno.serve(async (req: Request) => {
         p_currency: currency, p_numbers: numbers, p_idempotency_key: key,
       });
       const purchaseId = typeof result?.purchase_id === "string" ? result.purchase_id : "";
-      const { data: tickets, error: ticketError } = await db.from("ticket_registry")
-        .select("id,ticket_code,ticket_number,draw_id,ticket_price_bdt_atomic")
-        .eq("purchase_id", purchaseId).order("ticket_number");
+      const { data: ticket, error: ticketError } = await db.from("ticket_issues")
+        .select("id,ticket_code,ticket_numbers,draw_id,ticket_price_bdt_atomic")
+        .eq("purchase_id", purchaseId).maybeSingle();
       if (ticketError) throw ticketError;
-      return json({ ok: true, purchase: result, tickets: tickets ?? [] }, 201);
+      return json({ ok: true, purchase: result, ticket }, 201);
     }
     if (action === "ticket.purchases.mine") {
       const { data, error } = await db.from("ticket_purchases")
@@ -203,16 +203,14 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const purchaseIds = (data ?? []).map(x => x.id);
       const { data: ticketRows, error: ticketError } = purchaseIds.length
-        ? await db.from("ticket_registry").select("id,purchase_id,ticket_code,ticket_number").in("purchase_id", purchaseIds).order("ticket_number")
+        ? await db.from("ticket_issues").select("id,purchase_id,ticket_code,ticket_numbers").in("purchase_id", purchaseIds)
         : { data: [], error: null };
       if (ticketError) throw ticketError;
-      const byPurchase = new Map<string, unknown[]>();
-      for (const ticket of ticketRows ?? []) {
-        const list = byPurchase.get(ticket.purchase_id) ?? [];
-        list.push({ id: ticket.id, ticket_code: ticket.ticket_code, ticket_number: ticket.ticket_number });
-        byPurchase.set(ticket.purchase_id, list);
-      }
-      return json({ ok: true, purchases: (data ?? []).map(p => ({ ...p, tickets: byPurchase.get(p.id) ?? [] })) });
+      const byPurchase = new Map<string, unknown>();
+      for (const ticket of ticketRows ?? []) byPurchase.set(ticket.purchase_id, {
+        id: ticket.id, ticket_code: ticket.ticket_code, ticket_numbers: ticket.ticket_numbers,
+      });
+      return json({ ok: true, purchases: (data ?? []).map(p => ({ ...p, ticket: byPurchase.get(p.id) ?? null })) });
     }
     return fail("unknown_action", 404);
   } catch (error) {
