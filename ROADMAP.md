@@ -931,3 +931,13 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Confirmed `historical_winner_import_commit_v2` and `historical_winner_ticket_generate_v1` remain present; protected `winner_admin_create_manual_v6` fingerprint remains `ab399cf36953e58c36d0cedfb51291fa`.
 - [x] v3 ACL verified: owner postgres; EXECUTE only postgres + service_role (no PUBLIC/anon/authenticated).
 - [ ] Supabase security advisor still reports pre-existing public ticket-verification SECURITY DEFINER RPC warnings and unrelated RLS/no-policy INFO findings; these were not modified in this task.
+
+
+## 2026-12-01 — Historical Winner Import Admin UX
+
+- [x] Moved Choose CSV File, Download CSV Template, and Imported History controls into a compact three-column toolbar at the top of the Historical Winner Import panel.
+- [x] Moved Preview & Validate Batch directly under the CSV upload area so admins do not need to scroll through the full row list to reach it.
+- [x] Added an Imported History clock control; successfully imported winners are kept in the collapsed history view instead of occupying the active import-entry list.
+- [x] Validation errors and duplicates are sorted to the top of the editable row list after preview; each flagged row shows its validation message and can be edited or removed.
+- [x] Kept Add Record and validation controls close to the CSV area; mobile layout retains three compact top controls and stacks the CSV actions.
+- [ ] Verify GitHub Actions Pages build and visually test the mobile Admin page after deployment.
