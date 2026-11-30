@@ -23,7 +23,7 @@ Deno.serve(async(req:Request)=>{
  const action=clean(body.action,50);
  try{
   if(action==="winners.list"){
-   const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at,ticket_registry_id,winner_rank,prize_amount_bdt_atomic").order("winner_at",{ascending:false}).limit(200);
+   const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at,ticket_issue_id,winner_rank,prize_amount_bdt_atomic").order("winner_at",{ascending:false}).limit(200);
    if(error)throw error;
    const profileIds=[...new Set((winners??[]).map(x=>x.profile_id))];
    const drawIds=[...new Set((winners??[]).map(x=>x.draw_id).filter(Boolean))] as string[];
