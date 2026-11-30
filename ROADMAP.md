@@ -782,3 +782,24 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - SQL migration and backup are present and identical on the feature branch.
 - No SQL has been executed, no Edge Function deployed, and no winner/profile rows have been inserted.
 - Existing SQL functions have not been modified.
+
+ 
+### Historical Winner Import — implementation update (2026-11-30)
+- [x] Added a dedicated Admin-only Historical Winner Import panel to Winner Management.
+- [x] Added editable multi-row pilot entry, Bangladesh date parsing (DD/MM/YYYY hh:mm am/pm), and preview/validation before import.
+- [x] Added authenticated Edge Function actions: historical.batch.create, historical.batch.preview, historical.batch.import, historical.winners.list.
+- [x] Preview preserves the supplied ticket price and resolves prize amount by the matching configured Draw Name + exact ticket price + rank.
+- [x] Existing profile mobile matches and repeated mobiles in a batch are marked duplicate; automatic profile merging is disabled.
+- [x] Added a separate atomic commit RPC, public.historical_winner_import_commit_v1; it is a new function and is not CREATE OR REPLACE.
+- [x] The commit RPC verifies the Admin app_metadata role, locks the batch, requires every row to be valid, and creates profiles + historical winner records in one transaction.
+- [x] Public Winner Results API now merges historical records with live winners; historical entries are labeled and missing ticket numbers/IDs are shown as unavailable rather than fabricated.
+- [x] Admin history view lists imported historical entries.
+- [x] Migration 20261130223000_historical_winner_import_v1 and its backup are identical; Git blob SHA 7a2a64c6649899dbda1fc845e60939cf7aa44853.
+- [x] Migration 20261130223100_historical_winner_import_commit_v1 and its backup are identical; Git blob SHA 903636ad39008c656d3bf129dcea0dc13d93abd1.
+- [x] Rechecked existing winner_admin_create_manual_v6 after source changes; definition MD5 remains ab399cf36953e58c36d0cedfb51291fa, SECURITY DEFINER remains true, owner postgres, execute ACL remains postgres + service_role.
+- [ ] Apply the two new migrations only after final SQL review and explicit execution approval. No SQL was executed in this implementation phase.
+- [ ] Deploy winner-management Edge Function after migrations are applied.
+- [ ] Run Admin preview against the three supplied sample records; verify expected prize and date/time before importing.
+- [ ] Import the pilot batch only after the preview is approved; then verify profile/winner counts and public results.
+- [ ] Run TypeScript/build checks and authenticated browser testing; not yet verified in this phase.
+- [ ] Create/merge a pull request only after review; main branch and live deployment remain unchanged.
