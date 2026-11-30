@@ -42,3 +42,5 @@
 .winner-load-more:disabled{opacity:.6;cursor:wait}
 
 .winner-historical-label{display:inline-block;margin:3px 0 9px;padding:4px 8px;border:1px solid #8b6a32;border-radius:20px;color:#f0ce86;background:#382c1b;font-size:10px;font-weight:700;letter-spacing:.04em}
+
+.winner-historical-reference-note{margin:0;padding:8px 10px;border:1px solid #66532e;border-radius:8px;background:#292719;color:#e8d39b;font-size:10px;line-height:1.55}
