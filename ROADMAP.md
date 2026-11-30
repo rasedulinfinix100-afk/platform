@@ -921,8 +921,13 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Applied migration to Supabase project `vdmvgafybznsdyfartfo`.
 - [x] Updated Winner Management Edge Function to call v3 for every new historical batch import.
 - [x] Removed the separate “Generate Missing Archive References” UI action; the imported history view now explains that reference tickets are generated during import.
-- [ ] Generate archive references for the 27 previously imported winners that currently have no ticket rows.
+- [x] Generated archive references for the 27 previously imported winners; post-check shows 30 historical winners, 30 archive tickets, and 0 missing ticket rows.
 - [ ] Deploy the updated `winner-management` Edge Function and verify the active version.
 - [ ] Verify a future import end-to-end, including rollback behavior, in a safe test batch before relying on production use.
 - [ ] Run GitHub Pages build and Admin browser verification.
 - [x] No existing SQL function was replaced, altered, dropped, or renamed; no branch was created.
+
+- [x] Post-generation read-only verification: 30 historical winners, 30 archive reference tickets, 0 missing; all 30 references have exactly 11 distinct numbers and source `system_generated_archive_reference`.
+- [x] Confirmed `historical_winner_import_commit_v2` and `historical_winner_ticket_generate_v1` remain present; protected `winner_admin_create_manual_v6` fingerprint remains `ab399cf36953e58c36d0cedfb51291fa`.
+- [x] v3 ACL verified: owner postgres; EXECUTE only postgres + service_role (no PUBLIC/anon/authenticated).
+- [ ] Supabase security advisor still reports pre-existing public ticket-verification SECURITY DEFINER RPC warnings and unrelated RLS/no-policy INFO findings; these were not modified in this task.
