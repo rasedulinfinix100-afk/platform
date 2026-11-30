@@ -106,9 +106,6 @@ export default function WinnerManagement(){
   {error&&<div className="winner-alert error" role="alert">{error}</div>}{notice&&<div className="winner-alert" role="status">{notice}</div>}
   <section className="winner-card historical-import-card">
    <div className="winner-section-title"><h2>Historical Winner Import</h2><span className="historical-note">Handwritten notebook · Pilot batch</span></div>
-   <p>পুরোনো খাতার তথ্য একসাথে যোগ করুন। প্রথমে Preview করে প্রতিটি রেকর্ড যাচাই হবে; সবগুলো Valid না হলে Import চালু হবে না। পুরোনো Ticket Number দেওয়া না থাকলে কোনো কৃত্রিম নম্বর তৈরি হবে না।</p>
-  <section className="winner-card historical-import-card">
-   <div className="winner-section-title"><h2>Historical Winner Import</h2><span className="historical-note">Handwritten notebook · Pilot batch</span></div>
    <p>Error ও Duplicate রেকর্ড তালিকার উপরে চলে আসবে। সেগুলো edit করে আবার validate করতে অথবা Remove করতে পারবেন।</p>
    <div className="historical-top-actions">
     <label className="historical-file-label">Choose CSV File<input type="file" accept=".csv,text/csv" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setCsvMessage("");setCsvFileName("");if(file.size>1024*1024){setCsvMessage("CSV ফাইল ১ MB-এর বেশি হতে পারবে না।");e.target.value="";return;}try{const parsed=parseHistoricalCsv(await file.text());setHistoricalRows(parsed);setHistoricalPreview(null);setHistoricalBatchId("");setCsvFileName(file.name);setCsvMessage(parsed.length+"টি row পড়া হয়েছে। নিচে Preview & Validate Batch চাপুন।");}catch(err){setCsvMessage(err instanceof Error?err.message:"CSV পড়া যায়নি।");e.target.value="";}}}/></label>
@@ -119,7 +116,6 @@ export default function WinnerManagement(){
     <div><b>CSV File Import</b><small>UTF-8 CSV · সর্বোচ্চ ২০০টি row · সর্বোচ্চ ১ MB</small></div>
     <p>Template Header: winner_name, mobile, draw_name, winner_rank, ticket_price_bdt, winner_at. Date format: DD/MM/YYYY hh:mm am/pm. Rank: first / second / third.</p>
 
-    {csvFileName&&<small className="csv-filename">Selected: {csvFileName}</small>}{csvMessage&&<div className="csv-message" role="status">{csvMessage}</div>}
     {csvFileName&&<small className="csv-filename">Selected: {csvFileName}</small>}{csvMessage&&<div className="csv-message" role="status">{csvMessage}</div>}
     <div className="historical-csv-actions">
      <button type="button" className="winner-secondary" disabled={busy||historicalRows.length>=200} onClick={()=>{setHistoricalRows(rows=>[...rows,{winner_name:"",mobile:"",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:""}]);setHistoricalPreview(null);}}>+ Add Record</button>
