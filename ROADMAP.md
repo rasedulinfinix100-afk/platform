@@ -803,3 +803,12 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Import the pilot batch only after the preview is approved; then verify profile/winner counts and public results.
 - [ ] Run TypeScript/build checks and authenticated browser testing; not yet verified in this phase.
 - [ ] Create/merge a pull request only after review; main branch and live deployment remain unchanged.
+
+- [x] Added an editable 3-row sample pilot form with add/remove controls and Bangladesh 12-hour AM/PM date parsing.
+- [x] Added a batch preview table with rank-derived prize, exact ticket price, date/time, and per-row validation status; Import remains disabled unless every row is valid.
+- [x] Added an Admin confirmation step before the atomic import action.
+- [x] Public Winner Results page now distinguishes Historical Record and displays “Not recorded” / “Not available” for ticket numbers and IDs not present in the notebook.
+- [x] Rechecked historical commit RPC and all batch actions are behind the existing verified Admin bearer-token gate in winner-management.
+- [x] Corrected the historical date parser regex after source review.
+- [x] Rechecked the protected existing manual winner function after the latest changes; MD5 remains ab399cf36953e58c36d0cedfb51291fa.
+- [ ] No frontend build, Edge Function deployment, database migration, or pilot import has been run yet.
