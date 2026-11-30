@@ -728,9 +728,9 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] No SQL backup was fabricated because no SQL was changed.
 - [ ] Verify the public API response against live records and confirm private fields are absent from the actual network response.
 - [ ] Run GitHub Actions build and confirm GitHub Pages deployment; perform mobile browser visual verification.
-- [ ] Confirm the complete result archive if more than 5,000 matching records exist; current endpoint intentionally caps one response at 5,000 records and reports `has_more`.
+- [x] Added 100-record server pagination and a Load More Winners control so the public archive can continue through all matching records without a fixed total-record cap.
 
 ### GitHub commits
-- Edge Function source: `be7145225c03e17d88673e81f7113177373228d6`
-- Winner Results page: `57566366c2ade923cd15ca71ec6b0983f2877678`
-- Winner Results CSS: `b609c3a0b587e15c9b4501519fa4024f631b5501`
+- Edge Function source: `be7145225c03e17d88673e81f7113177373228d6`; pagination correction: `7d80131bacbb4aedf0bdc1c4e0f6df8a1afa9b03`
+- Winner Results page: `57566366c2ade923cd15ca71ec6b0983f2877678`; paginated archive: `f21efd48a0cc8feabffb602192c861b3c89465be`
+- Winner Results CSS: `b609c3a0b587e15c9b4501519fa4024f631b5501`; pagination button: pending commit
