@@ -541,3 +541,5 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - **Frontend commit:** e1faa2257af55ddbba573b6a134aa847fb12cbd2.
 - **Backup/migration commits:** backup 488947fbc0559beea7093335fb8b5e41213bd2d5; migration de60e4fd4e91633b42aca2f0fc1ba637a8c37831.
 - **Not yet verified:** Deploy updated currency-system, GitHub Pages CI/build, create/edit an isolated Draw through the Admin UI, and verify stored atomic amounts and Prize Pool equality. No production Draw, purchase, or wallet balance was changed by this work.
+
+- **Deployment update:** currency-system deployed ACTIVE version 9 with the new create-v3/update-v4 RPC routing. Database permission audit confirms service_role EXECUTE=true and anon/authenticated EXECUTE=false for both new RPCs; the legacy v2/v3 RPCs remain present. A follow-up frontend fix ensures default prize amounts are prefilled on the initial form render, not only after editing/reset. Follow-up UI commit: 4f86429b6bf18e019186bdf3926fa28bbea0b323. GitHub Pages workflow run 735 is pending; authenticated Admin UI and database amount round-trip remain pending.
