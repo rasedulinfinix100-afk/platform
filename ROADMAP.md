@@ -501,3 +501,25 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Existing historical Winner rows preserved.
 - [x] No rollback test Draw or Ticket Issue persisted.
 - [x] Existing Draw configuration was not changed by these tests.
+
+
+---
+
+## 2026-11-30 — Standalone Draw Management & Lifetime Single Winner Rule
+
+### Draw Management
+- [x] Moved Draw creation, per-Draw schedule and prize distribution out of App Settings into `app/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Create-Draws-management/` with its own `page.tsx` and `page.css`.
+- [x] Added Draw Management to Admin navigation. App Settings now contains Currency Settings and Rate Audit History only.
+- [x] Added per-Draw Manage modal with Open Sales, Hold, Sales Close, Sales Edit, Duplicate, Next Day and Cancel actions.
+- [x] Each Draw retains its own manually selected Bangladesh date/time and ticket-price prize distribution; a Draw may be scheduled 7–8 days ahead or at any future date selected by Admin.
+- [x] Duplicate creates a separate next-day Draw copying prize configuration only. Next Day moves the existing Draw forward 24 hours using the guarded Draw update RPC.
+- [x] Improved Edge validation messages: invalid_draw_name, invalid_draw_time and draw_time_must_be_future replace the generic invalid_draw_configuration response.
+
+### One user can win only once
+- [x] Added migration `20261130113000_lifetime_single_winner_v1` and exact SQL backup at `supabase/sql-backups/20261130113000_lifetime_single_winner_v1.sql`.
+- [x] Migration and backup were verified byte-identical (Git blob SHA `21562c3501881687fb97e9ba4b588126da39c2bc`) before application; Supabase migration applied successfully.
+- [x] Added unique partial index on `ticket_winners.profile_id` and new versioned RPCs `winner_admin_pick_random_v4` and `winner_admin_create_manual_v5`.
+- [x] Both winner RPCs share a transaction advisory lock so concurrent manual/random winner operations cannot race. Random selection excludes any profile with an existing winner row across all Draws.
+- [x] Manual Winner requires at least one contact identifier (mobile or email) and rejects a contact already present on an existing winner profile. Ticket purchase eligibility is not restricted by this rule.
+- [x] Existing two historical Manual Winner rows were preserved; read-only duplicate profile audit returned no duplicate winner profiles.
+- [ ] Deploy and verify the updated Edge Functions, run CI/build, and complete authenticated Admin browser checks. No customer purchase or wallet debit used.
