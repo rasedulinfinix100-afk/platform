@@ -70,17 +70,28 @@ Deno.serve(async(req:Request)=>{
      draw_at:draw?.draw_at??x.result_at??x.winner_at
     };
    });
-   const oldPublicWinners=(historicalRows??[]).map(x=>({
-    winner_name:x.winner_name,
-    ticket_numbers:[],
-    ticket_id:"",
-    ticket_price_bdt_atomic:x.ticket_price_bdt_atomic,
-    prize_amount_bdt_atomic:x.prize_amount_bdt_atomic,
-    winner_rank:x.winner_rank,
-    draw_name:x.draw_name,
-    draw_at:x.winner_at,
-    historical:true
-   }));
+   const historicalIds=(historicalRows??[]).map(x=>x.id);
+   const {data:historicalTickets,error:historicalTicketError}=historicalIds.length
+    ?await db.from("historical_winner_tickets").select("historical_winner_id,ticket_code,ticket_numbers,reference_source").in("historical_winner_id",historicalIds)
+    :{data:[],error:null};
+   if(historicalTicketError)throw historicalTicketError;
+   const historicalTicketMap=new Map((historicalTickets??[]).map(x=>[x.historical_winner_id,x]));
+   const oldPublicWinners=(historicalRows??[]).map(x=>{
+    const ticket=historicalTicketMap.get(x.id);
+    return {
+     winner_name:x.winner_name,
+     ticket_numbers:Array.isArray(ticket?.ticket_numbers)?ticket.ticket_numbers:[],
+     ticket_id:ticket?.ticket_code??"",
+     ticket_price_bdt_atomic:x.ticket_price_bdt_atomic,
+     prize_amount_bdt_atomic:x.prize_amount_bdt_atomic,
+     winner_rank:x.winner_rank,
+     draw_name:x.draw_name,
+     draw_at:x.winner_at,
+     historical:true,
+     generated_reference:Boolean(ticket),
+     reference_source:ticket?.reference_source??null
+    };
+   });
    const combined=[...livePublicWinners,...oldPublicWinners].sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
    const publicWinners=combined.slice(page*pageSize,(page+1)*pageSize);
    const hasMore=(count??0)+(historicalCount??0)>combined.length;
@@ -169,10 +180,19 @@ Deno.serve(async(req:Request)=>{
    if(resultError)throw resultError;
    return reply({result:data},200,origin);
   }
+  if(action==="historical.tickets.generate"){
+   const {data,error}=await db.rpc("historical_winner_ticket_generate_v1",{p_actor_user_id:user.id});
+   if(error)throw error;
+   return reply({result:data},200,origin);
+  }
   if(action==="historical.winners.list"){
    const {data,error}=await db.from("historical_winners").select("id,winner_name,draw_name,winner_rank,ticket_price_bdt_atomic,prize_amount_bdt_atomic,winner_at,created_at,profile_id").order("winner_at",{ascending:false}).limit(500);
    if(error)throw error;
-   return reply({winners:data??[]},200,origin);
+   const ids=(data??[]).map(x=>x.id);
+   const {data:tickets,error:ticketError}=ids.length?await db.from("historical_winner_tickets").select("historical_winner_id,ticket_code,ticket_numbers,reference_source").in("historical_winner_id",ids):{data:[],error:null};
+   if(ticketError)throw ticketError;
+   const ticketMap=new Map((tickets??[]).map(x=>[x.historical_winner_id,x]));
+   return reply({winners:(data??[]).map(x=>({...x,ticket:ticketMap.get(x.id)??null}))},200,origin);
   }
   if(action==="winners.list"){
    const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at,ticket_issue_id,winner_rank,prize_amount_bdt_atomic").order("winner_at",{ascending:false}).limit(200);
