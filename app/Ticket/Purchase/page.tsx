@@ -10,7 +10,7 @@ import {financialRequest,type Currency,fromAtomic} from "@/lib/financialApi";
 import "./page.css";
 const REQUIRED_NUMBERS=11;
 const ALL_NUMBERS=Array.from({length:72},(_,i)=>i+1);
-type Tier={price_bdt_atomic:number;prize_pool_bdt_atomic:number;enabled:boolean};
+type Tier={price_bdt_atomic:number;prize_pool_bdt_atomic:number;first_prize_bdt_atomic:number;second_prize_bdt_atomic:number;third_prize_bdt_atomic:number;enabled:boolean};
 type Draw={id:string;draw_name:string;draw_at:string;status:string;number_min:number;number_max:number;numbers_per_purchase:number};
 type Phase="checking"|"success"|"ready";
 function display(atomic:number,currency:Currency,rate:CurrencyRate,locale:string){const value=convertBdtAtomicToDisplay(atomic,currency,rate);if(value===null)return "Rate not configured";return (currency==="BDT"?"৳":"₮")+formatCurrencyAmount(value,currency,locale);}
@@ -21,14 +21,14 @@ export default function TicketPurchasePage(){
  useEffect(()=>{const p=Number(new URLSearchParams(window.location.search).get("price"));if([10,20,50,100,200,500,1000].includes(p))setPrice(p);const a=window.setTimeout(()=>setLoader("success"),900);const b=window.setTimeout(()=>setLoader("ready"),1500);return()=>{clearTimeout(a);clearTimeout(b);};},[]);
  useEffect(()=>{if(!isAuthenticated)return;let active=true;(async()=>{try{
   const params=new URLSearchParams(window.location.search);const drawId=params.get("draw")||"";
-  const [tierResult,drawResult,rateResult,walletResult]=await Promise.all([
-   currencyRequest<{tiers:Tier[];rate:CurrencyRate}>({action:"ticket.tiers.list"}),
+  const [drawResult,rateResult,walletResult]=await Promise.all([
    currencyRequest<{draws:Draw[]}>({action:"ticket.draws.list"}),
    currencyRequest<{rate:CurrencyRate}>({action:"currency.rate.get"}),
    financialRequest<{wallet:Array<{currency:Currency;available_atomic:number}>}>({action:"wallet.get"})
   ]);
+  if(!active)return;const foundDraw=(drawResult.draws||[]).find(d=>d.id===drawId)||(drawResult.draws||[]).find(d=>d.status==="open");setDraw(foundDraw||null);setRate(rateResult.rate);
+  const tierResult=foundDraw?await currencyRequest<{tiers:Tier[];rate:CurrencyRate}>({action:"ticket.tiers.list",draw_id:foundDraw.id}):{tiers:[],rate:null};
   if(!active)return;const foundTier=tierResult.tiers.find(x=>x.price_bdt_atomic===pAtomic(price));setTier(foundTier||null);setRate(tierResult.rate||rateResult.rate);
-  const foundDraw=(drawResult.draws||[]).find(d=>d.id===drawId)||(drawResult.draws||[]).find(d=>d.status==="open");setDraw(foundDraw||null);
   setBalance(walletResult.wallet?.find(w=>w.currency===currency)?.available_atomic??0);
   if(foundDraw){const soldResult=await currencyRequest<{sold_numbers:number[]}>({action:"ticket.sold-numbers",draw_id:foundDraw.id});if(active)setSold(soldResult.sold_numbers||[]);}
  }catch(e){if(active)setMessage(e instanceof Error?e.message:"Could not load ticket purchase data.");setMessageType("error");}})();return()=>{active=false;};},[isAuthenticated,currency,price]);
@@ -57,7 +57,7 @@ export default function TicketPurchasePage(){
   {message&&<div className={"purchase-message "+messageType} role="status">{message}</div>}
   <section className="selected-summary"><div className="selected-summary-heading"><h2>{t("yourSelectedNumbers")}</h2><strong>{numbers.length}/11</strong></div><div className="selected-number-list">{numbers.length?numbers.map(n=><span className="selected-number-chip" key={n}>{n}</span>):<span className="empty-selection">{t("noSelection")}</span>}</div><button className="purchase-continue-button" disabled={numbers.length!==11||!draw||draw.status!=="open"||!tier} onClick={()=>setConfirm(true)}>{t("confirmEleven")}</button><p className="purchase-demo-note">One ticket price is charged for the complete 11-number selection.</p></section>
   {confirm&&<div className="ticket-confirm-overlay"><section className="ticket-confirm-modal" role="dialog" aria-modal="true"><header className="ticket-confirm-header"><div><span className="ticket-confirm-eyebrow">LOTTO · SECURE CHECKOUT</span><h2>Confirm Ticket Purchase</h2></div><button className="ticket-confirm-close" onClick={()=>setConfirm(false)}>×</button></header>
-   <div className="ticket-confirm-facts"><div className="ticket-confirm-fact"><span>Draw</span><strong>{draw?.draw_name} · {draw?new Date(draw.draw_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"}):"—"}</strong></div><div className="ticket-confirm-fact"><span>Selected numbers</span><div className="ticket-confirm-numbers">{numbers.map(n=><b key={n}>{n}</b>)}</div></div><div className="ticket-confirm-fact-row"><div className="ticket-confirm-fact"><span>Ticket price</span><strong>{display(priceAtomic,currency,rate,locale)}</strong></div><div className="ticket-confirm-fact"><span>Prize pool</span><strong>{display(prize,currency,rate,locale)}</strong></div></div><div className="ticket-confirm-fact"><span>Wallet available</span><strong>{balance===null?"—":fromAtomic(balance,currency)+" "+currency}</strong></div></div>
+   <div className="ticket-confirm-facts"><div className="ticket-confirm-fact"><span>Draw</span><strong>{draw?.draw_name} · {draw?new Date(draw.draw_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"}):"—"}</strong></div><div className="ticket-confirm-fact"><span>Selected numbers</span><div className="ticket-confirm-numbers">{numbers.map(n=><b key={n}>{n}</b>)}</div></div><div className="ticket-confirm-fact-row"><div className="ticket-confirm-fact"><span>Ticket price</span><strong>{display(priceAtomic,currency,rate,locale)}</strong></div><div className="ticket-confirm-fact"><span>Prize pool</span><strong>{display(prize,currency,rate,locale)}</strong></div></div><div className="ticket-confirm-fact"><span>Prize distribution</span><strong>1st {tier?display(tier.first_prize_bdt_atomic,currency,rate,locale):"—"} · 2nd {tier?display(tier.second_prize_bdt_atomic,currency,rate,locale):"—"} · 3rd {tier?display(tier.third_prize_bdt_atomic,currency,rate,locale):"—"}</strong></div><div className="ticket-confirm-fact"><span>Wallet available</span><strong>{balance===null?"—":fromAtomic(balance,currency)+" "+currency}</strong></div></div>
    <button className="purchase-continue-button" disabled={busy||balance===null||!draw||!tier|| (currency==="USDT"&&!rate)} onClick={()=>void buy()}>{busy?"Processing…":"Confirm & Pay from "+currency+" Wallet"}</button><p className="ticket-payment-demo-note">Only the selected currency wallet will be charged. No currency conversion or wallet transfer occurs.</p>
   </section></div>}
  </main></SiteShell>;
