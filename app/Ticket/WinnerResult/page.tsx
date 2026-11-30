@@ -53,11 +53,14 @@ export default function WinnerResultPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [hasMore, setHasMore] = useState(false);
+  const [nextPage, setNextPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     if (price === null || rank === null) {
       setWinners([]);
       setHasMore(false);
+      setNextPage(1);
       setError("");
       setLoading(false);
       return;
@@ -66,6 +69,7 @@ export default function WinnerResultPage() {
     setLoading(true);
     setError("");
     setWinners([]);
+    setNextPage(1);
     fetch(WINNER_ENDPOINT, {
       method: "POST",
       headers: {
@@ -73,7 +77,7 @@ export default function WinnerResultPage() {
         apikey: SUPABASE_PUBLISHABLE_KEY,
         Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY,
       },
-      body: JSON.stringify({ action: "public.winners.list", ticket_price_bdt_atomic: price, winner_rank: rank }),
+      body: JSON.stringify({ action: "public.winners.list", ticket_price_bdt_atomic: price, winner_rank: rank, page: 0 }),
       cache: "no-store",
     })
       .then(async (response) => {
@@ -85,6 +89,7 @@ export default function WinnerResultPage() {
         if (!active) return;
         setWinners(Array.isArray(result.winners) ? result.winners : []);
         setHasMore(Boolean(result.has_more));
+        setNextPage(1);
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Unable to load winner results.");
@@ -94,6 +99,32 @@ export default function WinnerResultPage() {
       });
     return () => { active = false; };
   }, [price, rank]);
+
+  const loadMore = async () => {
+    if (price === null || rank === null || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(WINNER_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ action: "public.winners.list", ticket_price_bdt_atomic: price, winner_rank: rank, page: nextPage }),
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "Unable to load more results.");
+      setWinners((current) => [...current, ...(Array.isArray(result.winners) ? result.winners : [])]);
+      setHasMore(Boolean(result.has_more));
+      setNextPage((current) => current + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load more results.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <main className="winner-results-page">
@@ -166,7 +197,9 @@ export default function WinnerResultPage() {
               ))}
             </div>
           )}
-          {hasMore && <p className="winner-limit-note">Showing the first 5,000 matching records. Contact support to request the complete archive.</p>}
+          {hasMore && <button type="button" className="winner-load-more" onClick={loadMore} disabled={loadingMore}>
+            {loadingMore ? "Loading…" : "Load More Winners"}
+          </button>}
         </section>
       )}
     </main>
