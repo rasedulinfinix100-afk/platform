@@ -848,3 +848,13 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Protected `winner_admin_create_manual_v6` definition MD5 remains `ab399cf36953e58c36d0cedfb51291fa`; ACL remains postgres + service_role.
 - [x] v1 remains present and unchanged by this corrective migration; its ACL remains postgres + service_role.
 - [ ] Actual import of the three pilot winners is NOT performed; it requires separate explicit user approval.
+
+
+### 2026-12-01 — Three-Row Historical Winner Pilot Imported
+- [x] User explicitly approved the permanent import of the three validated pilot rows.
+- [x] Executed only batch `5b2ae37b-78c1-4a91-a2a7-0902767355ea` through `historical_winner_import_commit_v2`; result status `imported`, imported_count 3.
+- [x] Read-only post-import verification: batch status `imported`; row_count 3; imported_count 3; 3 staged rows marked imported; 3 historical_winner records; 3 linked profiles.
+- [x] Verified the three historical winner records preserve the supplied names, canonical mobiles, BANGLADESH SUPER MEGA label, first rank, 1000 BDT ticket price, 10,000,000 BDT prize amount, and historical timestamps.
+- [x] Verified three `profile.manual.create` audit entries were written with the batch ID and import-row references.
+- [x] No live ticket draw, ticket purchase, wallet balance, or financial ledger was changed by this import.
+- [x] No additional pilot or remaining historical records were imported.
