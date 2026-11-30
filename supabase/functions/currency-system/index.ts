@@ -105,9 +105,9 @@ Deno.serve(async (req: Request) => {
       adminOnly();
       const name = typeof body.draw_name === "string" ? body.draw_name.trim() : "";
       const drawAt = typeof body.draw_at === "string" ? new Date(body.draw_at) : new Date(NaN);
-      if (name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime()) || drawAt.getTime() <= Date.now()) {
-        throw new Error("invalid_draw_configuration");
-      }
+      if (name.length < 3 || name.length > 100) throw new Error("invalid_draw_name");
+      if (!Number.isFinite(drawAt.getTime())) throw new Error("invalid_draw_time");
+      if (drawAt.getTime() <= Date.now()) throw new Error("draw_time_must_be_future");
       const prizes = Array.isArray(body.prizes) ? body.prizes : [];
       const data = await rpc("currency_admin_create_draw_v2", {
         p_actor_user_id: user.id, p_draw_name: name, p_draw_at: drawAt.toISOString(), p_prizes: prizes,
@@ -147,9 +147,10 @@ Deno.serve(async (req: Request) => {
       const name = typeof body.draw_name === "string" ? body.draw_name.trim() : "";
       const drawAt = typeof body.draw_at === "string" ? new Date(body.draw_at) : new Date(NaN);
       const prizes = Array.isArray(body.prizes) ? body.prizes : [];
-      if (!/^[0-9a-f-]{36}$/i.test(drawId) || name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime())) {
-        throw new Error("invalid_draw_configuration");
-      }
+      if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("invalid_draw_id");
+      if (name.length < 3 || name.length > 100) throw new Error("invalid_draw_name");
+      if (!Number.isFinite(drawAt.getTime())) throw new Error("invalid_draw_time");
+      if (drawAt.getTime() <= Date.now()) throw new Error("draw_time_must_be_future");
       const data = await rpc("currency_admin_update_draw_v3", {
         p_actor_user_id: user.id, p_draw_id: drawId, p_draw_name: name,
         p_draw_at: drawAt.toISOString(), p_prizes: prizes,
