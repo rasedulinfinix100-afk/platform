@@ -324,3 +324,49 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Ticket Purchase integration and retry-safety hardening: `0b394d6`, `965dac3`, `1a17fd5`, `3c47164`
 - Atomic draw RPC migration + backup: `42428f9`, `2413a5f`
 - Edge Function atomic draw integration: `cdca0e3`; deployed version 2
+
+
+---
+
+## Winner Management System (approved 2026-11-30)
+
+### Confirmed winner rules
+- [x] Random Winner selection is limited to registered profiles that have valid ticket purchases for the selected draw.
+- [x] Manual Winner creation does not require website registration, an Auth login, or a ticket purchase.
+- [x] Manual Profile rows and registered Profile rows are stored in the same `public.profiles` table.
+- [x] Manual and Random winners are stored in the same `public.ticket_winners` history table and distinguished by `winner_type`.
+- [x] Admin can set the manual winner's BDT ticket price and winner timestamp; a draw link and notes are optional.
+- [x] Admin can manage the underlying rows directly in Supabase Table Editor/SQL Editor as well as use the Admin Panel.
+- [x] Existing Financial SQL functions remain unchanged.
+
+### Database and SQL safety
+- [x] Added migration `supabase/migrations/20261130160000_winner_management.sql`.
+- [x] Saved the exact SQL backup at `supabase/sql-backups/20261130160000_winner_management.sql` before applying.
+- [x] Verified migration and backup contents and Git blob SHA are identical: `4870265ff08c74f416047ce894e52ed16da8206d`.
+- [x] Applied the migration successfully to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Preserved `profiles.id` as the stable profile primary key used by existing app code; added nullable `auth_user_id` and `profile_source`, backfilled existing registered rows, and moved the Auth FK to `auth_user_id`. Manual profiles can therefore exist in `profiles` without creating fake Auth accounts.
+- [x] Made profile mobile optional to allow manual profiles without forcing an invented phone number. Existing mobile format and uniqueness constraints remain in place.
+- [x] Added `ticket_winners` with common Random/Manual history, purchase linkage for Random winners, manual ticket-price snapshot, winner date, optional draw and notes.
+- [x] Added service-role-only RPCs `winner_admin_create_manual` and `winner_admin_pick_random`; anon/authenticated direct execute is false, service_role execute is true.
+- [x] Random selection locks the draw, requires a Closed/Drawn draw, selects only ticket purchases linked to registered profiles, prevents repeated random selection for the same draw, and writes an audit log.
+- [x] Manual creation atomically inserts a manual profile and a manual winner history row, with audit logging.
+- [x] No real ticket purchase or wallet debit was used as a test.
+- [x] Rechecked protected Financial function hashes after migration; all match the established baselines:
+  - `financial_create_deposit`: `11583f5f1b9ac312d2e55cac96e24be4`
+  - `financial_review_deposit`: `a44581aab0d9dac8cbf9fa78553a110d`
+  - `financial_create_withdrawal`: `af9be81ee5486922d361dbe9b152326b`
+
+### Edge Function and Admin Panel
+- [x] Created and deployed isolated `winner-management` Edge Function, ACTIVE version 1. It independently validates the bearer token and requires `app_metadata.role = admin`.
+- [x] Added API actions for Winner History, Draw list, Manual Profile + Winner creation, Random Winner selection, and SQL safety inspection.
+- [x] Added Admin Panel route `/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Winner-Management/`.
+- [x] Added Winner Management to Admin Panel home and navigation.
+- [x] Manual Winner UI accepts name, optional mobile/email, custom BDT ticket price, Bangladesh-local winner date/time, optional draw, and notes.
+- [x] Random Winner UI allows Admin to select a closed draw and winner count.
+- [x] Winner History displays profile source, winner type, ticket price, linked draw, winner date, and customer ID.
+- [x] Added SQL Safety Guard: SQL inspection only. If SQL includes CREATE/ALTER/DROP FUNCTION or PROCEDURE patterns, the UI shows a Warning popup and blocks execution. Raw SQL execution is disabled in the Admin Panel; there is no Force Run path. Other raw SQL is also blocked and must use approved parameterized operations.
+- [ ] Authenticated runtime testing with a dedicated admin session remains pending. No user credentials or tokens were requested or exposed.
+- [ ] GitHub Pages build/deployment for the Winner Management frontend remains pending verification.
+- [ ] Supabase dashboard Table Editor/SQL Editor row-management behavior should be confirmed by the project owner; the database schema supports service-role/dashboard administration without requiring Auth identities for manual profiles.
+- [ ] Test manual profile/winner creation and row display using an isolated test entry; remove test data only after explicit approval.
+- [ ] Test Random Winner selection using an isolated draw and synthetic test ticket purchases only; do not create production wallet charges or use customer purchase records as test data.
