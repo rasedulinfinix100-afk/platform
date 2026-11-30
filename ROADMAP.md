@@ -589,7 +589,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Added authenticated Admin-only `winner.random.precheck` action to `winner-management` Edge Function. It reads Draw status, configured prize tiers, existing winners and purchased ticket profiles; it does not create winners or update database records.
 - [x] Pre-check applies the lifetime single-winner exclusion and conservatively excludes every eligible profile from earlier ticket-price tiers before counting later tiers. This prevents the existing sequential random picker from being falsely shown as guaranteed when profiles overlap across price tiers.
 - [x] Random selection continues to use the existing `winner_admin_pick_random_v4` RPC. The existing picker remains the final authority and safely rechecks eligibility at execution time.
-- [x] Deployed `winner-management` ACTIVE version 9 with `verify_jwt=false` retained because the function validates the Bearer token and Admin role internally.
+- [x] Deployed `winner-management` ACTIVE version 11 with `verify_jwt=false` retained because the function validates the Bearer token and Admin role internally.
 - [x] No SQL, migration, table, index, Financial RPC, or existing Winner RPC was changed or executed for this phase.
 
 ### Commits
@@ -598,7 +598,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Draw Management styles: `3661e8b137c7dc87fbdec36e8de21c30ac546391`
 - Winner Management UI: `33ff8bcd9cc95295fa52ed18a799f2be9860d51b`; obsolete Random Winner handler removal: `747a50a9369928816e5ae9a1e12327ed7cd93992`
 - Winner Management styles: `645c5885e7a91cb37ce157abb1d0d8929f17c204`.
-- Winner Management Edge Function initial pre-check source: `73ef6ad101138d23a47787eb6e228229ef88483d`; conservative cross-tier eligibility correction: `8861376bdfb08bf63019bfb3316267e0d3bbd785`; final Edge Function type fix: `9abffa070df552ef971d6e4abd997c93f1b6210e`
+- Winner Management Edge Function initial pre-check source: `73ef6ad101138d23a47787eb6e228229ef88483d`; conservative cross-tier eligibility correction: `8861376bdfb08bf63019bfb3316267e0d3bbd785`; final Edge Function type fix: `9abffa070df552ef971d6e4abd997c93f1b6210e`; stable paginated reads: `ddea4d90948c1d752e51cbc422c2d5f444a54f5f`
 
 ### Verification still required
 - [ ] Run the repository's production build / GitHub Actions workflow and inspect TypeScript/build errors.
