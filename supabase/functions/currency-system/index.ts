@@ -189,14 +189,30 @@ Deno.serve(async (req: Request) => {
         p_user_id: user.id, p_draw_id: drawId, p_ticket_price_bdt_atomic: price,
         p_currency: currency, p_numbers: numbers, p_idempotency_key: key,
       });
-      return json({ ok: true, purchase: result }, 201);
+      const purchaseId = typeof result?.purchase_id === "string" ? result.purchase_id : "";
+      const { data: tickets, error: ticketError } = await db.from("ticket_registry")
+        .select("id,ticket_code,ticket_number,draw_id,ticket_price_bdt_atomic")
+        .eq("purchase_id", purchaseId).order("ticket_number");
+      if (ticketError) throw ticketError;
+      return json({ ok: true, purchase: result, tickets: tickets ?? [] }, 201);
     }
     if (action === "ticket.purchases.mine") {
       const { data, error } = await db.from("ticket_purchases")
         .select("id,reference_no,draw_id,ticket_price_bdt_atomic,prize_pool_bdt_atomic,charged_currency,charged_amount_atomic,rate_bdt_per_usdt_snapshot,created_at,ticket_purchase_numbers(number),ticket_draws(draw_name,draw_at)")
         .eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
-      return json({ ok: true, purchases: data ?? [] });
+      const purchaseIds = (data ?? []).map(x => x.id);
+      const { data: ticketRows, error: ticketError } = purchaseIds.length
+        ? await db.from("ticket_registry").select("id,purchase_id,ticket_code,ticket_number").in("purchase_id", purchaseIds).order("ticket_number")
+        : { data: [], error: null };
+      if (ticketError) throw ticketError;
+      const byPurchase = new Map<string, unknown[]>();
+      for (const ticket of ticketRows ?? []) {
+        const list = byPurchase.get(ticket.purchase_id) ?? [];
+        list.push({ id: ticket.id, ticket_code: ticket.ticket_code, ticket_number: ticket.ticket_number });
+        byPurchase.set(ticket.purchase_id, list);
+      }
+      return json({ ok: true, purchases: (data ?? []).map(p => ({ ...p, tickets: byPurchase.get(p.id) ?? [] })) });
     }
     return fail("unknown_action", 404);
   } catch (error) {
