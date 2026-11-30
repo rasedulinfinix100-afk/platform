@@ -37,3 +37,6 @@
 .winner-draw-date{margin-top:12px;padding-top:10px;border-top:1px solid #1b4054}
 .winner-limit-note{font-size:11px;color:#f0c879;margin:0}
 @media(max-width:380px){.winner-results-page{width:calc(100% - 20px);padding-top:14px}.winner-filter-panel{padding:12px}.winner-price-grid{gap:6px}.winner-filter-button{font-size:11px;min-height:38px}.winner-record-card{padding:12px}}
+
+.winner-load-more{width:100%;min-height:42px;border:1px solid #397b80;border-radius:11px;background:#103a45;color:#dffaf5;font-size:12px;font-weight:800;cursor:pointer}
+.winner-load-more:disabled{opacity:.6;cursor:wait}
