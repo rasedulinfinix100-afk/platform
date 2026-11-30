@@ -20,7 +20,6 @@ create table public.historical_winner_tickets (
       array_position(ticket_numbers, null) is null
       and 1 <= all(ticket_numbers)
       and 72 >= all(ticket_numbers)
-      and (select count(distinct n) from unnest(ticket_numbers) n) = 11
     )
 );
 
@@ -157,7 +156,7 @@ begin
   join public.historical_winners h on h.id = t.historical_winner_id
   where pg_catalog.upper(t.ticket_code) = pg_catalog.upper(p_ticket_code);
 
-  return pg_catalog.coalesce(
+  return coalesce(
     v_result,
     pg_catalog.jsonb_build_object('verified', false, 'reason', 'ticket_not_found')
   );
