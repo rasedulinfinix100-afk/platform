@@ -1,0 +1,78 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const ORIGINS = new Set(["https://rasedulinfinix100-afk.github.io","http://localhost:3000","http://127.0.0.1:3000"]);
+const db = createClient(URL,SERVICE,{auth:{autoRefreshToken:false,persistSession:false}});
+const headers=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://rasedulinfinix100-afk.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
+const reply=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:headers(origin)});
+const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().replace(/\s+/g," ").slice(0,max):"";
+Deno.serve(async(req:Request)=>{
+ const origin=req.headers.get("Origin");
+ if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
+ if(req.method!=="POST")return reply({error:"method_not_allowed"},405,origin);
+ const token=(req.headers.get("Authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];
+ if(!token)return reply({error:"unauthorized"},401,origin);
+ const {data:auth,error:authError}=await db.auth.getUser(token);
+ if(authError||!auth.user)return reply({error:"unauthorized"},401,origin);
+ const user=auth.user;
+ if(user.app_metadata?.role!=="admin")return reply({error:"admin_required"},403,origin);
+ let body:Record<string,unknown>;
+ try{body=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return reply({error:"invalid_request"},400,origin);}catch{return reply({error:"invalid_json"},400,origin);}
+ const action=clean(body.action,50);
+ try{
+  if(action==="winners.list"){
+   const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,notes,created_at").order("winner_at",{ascending:false}).limit(200);
+   if(error)throw error;
+   const profileIds=[...new Set((winners??[]).map(x=>x.profile_id))];
+   const drawIds=[...new Set((winners??[]).map(x=>x.draw_id).filter(Boolean))] as string[];
+   const [{data:profiles,error:pe},{data:draws,error:de}]=await Promise.all([
+    profileIds.length?db.from("profiles").select("id,full_name,mobile,email,customer_id,profile_source").in("id",profileIds):Promise.resolve({data:[],error:null}),
+    drawIds.length?db.from("ticket_draws").select("id,draw_name,draw_at,status").in("id",drawIds):Promise.resolve({data:[],error:null})
+   ]);
+   if(pe)throw pe;if(de)throw de;
+   const pm=new Map((profiles??[]).map(x=>[x.id,x]));const dm=new Map((draws??[]).map(x=>[x.id,x]));
+   return reply({winners:(winners??[]).map(x=>({...x,profile:pm.get(x.profile_id)??null,draw:x.draw_id?dm.get(x.draw_id)??null:null}))},200,origin);
+  }
+  if(action==="draws.list"){
+   const {data,error}=await db.from("ticket_draws").select("id,draw_name,draw_at,status").order("draw_at",{ascending:false}).limit(100);
+   if(error)throw error;return reply({draws:data??[]},200,origin);
+  }
+  if(action==="winner.manual.create"){
+   const name=clean(body.full_name,120);const mobile=clean(body.mobile,20);const email=clean(body.email,254).toLowerCase();
+   const price=Number(body.ticket_price_bdt);
+   if(name.length<2||!Number.isFinite(price)||price<=0||price>1000000000)return reply({error:"Provide a name and valid ticket price."},400,origin);
+   if(mobile&&!/^\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
+   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
+   const atomic=Math.round(price*100);
+   const when=typeof body.winner_at==="string"?new Date(body.winner_at):new Date();
+   if(!Number.isFinite(when.getTime()))return reply({error:"Invalid winner date."},400,origin);
+   const drawId=body.draw_id===null||body.draw_id===""?null:clean(body.draw_id,36);
+   if(drawId&&!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Invalid draw."},400,origin);
+   const {data,error}=await db.rpc("winner_admin_create_manual",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile||null,p_email:email||null,p_ticket_price_bdt_atomic:atomic,p_winner_at:when.toISOString(),p_draw_id:drawId,p_notes:clean(body.notes,1000)||null});
+   if(error)throw error;return reply({winner:data},201,origin);
+  }
+  if(action==="winner.random.pick"){
+   const drawId=clean(body.draw_id,36);const count=Number(body.winner_count??1);
+   if(!/^[0-9a-f-]{36}$/i.test(drawId)||!Number.isInteger(count)||count<1||count>100)return reply({error:"Invalid draw or winner count."},400,origin);
+   const {data,error}=await db.rpc("winner_admin_pick_random",{p_actor_user_id:user.id,p_draw_id:drawId,p_winner_count:count});
+   if(error)throw error;return reply({result:data},200,origin);
+  }
+  if(action==="sql.guard"){
+   const sql=typeof body.sql==="string"?body.sql:"";
+   if(!sql.trim()||sql.length>20000)return reply({allowed:false,level:"blocked",message:"SQL text is empty or exceeds the safety limit. Nothing was executed."},200,origin);
+   const normalized=sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g," ").toLowerCase();
+   const protectedFunctionDdl=/\b(create\s+(or\s+replace\s+)?function|alter\s+function|drop\s+function|create\s+or\s+replace\s+procedure|alter\s+procedure|drop\s+procedure)\b/.test(normalized);
+   const destructive=/\b(drop\s+(table|schema|type|trigger|policy|extension)|truncate\s+|alter\s+table|create\s+trigger|create\s+policy)\b/.test(normalized);
+   if(protectedFunctionDdl)return reply({allowed:false,level:"warning",message:"নিরাপত্তা সতর্কতা: এই SQL বিদ্যমান Function/Procedure তৈরি, পরিবর্তন বা মুছে ফেলতে পারে। Run বন্ধ করা হয়েছে। Force Run নেই; কোনো SQL Execute হয়নি।"},200,origin);
+   if(destructive)return reply({allowed:false,level:"blocked",message:"এই SQL-এ Schema/Trigger/Policy পরিবর্তনের নির্দেশ আছে। নিরাপত্তার জন্য Run বন্ধ; কোনো SQL Execute হয়নি।"},200,origin);
+   return reply({allowed:false,level:"blocked",message:"Raw SQL execution is disabled in the Admin Panel. Use the approved Manual Profile/Winner actions. Nothing was executed."},200,origin);
+  }
+  return reply({error:"unknown_action"},404,origin);
+ }catch(error){
+  const message=error instanceof Error?error.message:"request_failed";
+  console.error("winner-management",action,message);
+  return reply({error:message},500,origin);
+ }
+});
