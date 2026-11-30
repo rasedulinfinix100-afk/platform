@@ -187,3 +187,10 @@
     max-height:64px!important;
   }
 }
+
+.issued-ticket-ids{display:grid;gap:8px;padding:12px;border:1px solid #2b786f;border-radius:12px;background:#092b32;color:#eaf8f5}
+.issued-ticket-ids>div{display:grid;gap:3px}.issued-ticket-ids>div>b{font-size:12px}.issued-ticket-ids>div>small{font-size:9px;color:#a5c8c4}
+.issued-ticket-ids article{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:8px;border:1px solid #285b59;border-radius:8px;background:#061e28}
+.issued-ticket-ids article span{font-size:9px;color:#a9c5c8}.issued-ticket-ids article strong{font-size:10px;letter-spacing:.4px;color:#f2d88f}
+.issued-ticket-ids article button,.issued-ticket-ids>a{padding:6px 9px;border:1px solid #357f78;border-radius:7px;background:#14544f;color:#eafffb;font-size:9px;font-weight:800;text-align:center}
+.issued-ticket-ids>a{text-decoration:none}
