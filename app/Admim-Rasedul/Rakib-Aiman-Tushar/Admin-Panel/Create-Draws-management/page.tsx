@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState,type FormEvent} from "react";
-import {currencyRequest,CurrencyRate} from "@/lib/currencyApi";
+import {currencyRequest,type CurrencyRate} from "@/lib/currencyApi";
 import "./page.css";
 type Tier={price_bdt_atomic:number;prize_pool_bdt_atomic:number;enabled:boolean};
 type Prize={ticket_price_bdt_atomic:number;prize_pool_bdt_atomic:number;first_prize_bdt_atomic:number;second_prize_bdt_atomic:number;third_prize_bdt_atomic:number};
