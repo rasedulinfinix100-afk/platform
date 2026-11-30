@@ -9,6 +9,15 @@ type Winner={id:string;winner_type:"manual"|"random";ticket_price_bdt_atomic:num
 type Guard={allowed:boolean;level:string;message:string};
 const money=(atomic:number)=>"৳"+(Number(atomic)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const rankLabel=(rank:string|null)=>rank==="first"?"1st":rank==="second"?"2nd":rank==="third"?"3rd":"—";
+const toBangladeshIso=(value:string,label:string)=>{
+ const match=value.trim().match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})\\s+(\\d{2}):(\\d{2})$/);
+ if(!match)throw new Error(label+" ফরম্যাট DD/MM/YYYY HH:MM দিন।");
+ const [,dd,mm,yyyy,hh,minute]=match;
+ const day=Number(dd),month=Number(mm),year=Number(yyyy),hour=Number(hh),mins=Number(minute);
+ const check=new Date(Date.UTC(year,month-1,day));
+ if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||hour>23||mins>59)throw new Error(label+" সঠিক তারিখ ও সময় দিন।");
+ return new Date(`${yyyy}-${mm}-${dd}T${hh}:${minute}:00+06:00`).toISOString();
+};
 export default function WinnerManagement(){
  const [draws,setDraws]=useState<Draw[]>([]);const [winners,setWinners]=useState<Winner[]>([]);
  const [name,setName]=useState("");const [mobile,setMobile]=useState("");const [email,setEmail]=useState("");const [winnerRank,setWinnerRank]=useState("first");const [profileCreatedAt,setProfileCreatedAt]=useState("");const [winnerAt,setWinnerAt]=useState("");const [resultAt,setResultAt]=useState("");const [drawId,setDrawId]=useState("");const [notes,setNotes]=useState("");
@@ -17,7 +26,7 @@ export default function WinnerManagement(){
  const load=useCallback(async()=>{try{const [d,w]=await Promise.all([winnerRequest<{draws:Draw[]}>({action:"draws.list"}),winnerRequest<{winners:Winner[]}>({action:"winners.list"})]);setDraws(d.draws||[]);setWinners(w.winners||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load winner data.");}},[]);
  useEffect(()=>{void load();},[load]);
  const manualDraw=draws.find(d=>d.id===drawId);
- async function createManual(e:FormEvent){e.preventDefault();if(!manualDraw)return;setBusy(true);setError("");setNotice("");try{const r=await winnerRequest<{winner:{ticket_code:string;ticket_numbers:number[];ticket_price_bdt_atomic:number;winner_rank:string;prize_amount_bdt_atomic:number}}>({action:"winner.manual.create",full_name:name,mobile,email,winner_rank:winnerRank,profile_created_at:new Date(profileCreatedAt+":00+06:00").toISOString(),winner_at:new Date(winnerAt+":00+06:00").toISOString(),result_at:new Date(resultAt+":00+06:00").toISOString(),draw_id:drawId,notes});setNotice("Manual Winner saved · Ticket ID: "+r.winner.ticket_code+" · Numbers: "+(r.winner.ticket_numbers||[]).join(", ")+" · Ticket Price: "+money(r.winner.ticket_price_bdt_atomic)+" · "+rankLabel(r.winner.winner_rank)+" Prize: "+money(r.winner.prize_amount_bdt_atomic));setName("");setMobile("");setEmail("");setWinnerRank("first");setProfileCreatedAt("");setWinnerAt("");setResultAt("");setDrawId("");setNotes("");await load();}catch(e){setError(e instanceof Error?e.message:"Manual winner could not be saved.");}finally{setBusy(false);}}
+ async function createManual(e:FormEvent){e.preventDefault();if(!manualDraw)return;setBusy(true);setError("");setNotice("");try{const profileDate=toBangladeshIso(profileCreatedAt,"Profile Created Date & Time");const winnerDate=toBangladeshIso(winnerAt,"Winner Date & Time");const resultDate=toBangladeshIso(resultAt,"Draw / Result Date & Time");const r=await winnerRequest<{winner:{ticket_code:string;ticket_numbers:number[];ticket_price_bdt_atomic:number;winner_rank:string;prize_amount_bdt_atomic:number}}>({action:"winner.manual.create",full_name:name,mobile,email,winner_rank:winnerRank,profile_created_at:profileDate,winner_at:winnerDate,result_at:resultDate,draw_id:drawId,notes});setNotice("Manual Winner saved · Ticket ID: "+r.winner.ticket_code+" · Numbers: "+(r.winner.ticket_numbers||[]).join(", ")+" · Ticket Price: "+money(r.winner.ticket_price_bdt_atomic)+" · "+rankLabel(r.winner.winner_rank)+" Prize: "+money(r.winner.prize_amount_bdt_atomic));setName("");setMobile("");setEmail("");setWinnerRank("first");setProfileCreatedAt("");setWinnerAt("");setResultAt("");setDrawId("");setNotes("");await load();}catch(e){setError(e instanceof Error?e.message:"Manual winner could not be saved.");}finally{setBusy(false);}}
  async function checkSql(){setBusy(true);setGuard(null);try{const r=await winnerRequest<Guard>({action:"sql.guard",sql});setGuard(r);}catch(e){setError(e instanceof Error?e.message:"SQL safety check failed.");}finally{setBusy(false);}}
  return <main className="winner-page">
   <header className="winner-head"><span className="winner-eyebrow">ADMINISTRATION · WINNER CONTROL</span><h1>Winner Management</h1><p>Every new winner is linked to a Draw, a unique Ticket ID, a ticket number, a rank and the configured prize amount.</p></header>
@@ -29,10 +38,10 @@ export default function WinnerManagement(){
     <label>Email (optional)<input type="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
     <label>Related Draw<select required value={drawId} onChange={e=>setDrawId(e.target.value)}><option value="">Select configured Draw</option>{draws.filter(d=>d.ticket_draw_prizes?.length).map(d=><option key={d.id} value={d.id}>{d.draw_name} · {d.status}</option>)}</select></label>
     <label>Winner Rank<select value={winnerRank} onChange={e=>setWinnerRank(e.target.value)}><option value="first">1st Prize</option><option value="second">2nd Prize</option><option value="third">3rd Prize</option></select></label>
-    <p className="wide">Server selects the tier with the highest configured prize for this rank. If prizes tie, the lower Ticket Price tier is selected. Eleven unused numbers are generated automatically.</p>
-    <label>Profile Created Date & Time (Bangladesh)<input required type="datetime-local" value={profileCreatedAt} onChange={e=>setProfileCreatedAt(e.target.value)} /></label>
-    <label>Winner Date & Time (Bangladesh)<input required type="datetime-local" value={winnerAt} onChange={e=>setWinnerAt(e.target.value)} /></label>
-    <label>Draw / Result Date & Time (Bangladesh)<input required type="datetime-local" value={resultAt} onChange={e=>setResultAt(e.target.value)} /></label>
+    <p className="wide">তারিখ ও সময় সরাসরি টাইপ করুন: DD/MM/YYYY HH:MM (২৪ ঘণ্টা, বাংলাদেশ সময়)। যেমন 30/11/2026 18:30। Server selects the tier with the highest configured prize for this rank. If prizes tie, the lower Ticket Price tier is selected. Eleven unused numbers are generated automatically.</p>
+    <label>Profile Created Date & Time (Bangladesh)<input required type="text" inputMode="text" autoComplete="off" maxLength={16} placeholder="DD/MM/YYYY HH:MM" value={profileCreatedAt} onChange={e=>setProfileCreatedAt(e.target.value)} /></label>
+    <label>Winner Date & Time (Bangladesh)<input required type="text" inputMode="text" autoComplete="off" maxLength={16} placeholder="DD/MM/YYYY HH:MM" value={winnerAt} onChange={e=>setWinnerAt(e.target.value)} /></label>
+    <label>Draw / Result Date & Time (Bangladesh)<input required type="text" inputMode="text" autoComplete="off" maxLength={16} placeholder="DD/MM/YYYY HH:MM" value={resultAt} onChange={e=>setResultAt(e.target.value)} /></label>
     <label className="wide">Admin Notes (optional)<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} /></label>
     <button disabled={busy||!name.trim()||!mobile.trim()||!manualDraw||!manualDraw.ticket_draw_prizes?.length||!profileCreatedAt||!winnerAt||!resultAt}>Create Manual Winner + Auto Ticket</button>
    </form>
