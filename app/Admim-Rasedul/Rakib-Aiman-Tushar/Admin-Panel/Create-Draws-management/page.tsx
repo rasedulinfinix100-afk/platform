@@ -39,7 +39,7 @@ export default function DrawManagement(){
  {selected.status==="scheduled"&&<button disabled={drawBusy||!rate} onClick={()=>void status(selected,"open")}>Open Sales</button>}
  {selected.status==="open"&&<><button onClick={()=>void status(selected,"hold")} disabled={drawBusy}>Hold</button><button onClick={()=>void status(selected,"closed")} disabled={drawBusy}>Sales Close</button></>}
  {selected.status==="hold"&&<><button onClick={()=>void status(selected,"open")} disabled={drawBusy||!rate}>Resume Sales</button><button onClick={()=>void status(selected,"closed")} disabled={busy}>Sales Close</button></>}
- {canEdit(selected)&&<button className="draw-secondary" disabled={drawBusy||busy} onClick={()=>startEdit(selected)}>Sales Edit</button>}
+ {canEdit(selected)&&<button className="draw-secondary" disabled={drawBusy||busy} onClick={()=>startEdit(selected)}>Edit Schedule & Prizes</button>}
  {canEdit(selected)&&<button className="draw-secondary" disabled={drawBusy||busy} onClick={()=>void duplicate(selected)}>Duplicate</button>}
  {canEdit(selected)&&<button className="draw-secondary" disabled={drawBusy||busy} onClick={()=>void nextDay(selected)}>Next Day</button>}
  {["scheduled","open","hold"].includes(selected.status)&&<button className="draw-danger" disabled={drawBusy} onClick={()=>void status(selected,"cancelled")}>Cancel</button>}
