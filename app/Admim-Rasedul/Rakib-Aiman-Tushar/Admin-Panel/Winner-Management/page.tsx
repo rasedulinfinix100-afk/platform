@@ -70,6 +70,7 @@ export default function WinnerManagement(){
  const [historicalPreview,setHistoricalPreview]=useState<HistoricalPreview|null>(null);
  const [historicalWinners,setHistoricalWinners]=useState<Array<{id:string;winner_name:string;draw_name:string;winner_rank:string;ticket_price_bdt_atomic:number;prize_amount_bdt_atomic:number;winner_at:string;ticket:{ticket_code:string;ticket_numbers:number[];reference_source:string}|null}>>([]);
  const [historicalBatchId,setHistoricalBatchId]=useState("");
+ const [showHistoricalHistory,setShowHistoricalHistory]=useState(false);
  const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{try{const [d,w]=await Promise.all([winnerRequest<{draws:Draw[]}>({action:"draws.list"}),winnerRequest<{winners:Winner[]}>({action:"winners.list"})]);setDraws(d.draws||[]);setWinners(w.winners||[]);}catch(e){setError(e instanceof Error?e.message:"Could not load winner data.");}},[]);
  useEffect(()=>{void load();void winnerRequest<{winners:typeof historicalWinners}>({action:"historical.winners.list"}).then(r=>setHistoricalWinners(r.winners||[])).catch(()=>{});},[load]);
@@ -106,17 +107,28 @@ export default function WinnerManagement(){
   <section className="winner-card historical-import-card">
    <div className="winner-section-title"><h2>Historical Winner Import</h2><span className="historical-note">Handwritten notebook · Pilot batch</span></div>
    <p>পুরোনো খাতার তথ্য একসাথে যোগ করুন। প্রথমে Preview করে প্রতিটি রেকর্ড যাচাই হবে; সবগুলো Valid না হলে Import চালু হবে না। পুরোনো Ticket Number দেওয়া না থাকলে কোনো কৃত্রিম নম্বর তৈরি হবে না।</p>
+  <section className="winner-card historical-import-card">
+   <div className="winner-section-title"><h2>Historical Winner Import</h2><span className="historical-note">Handwritten notebook · Pilot batch</span></div>
+   <p>Error ও Duplicate রেকর্ড তালিকার উপরে চলে আসবে। সেগুলো edit করে আবার validate করতে অথবা Remove করতে পারবেন।</p>
+   <div className="historical-top-actions">
+    <label className="historical-file-label">Choose CSV File<input type="file" accept=".csv,text/csv" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setCsvMessage("");setCsvFileName("");if(file.size>1024*1024){setCsvMessage("CSV ফাইল ১ MB-এর বেশি হতে পারবে না।");e.target.value="";return;}try{const parsed=parseHistoricalCsv(await file.text());setHistoricalRows(parsed);setHistoricalPreview(null);setHistoricalBatchId("");setCsvFileName(file.name);setCsvMessage(parsed.length+"টি row পড়া হয়েছে। নিচে Preview & Validate Batch চাপুন।");}catch(err){setCsvMessage(err instanceof Error?err.message:"CSV পড়া যায়নি।");e.target.value="";}}}/></label>
+    <button type="button" className="winner-secondary" onClick={()=>{const csv="winner_name,mobile,draw_name,winner_rank,ticket_price_bdt,winner_at\r\nExample Winner,01712345678,BANGLADESH SUPER MEGA,first,1000,01/01/2025 12:30 am\r\n";const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="historical-winner-template.csv";a.click();URL.revokeObjectURL(url);}}>Download CSV Template</button>
+    <button type="button" className="winner-secondary history-toggle" aria-expanded={showHistoricalHistory} onClick={()=>setShowHistoricalHistory(v=>!v)}>◷ Imported History ({historicalWinners.length})</button>
+   </div>
    <div className="historical-csv">
     <div><b>CSV File Import</b><small>UTF-8 CSV · সর্বোচ্চ ২০০টি row · সর্বোচ্চ ১ MB</small></div>
     <p>Template Header: winner_name, mobile, draw_name, winner_rank, ticket_price_bdt, winner_at. Date format: DD/MM/YYYY hh:mm am/pm. Rank: first / second / third.</p>
-    <div className="historical-csv-actions">
-     <label className="historical-file-label">Choose CSV File<input type="file" accept=".csv,text/csv" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setCsvMessage("");setCsvFileName("");if(file.size>1024*1024){setCsvMessage("CSV ফাইল ১ MB-এর বেশি হতে পারবে না।");e.target.value="";return;}try{const parsed=parseHistoricalCsv(await file.text());setHistoricalRows(parsed);setHistoricalPreview(null);setHistoricalBatchId("");setCsvFileName(file.name);setCsvMessage(parsed.length+"টি row পড়া হয়েছে। Preview & Validate Batch চাপলে server-side validation হবে।");}catch(err){setCsvMessage(err instanceof Error?err.message:"CSV পড়া যায়নি।");e.target.value="";}}}/></label>
-     <button type="button" className="winner-secondary" onClick={()=>{const csv="winner_name,mobile,draw_name,winner_rank,ticket_price_bdt,winner_at\r\nExample Winner,01712345678,BANGLADESH SUPER MEGA,first,1000,01/01/2025 12:30 am\r\n";const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="historical-winner-template.csv";a.click();URL.revokeObjectURL(url);}}>Download CSV Template</button>
-    </div>
+
     {csvFileName&&<small className="csv-filename">Selected: {csvFileName}</small>}{csvMessage&&<div className="csv-message" role="status">{csvMessage}</div>}
+    {csvFileName&&<small className="csv-filename">Selected: {csvFileName}</small>}{csvMessage&&<div className="csv-message" role="status">{csvMessage}</div>}
+    <div className="historical-csv-actions">
+     <button type="button" className="winner-secondary" disabled={busy||historicalRows.length>=200} onClick={()=>{setHistoricalRows(rows=>[...rows,{winner_name:"",mobile:"",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:""}]);setHistoricalPreview(null);}}>+ Add Record</button>
+     <button type="button" disabled={busy||historicalRows.length===0} onClick={()=>void createHistoricalPreview()}>{busy?"Please wait…":"Preview & Validate Batch"}</button>
+    </div>
    </div>
    <div className="historical-rows">
-    {historicalRows.map((row,index)=><div className="historical-row" key={index}>
+    {[...historicalRows].map((row,index)=>({row,index,validation:historicalPreview?.rows.find(r=>r.row_number===index+1)})).sort((a,b)=>Number(!!(b.validation&&b.validation.status!=="valid"))-Number(!!(a.validation&&a.validation.status!=="valid"))).map(({row,index,validation})=><div className={"historical-row "+(validation&&validation.status!=="valid"?"historical-row-error":"")} key={index}>
+     {validation&&validation.status!=="valid"&&<div className="historical-row-error-note">⚠ {validation.status}: {validation.error_message||"Please correct this record."}</div>}
      <div className="historical-row-title"><b>Record {index+1}</b><button type="button" className="winner-secondary" disabled={busy||historicalRows.length<=1} onClick={()=>{setHistoricalRows(rows=>rows.filter((_,i)=>i!==index));setHistoricalPreview(null);}}>Remove</button></div>
      <label>Winner Name<input value={row.winner_name} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,winner_name:e.target.value}:x));setHistoricalPreview(null);}} /></label>
      <label>Mobile<input inputMode="tel" value={row.mobile} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,mobile:e.target.value}:x));setHistoricalPreview(null);}} /></label>
@@ -126,17 +138,13 @@ export default function WinnerManagement(){
      <label>Winner Date & Time (Bangladesh)<input placeholder="DD/MM/YYYY hh:mm am/pm" value={row.winner_at} onChange={e=>{setHistoricalRows(rows=>rows.map((x,i)=>i===index?{...x,winner_at:e.target.value}:x));setHistoricalPreview(null);}} /></label>
     </div>)}
    </div>
-   <div className="historical-actions">
-    <button type="button" className="winner-secondary" disabled={busy||historicalRows.length>=200} onClick={()=>{setHistoricalRows(rows=>[...rows,{winner_name:"",mobile:"",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:""}]);setHistoricalPreview(null);}}>+ Add Record</button>
-    <button type="button" disabled={busy||historicalRows.length===0} onClick={()=>void createHistoricalPreview()}>{busy?"Please wait…":"Preview & Validate Batch"}</button>
-   </div>
    {historicalPreview&&<div className="historical-preview">
     <h3>Import Preview · {historicalPreview.rows.length} records</h3>
     <p>Status: <b>{historicalPreview.batch.status}</b> · Prize is calculated from the current configured rank prize for the exact supplied ticket price.</p>
     <div className="winner-table-wrap"><table className="winner-table"><thead><tr><th>Name</th><th>Rank</th><th>Ticket Price</th><th>Prize</th><th>Winner Date</th><th>Validation</th></tr></thead><tbody>{historicalPreview.rows.map(r=><tr key={r.row_number}><td>{r.winner_name}</td><td>{rankLabel(r.winner_rank)}</td><td>{money(r.ticket_price_bdt_atomic)}</td><td>{r.prize_amount_bdt_atomic?money(r.prize_amount_bdt_atomic):"—"}</td><td>{new Date(r.winner_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</td><td><span className={r.status==="valid"?"manual-tag":"random-tag"}>{r.status}</span><small>{r.error_message||""}</small></td></tr>)}</tbody></table></div>
     {historicalPreview.ready?<button type="button" disabled={busy} onClick={()=>void importHistorical()}>Import All {historicalPreview.rows.length} Valid Records</button>:<p className="historical-warning">Import is locked. Resolve every duplicate or validation error, then create a fresh preview.</p>}
    </div>}
-   {historicalWinners.length>0&&<div className="historical-history"><div className="winner-section-title"><h3>Imported Historical Records</h3></div><p>Each successful import now creates an LTH Ticket ID and 11 generated archive reference numbers in the same database transaction. These are system-generated references, not original ticket details recovered from the notebook.</p><div className="winner-table-wrap"><table className="winner-table"><thead><tr><th>Winner</th><th>Draw</th><th>Rank</th><th>Ticket ID</th><th>Generated Numbers (11)</th><th>Ticket Price</th><th>Prize</th><th>Winner Date</th></tr></thead><tbody>{historicalWinners.map(w=><tr key={w.id}><td>{w.winner_name}</td><td>{w.draw_name}</td><td>{rankLabel(w.winner_rank)}</td><td>{w.ticket?.ticket_code??"Not generated"}</td><td>{w.ticket?.ticket_numbers?.join(", ")??"—"}</td><td>{money(w.ticket_price_bdt_atomic)}</td><td>{money(w.prize_amount_bdt_atomic)}</td><td>{new Date(w.winner_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</td></tr>)}</tbody></table></div></div>}
+   {showHistoricalHistory&&historicalWinners.length>0&&<div className="historical-history"><div className="winner-section-title"><h3>Imported Historical Records</h3></div><p>Each successful import now creates an LTH Ticket ID and 11 generated archive reference numbers in the same database transaction. These are system-generated references, not original ticket details recovered from the notebook.</p><div className="winner-table-wrap"><table className="winner-table"><thead><tr><th>Winner</th><th>Draw</th><th>Rank</th><th>Ticket ID</th><th>Generated Numbers (11)</th><th>Ticket Price</th><th>Prize</th><th>Winner Date</th></tr></thead><tbody>{historicalWinners.map(w=><tr key={w.id}><td>{w.winner_name}</td><td>{w.draw_name}</td><td>{rankLabel(w.winner_rank)}</td><td>{w.ticket?.ticket_code??"Not generated"}</td><td>{w.ticket?.ticket_numbers?.join(", ")??"—"}</td><td>{money(w.ticket_price_bdt_atomic)}</td><td>{money(w.prize_amount_bdt_atomic)}</td><td>{new Date(w.winner_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</td></tr>)}</tbody></table></div></div>}
   </section>
   <section className="winner-card"><h2>Manual Profile + Winner</h2><p>নতুন Manual Winner-এর জন্য Full Name, Mobile, Profile Created Date, Related Draw, Winner Rank, Winner Date এবং Draw / Result Date দিন। Ticket Price Tier ও ১১টি ইউনিক Ticket Number সার্ভার নিজে নির্বাচন করবে। একজন ব্যক্তিকে একবারের বেশি Winner করা যাবে না।</p>
    <form className="winner-form" onSubmit={createManual}>
