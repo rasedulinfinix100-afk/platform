@@ -598,7 +598,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Draw Management styles: `3661e8b137c7dc87fbdec36e8de21c30ac546391`
 - Winner Management UI: `33ff8bcd9cc95295fa52ed18a799f2be9860d51b`
 - Winner Management styles: `645c5885e7a91cb37ce157abb1d0d8929f17c204`.
-- Winner Management Edge Function initial pre-check source: `73ef6ad101138d23a47787eb6e228229ef88483d`; conservative cross-tier eligibility correction: `8861376bdfb08bf63019bfb3316267e0d3bbd785`
+- Winner Management Edge Function initial pre-check source: `73ef6ad101138d23a47787eb6e228229ef88483d`; conservative cross-tier eligibility correction: `8861376bdfb08bf63019bfb3316267e0d3bbd785`; final Edge Function type fix: `9abffa070df552ef971d6e4abd997c93f1b6210e`
 
 ### Verification still required
 - [ ] Run the repository's production build / GitHub Actions workflow and inspect TypeScript/build errors.
