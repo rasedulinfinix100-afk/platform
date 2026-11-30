@@ -197,3 +197,6 @@
 
 .issued-ticket-ids article{grid-template-columns:1fr auto auto auto}
 .issued-ticket-ids article a{padding:6px 8px;border:1px solid #357f78;border-radius:7px;background:#123f48;color:#dffbf7;font-size:9px;text-decoration:none;font-weight:800}
+
+.issued-ticket-numbers{display:flex;flex-wrap:wrap;gap:6px}
+.issued-ticket-numbers span{display:grid;place-items:center;min-width:27px;height:27px;border:1px solid #37746d;border-radius:50%;background:#123b3a;color:#f5dfa2;font-size:10px;font-weight:800}
