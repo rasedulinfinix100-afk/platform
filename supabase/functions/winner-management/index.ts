@@ -21,15 +21,62 @@ Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("Origin");
  if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
  if(req.method!=="POST")return reply({error:"method_not_allowed"},405,origin);
+ let body:Record<string,unknown>;
+ try{body=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return reply({error:"invalid_request"},400,origin);}catch{return reply({error:"invalid_json"},400,origin);}
+ const action=clean(body.action,50);
+ if(action==="public.winners.list"){
+  const price=body.ticket_price_bdt_atomic;
+  const rank=clean(body.winner_rank,10);
+  const allowedPrices=new Set([1000,2000,5000,10000,20000,50000,100000]);
+  if(typeof price!=="number"||!Number.isSafeInteger(price)||!allowedPrices.has(price))return reply({error:"invalid_ticket_price"},400,origin);
+  if(!["first","second","third"].includes(rank))return reply({error:"invalid_winner_rank"},400,origin);
+  try{
+   const {data:winners,error}=await db.from("ticket_winners")
+    .select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic")
+    .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank)
+    .order("result_at",{ascending:true}).order("winner_at",{ascending:true}).limit(5000);
+   if(error)throw error;
+   const rows=winners??[];
+   const profileIds=[...new Set(rows.map(x=>x.profile_id).filter(Boolean))] as string[];
+   const drawIds=[...new Set(rows.map(x=>x.draw_id).filter(Boolean))] as string[];
+   const ticketIds=[...new Set(rows.map(x=>x.ticket_issue_id).filter(Boolean))] as string[];
+   const [{data:profiles,error:pe},{data:draws,error:de},{data:tickets,error:te}]=await Promise.all([
+    profileIds.length?db.from("profiles").select("id,full_name").in("id",profileIds):Promise.resolve({data:[],error:null}),
+    drawIds.length?db.from("ticket_draws").select("id,draw_name,draw_at").in("id",drawIds):Promise.resolve({data:[],error:null}),
+    ticketIds.length?db.from("ticket_issues").select("id,ticket_code,ticket_numbers").in("id",ticketIds):Promise.resolve({data:[],error:null})
+   ]);
+   if(pe)throw pe;if(de)throw de;if(te)throw te;
+   const pm=new Map((profiles??[]).map(x=>[x.id,x]));
+   const dm=new Map((draws??[]).map(x=>[x.id,x]));
+   const tm=new Map((tickets??[]).map(x=>[x.id,x]));
+   const publicWinners=rows.map(x=>{
+    const profile=pm.get(x.profile_id);
+    const draw=x.draw_id?dm.get(x.draw_id):null;
+    const ticket=x.ticket_issue_id?tm.get(x.ticket_issue_id):null;
+    return {
+     winner_name:profile?.full_name??"Winner",
+     ticket_numbers:Array.isArray(ticket?.ticket_numbers)?ticket.ticket_numbers:[],
+     ticket_id:ticket?.ticket_code??"",
+     ticket_price_bdt_atomic:x.ticket_price_bdt_atomic,
+     prize_amount_bdt_atomic:x.prize_amount_bdt_atomic,
+     winner_rank:x.winner_rank,
+     draw_name:draw?.draw_name??"Draw",
+     draw_at:draw?.draw_at??x.result_at??x.winner_at
+    };
+   }).sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
+   return reply({winners:publicWinners,has_more:rows.length===5000},200,origin);
+  }catch(error){
+   const message=error instanceof Error?error.message:"request_failed";
+   console.error("winner-management public.winners.list",message);
+   return reply({error:"public_results_unavailable"},500,origin);
+  }
+ }
  const token=(req.headers.get("Authorization")??"").match(/^Bearer\s+(.+)$/i)?.[1];
  if(!token)return reply({error:"unauthorized"},401,origin);
  const {data:auth,error:authError}=await db.auth.getUser(token);
  if(authError||!auth.user)return reply({error:"unauthorized"},401,origin);
  const user=auth.user;
  if(user.app_metadata?.role!=="admin")return reply({error:"admin_required"},403,origin);
- let body:Record<string,unknown>;
- try{body=await req.json();if(!body||typeof body!=="object"||Array.isArray(body))return reply({error:"invalid_request"},400,origin);}catch{return reply({error:"invalid_json"},400,origin);}
- const action=clean(body.action,50);
  try{
   if(action==="winners.list"){
    const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at,ticket_issue_id,winner_rank,prize_amount_bdt_atomic").order("winner_at",{ascending:false}).limit(200);
