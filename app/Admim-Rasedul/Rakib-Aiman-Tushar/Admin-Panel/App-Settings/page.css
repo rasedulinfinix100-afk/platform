@@ -3,39 +3,3 @@
 .currency-admin-page{display:grid;gap:14px;padding:12px 0 28px;color:var(--text,#edf5fb)}.currency-admin-page header h1{font-size:22px}.currency-admin-page header p,.settings-card p{font-size:11px;color:var(--muted,#9bb1c1);line-height:1.6}.settings-card{display:grid;gap:10px;padding:15px;border:1px solid var(--line,#24465a);border-radius:14px;background:var(--card,#0b2234)}.settings-card h2{margin:0;font-size:15px}.settings-card form{display:grid;gap:10px}.settings-card label{display:grid;gap:5px;font-size:10px;color:#b5c8d5}.settings-card input{min-height:42px;padding:0 10px;border:1px solid #2a4b60;border-radius:9px;background:#061827;color:white}.settings-card button{min-height:36px;padding:0 12px;border:1px solid #1d7b79;border-radius:9px;background:#10505a;color:white;font-size:10px;font-weight:800}.settings-card button:disabled{opacity:.5}.settings-card .secondary{background:#263b4b;border-color:#526879}.current-rate{padding:12px;border-radius:9px;background:#071a29;color:#70e0d4}.settings-alert{padding:10px;border:1px solid #1c7770;border-radius:9px;background:#0c342f;color:#b7f1df;font-size:11px}.settings-alert.error{border-color:#a84e55;background:#3b202b;color:#ffc4c4}.draw-row,.history-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #254459}.draw-row div{display:grid;flex:1 1 100%;gap:4px}.draw-row small,.history-row small{color:#9bb1c1;font-size:10px}.history-row{display:grid;gap:4px}.history-row b{color:#70e0d4;font-size:12px}@media(min-width:700px){.currency-admin-page{max-width:760px;margin:auto}.settings-card{padding:18px}}
 
 
-/* Draw Management v2: compact responsive prize configuration */
-.draw-builder-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.draw-builder-heading>div{min-width:0}
-.prize-config-heading{display:grid;gap:4px;padding-top:8px;border-top:1px solid #254459}
-.prize-config-heading h3{margin:0;font-size:12px;color:#dceaf2}
-.prize-config-heading small{font-size:9px;color:#9bb1c1}
-.prize-config-list{display:grid;gap:9px}
-.prize-config-row{display:grid;gap:9px;padding:10px;border:1px solid #29475b;border-radius:11px;background:#071a29}
-.prize-config-row.selected{border-color:#287b79;background:#0a2635}
-.tier-enable{display:flex!important;align-items:center;gap:8px;font-size:11px!important;color:#e6f2f8!important}
-.tier-enable input{width:16px;height:16px;min-height:16px;accent-color:#21b7ac}
-.prize-config-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.prize-config-fields label{font-size:9px!important}
-.prize-config-fields input{min-width:0;width:100%;min-height:36px;font-size:11px}
-.prize-config-fields input:disabled{opacity:.45}
-.prize-sum-hint{color:#83d8c9;font-size:9px}
-.draw-management-row{display:grid;gap:10px;align-items:start}
-.draw-summary{display:grid;gap:5px;min-width:0;flex:1 1 100%}
-.draw-summary>b{font-size:13px;color:#edf5fb}
-.draw-summary>small{font-size:9px;line-height:1.5;color:#9bb1c1;overflow-wrap:anywhere}
-.draw-status{color:#70d6c8;font-size:9px}
-.draw-status.open{color:#70d6c8}.draw-status.hold{color:#f0c979}.draw-status.closed{color:#b3c5d2}.draw-status.cancelled{color:#e99b9b}.draw-status.drawn{color:#d4b4f4}
-.draw-actions{display:flex;flex-wrap:wrap;gap:7px}
-.draw-actions button{min-height:32px;font-size:9px}
-.settings-card button.danger{background:#4a252d;border-color:#98505b;color:#ffd5d8}
-@media(min-width:620px){
- .prize-config-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
- .draw-management-row{grid-template-columns:minmax(0,1fr) auto}
- .draw-summary{grid-column:1}
- .draw-actions{grid-column:2;justify-content:flex-end;max-width:260px}
-}
-@media(max-width:380px){
- .prize-config-fields{gap:6px}
- .prize-config-fields label{font-size:8px!important}
- .draw-actions button{padding:0 8px;font-size:8px}
-}
