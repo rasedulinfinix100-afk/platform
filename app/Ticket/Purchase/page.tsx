@@ -47,7 +47,7 @@ export default function TicketPurchasePage(){
  return <SiteShell><main className="purchase-page">
   <section className="purchase-jackpot"><span>{t("jackpot")}</span><strong>{tier?display(prize,currency,rate,locale):"—"}</strong></section>
   {!isAuthenticated&&<p className="purchase-message info">Please sign in to load available numbers and your wallet balance.</p>}
-  {!draw&&<p className="purchase-message info">No open draw is available. Admin must open ticket sales first.</p>}
+  {!draw&&<p className="purchase-message info">No open draw is available. Admin must open ticket sales first.</p>}{draw&&!tier&&<p className="purchase-message info">This Draw does not currently have this ticket price configured. Please return to Ticket Chart or contact support.</p>}
   {currency==="USDT"&&!rate&&<p className="purchase-message error">USDT rate has not been configured by Admin. USDT purchase is unavailable.</p>}
   <section className="number-selection-panel"><div className="number-panel-top"><h2>{t("numberSelection")}</h2><span className="number-range">01 — 72</span></div>
    <div className="selection-tools"><button type="button" className={"selection-mode-button "+(mode==="manual"?"active":"")} onClick={()=>setMode("manual")}>{t("manual")}</button><button type="button" className="selection-mode-button auto-button" onClick={auto}>✦ {t("autoSelect")}</button><button type="button" className="clear-selection-button" onClick={()=>setNumbers([])}>{t("clear")}</button></div>
