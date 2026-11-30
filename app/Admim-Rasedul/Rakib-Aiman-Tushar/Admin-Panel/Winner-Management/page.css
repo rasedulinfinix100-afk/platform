@@ -16,3 +16,15 @@
 .historical-warning{background:#4a3519;color:#ffe0a2;border:1px solid #9c702b;border-radius:9px;padding:10px}
 .historical-preview .winner-table{min-width:650px}
 @media(max-width:650px){.historical-rows{grid-template-columns:1fr}.historical-row{grid-template-columns:1fr}.historical-row-title{grid-column:auto}.historical-actions{display:grid;grid-template-columns:1fr}.historical-actions button{width:100%}}
+
+.historical-csv{margin:16px 0;padding:14px;background:#0b1728;border:1px solid #2a4059;border-radius:11px}
+.historical-csv>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#eaf1fb;font-size:13px}
+.historical-csv small{color:#8fa3bd;font-size:10px}
+.historical-csv>p{font-size:11px;line-height:1.6;color:#aebdd0;overflow-wrap:anywhere}
+.historical-csv-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.historical-file-label{display:inline-flex;align-items:center;background:#167f7b;color:#fff;border-radius:8px;padding:10px 13px;font-size:12px;font-weight:750;cursor:pointer}
+.historical-file-label input{display:none}
+.historical-csv-actions button{cursor:pointer}
+.csv-filename,.csv-message{display:block;margin-top:9px;color:#9de1d6;font-size:11px}
+.csv-message{padding:9px 10px;background:#132e35;border-radius:8px;line-height:1.5}
+@media(max-width:650px){.historical-csv-actions{display:grid;grid-template-columns:1fr}.historical-file-label{justify-content:center}.historical-csv-actions button{width:100%}.historical-csv>div:first-child{align-items:flex-start;flex-direction:column}}
