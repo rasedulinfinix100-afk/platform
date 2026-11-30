@@ -16,7 +16,6 @@ create table public.ticket_issues (
   constraint ticket_issues_numbers_count_check check(cardinality(ticket_numbers)=11),
   constraint ticket_issues_numbers_range_check check(
     array_position(ticket_numbers,null) is null
-    and (select count(distinct n) from unnest(ticket_numbers) n)=11
     and 1<=all(ticket_numbers) and 72>=all(ticket_numbers)
   ),
   constraint ticket_issues_source_link_check check(
