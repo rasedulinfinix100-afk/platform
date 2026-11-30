@@ -44,7 +44,7 @@ create table if not exists private.historical_winners (
   import_row_id uuid not null unique references private.historical_winner_import_rows(id) on delete restrict,
   profile_id uuid not null references public.profiles(id) on delete restrict,
   winner_name text not null check (length(btrim(winner_name)) between 2 and 120),
-  mobile text not null check (mobile ~ '^\\+8801[3-9][0-9]{8}$'),
+  mobile text not null check (mobile ~ '^\+8801[3-9][0-9]{8}$'),
   draw_name text not null check (length(btrim(draw_name)) between 2 and 120),
   winner_rank text not null check (winner_rank in ('first','second','third')),
   ticket_price_bdt_atomic bigint not null check (ticket_price_bdt_atomic > 0),
