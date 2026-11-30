@@ -408,3 +408,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - **Edge Function:** `winner-management` is ACTIVE version 3; the handler continues to verify the bearer token and Admin app-metadata role before calling the new RPC.
 - **Verification:** Confirmed both new RPCs exist, the result date column exists, and the standalone profile RPC is executable by service_role but not anon/authenticated. No test profile was inserted into production.
 - **Remaining verification:** Authenticated browser submission, duplicate race/concurrency behavior, Table Editor direct row entry, and GitHub Pages build/deployment remain pending. The UI commit does not yet have a reported CI status check in GitHub.
+
+
+- **Follow-up UI refinement (2026-11-30):** Winner History now shows the selected manual `result_at`; for random winners with no manual result timestamp, it falls back to the linked draw's `draw_at`. The standalone Manual Profile form is committed in the same Winner Management page. Latest UI commit: `e32ac89a6006711d0e2a9547353842082f346e2c`; latest Edge Function source commit: `96953b33e5771a14cf3c7784cb6af03b15d39610` (deployed ACTIVE version 3).
+- **CI status:** GitHub combined status lookup for the latest roadmap commit returned no status checks. Do not treat the static build or GitHub Pages deployment as verified until a workflow result is available.
