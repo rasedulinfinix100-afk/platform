@@ -4,7 +4,6 @@ import {currencyRequest,type CurrencyRate} from "@/lib/currencyApi";
 import "./page.css";
 
 type RateRow={id:string;rate_bdt_per_usdt:number;change_note:string|null;created_at:string};
-const money=(atomic:number)=>"৳"+(Number(atomic)/100).toLocaleString("en-BD",{maximumFractionDigits:2});
 export default function AppSettings(){
  const [rate,setRate]=useState<CurrencyRate>(null);const [history,setHistory]=useState<RateRow[]>([]);
  const [rateInput,setRateInput]=useState("");const [note,setNote]=useState("");
