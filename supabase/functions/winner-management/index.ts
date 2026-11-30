@@ -35,7 +35,7 @@ Deno.serve(async(req:Request)=>{
   try{
    const pageSize=100;
    const end=(page+1)*pageSize-1;
-   const [{data:winners,error,count},{data:historicalRows,error:historicalError}]=await Promise.all([
+   const [{data:winners,error,count},{data:historicalRows,error:historicalError,count:historicalCount}]=await Promise.all([
     db.from("ticket_winners").select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic",{count:"exact"})
      .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(0,end),
     db.from("historical_winners").select("id,winner_name,draw_name,ticket_price_bdt_atomic,winner_rank,winner_at,prize_amount_bdt_atomic",{count:"exact"})
@@ -83,8 +83,7 @@ Deno.serve(async(req:Request)=>{
    }));
    const combined=[...livePublicWinners,...oldPublicWinners].sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
    const publicWinners=combined.slice(page*pageSize,(page+1)*pageSize);
-   const total=(count??0)+(historicalRows?.length===end+1?end+1:historicalRows?.length??0);
-   const hasMore=combined.length>page*pageSize+pageSize||(count??0)+(historicalRows?.length??0)>combined.length;
+   const hasMore=(count??0)+(historicalCount??0)>combined.length;
    return reply({winners:publicWinners,has_more:hasMore,page},200,origin);
   }catch(error){
    const message=error instanceof Error?error.message:"request_failed";
@@ -113,7 +112,7 @@ Deno.serve(async(req:Request)=>{
     const winnerRank=rank==="1st"?"first":rank==="2nd"?"second":rank==="3rd"?"third":rank;
     const ticketPrice=Number(row.ticket_price_bdt);
     const winnerAt=typeof row.winner_at==="string"?new Date(row.winner_at):new Date(Number.NaN);
-    if(name.length<2||!mobile||drawName.length<2||!["first","second","third"].includes(winnerRank)||!Number.isSafeInteger(ticketPrice)||ticketPrice<=0||!Number.isFinite(winnerAt.getTime())){
+    if(name.length<2||!mobile||drawName.length<2||!["first","second","third"].includes(winnerRank)||!Number.isSafeInteger(ticketPrice)||ticketPrice<=0||!Number.isSafeInteger(ticketPrice*100)||!Number.isFinite(winnerAt.getTime())){
      return reply({error:"Row "+(i+1)+" has invalid name, Bangladesh mobile, draw name, rank, ticket price, or winner date/time."},400,origin);
     }
     staged.push({row_number:i+1,raw_input:row,winner_name:name,mobile,draw_name:drawName,winner_rank:winnerRank,ticket_price_bdt_atomic:ticketPrice*100,winner_at:winnerAt.toISOString(),status:"pending"});
