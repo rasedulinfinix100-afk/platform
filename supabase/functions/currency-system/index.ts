@@ -150,7 +150,7 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(drawId) || name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime())) {
         throw new Error("invalid_draw_configuration");
       }
-      const data = await rpc("currency_admin_update_draw_v2", {
+      const data = await rpc("currency_admin_update_draw_v3", {
         p_actor_user_id: user.id, p_draw_id: drawId, p_draw_name: name,
         p_draw_at: drawAt.toISOString(), p_prizes: prizes,
       });
