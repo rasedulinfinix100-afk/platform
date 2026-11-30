@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
       if (!Number.isFinite(drawAt.getTime())) throw new Error("invalid_draw_time");
       if (drawAt.getTime() <= Date.now()) throw new Error("draw_time_must_be_future");
       const prizes = Array.isArray(body.prizes) ? body.prizes : [];
-      const data = await rpc("currency_admin_create_draw_v2", {
+      const data = await rpc("currency_admin_create_draw_v3", {
         p_actor_user_id: user.id, p_draw_name: name, p_draw_at: drawAt.toISOString(), p_prizes: prizes,
       });
       return json({ ok: true, draw: data }, 201);
@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
       if (name.length < 3 || name.length > 100) throw new Error("invalid_draw_name");
       if (!Number.isFinite(drawAt.getTime())) throw new Error("invalid_draw_time");
       if (drawAt.getTime() <= Date.now()) throw new Error("draw_time_must_be_future");
-      const data = await rpc("currency_admin_update_draw_v3", {
+      const data = await rpc("currency_admin_update_draw_v4", {
         p_actor_user_id: user.id, p_draw_id: drawId, p_draw_name: name,
         p_draw_at: drawAt.toISOString(), p_prizes: prizes,
       });
