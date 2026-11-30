@@ -23,20 +23,22 @@ Deno.serve(async(req:Request)=>{
  const action=clean(body.action,50);
  try{
   if(action==="winners.list"){
-   const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at").order("winner_at",{ascending:false}).limit(200);
+   const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at,ticket_registry_id,winner_rank,prize_amount_bdt_atomic").order("winner_at",{ascending:false}).limit(200);
    if(error)throw error;
    const profileIds=[...new Set((winners??[]).map(x=>x.profile_id))];
    const drawIds=[...new Set((winners??[]).map(x=>x.draw_id).filter(Boolean))] as string[];
-   const [{data:profiles,error:pe},{data:draws,error:de}]=await Promise.all([
+   const ticketIds=[...new Set((winners??[]).map(x=>x.ticket_registry_id).filter(Boolean))] as string[];
+   const [{data:profiles,error:pe},{data:draws,error:de},{data:tickets,error:te}]=await Promise.all([
     profileIds.length?db.from("profiles").select("id,full_name,mobile,email,customer_id,profile_source,created_at").in("id",profileIds):Promise.resolve({data:[],error:null}),
-    drawIds.length?db.from("ticket_draws").select("id,draw_name,draw_at,status").in("id",drawIds):Promise.resolve({data:[],error:null})
+    drawIds.length?db.from("ticket_draws").select("id,draw_name,draw_at,status").in("id",drawIds):Promise.resolve({data:[],error:null}),
+    ticketIds.length?db.from("ticket_registry").select("id,ticket_code,ticket_number,ticket_source").in("id",ticketIds):Promise.resolve({data:[],error:null})
    ]);
-   if(pe)throw pe;if(de)throw de;
-   const pm=new Map((profiles??[]).map(x=>[x.id,x]));const dm=new Map((draws??[]).map(x=>[x.id,x]));
-   return reply({winners:(winners??[]).map(x=>({...x,profile:pm.get(x.profile_id)??null,draw:x.draw_id?dm.get(x.draw_id)??null:null}))},200,origin);
+   if(pe)throw pe;if(de)throw de;if(te)throw te;
+   const pm=new Map((profiles??[]).map(x=>[x.id,x]));const dm=new Map((draws??[]).map(x=>[x.id,x]));const tm=new Map((tickets??[]).map(x=>[x.id,x]));
+   return reply({winners:(winners??[]).map(x=>({...x,profile:pm.get(x.profile_id)??null,draw:x.draw_id?dm.get(x.draw_id)??null:null,ticket:x.ticket_registry_id?tm.get(x.ticket_registry_id)??null:null}))},200,origin);
   }
   if(action==="draws.list"){
-   const {data,error}=await db.from("ticket_draws").select("id,draw_name,draw_at,status").order("draw_at",{ascending:false}).limit(100);
+   const {data,error}=await db.from("ticket_draws").select("id,draw_name,draw_at,status,ticket_draw_prizes(ticket_price_bdt_atomic,prize_pool_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)").order("draw_at",{ascending:false}).limit(100);
    if(error)throw error;return reply({draws:data??[]},200,origin);
   }
   if(action==="profile.manual.create"){
@@ -52,21 +54,23 @@ Deno.serve(async(req:Request)=>{
   if(action==="winner.manual.create"){
    const name=clean(body.full_name,120);const mobile=clean(body.mobile,20);const email=clean(body.email,254).toLowerCase();
    const price=Number(body.ticket_price_bdt);
+   const ticketNumber=Number(body.ticket_number);const winnerRank=clean(body.winner_rank,10);
    if(name.length<2||!Number.isFinite(price)||price<=0||price>1000000000)return reply({error:"Provide a name and valid ticket price."},400,origin);
+   if(!Number.isInteger(ticketNumber)||ticketNumber<1||ticketNumber>72||!["first","second","third"].includes(winnerRank))return reply({error:"Select a valid ticket number and winner rank."},400,origin);
    if(mobile&&!/^\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
    if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
    const toDate=(value:unknown)=>typeof value==="string"?new Date(value):new Date(Number.NaN);
    const profileCreatedAt=toDate(body.profile_created_at);const winnerAt=toDate(body.winner_at);const resultAt=toDate(body.result_at);
    if(!Number.isFinite(profileCreatedAt.getTime())||!Number.isFinite(winnerAt.getTime())||!Number.isFinite(resultAt.getTime()))return reply({error:"Profile Created, Winner, and Draw/Result dates are all required and must be valid."},400,origin);
-   const drawId=body.draw_id===null||body.draw_id===""?null:clean(body.draw_id,36);
-   if(drawId&&!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Invalid draw."},400,origin);
-   const {data,error}=await db.rpc("winner_admin_create_manual_v2",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile||null,p_email:email||null,p_ticket_price_bdt_atomic:Math.round(price*100),p_profile_created_at:profileCreatedAt.toISOString(),p_winner_at:winnerAt.toISOString(),p_result_at:resultAt.toISOString(),p_draw_id:drawId,p_notes:clean(body.notes,1000)||null});
+   const drawId=clean(body.draw_id,36);
+   if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"A configured Draw is required for every new Manual Winner."},400,origin);
+   const {data,error}=await db.rpc("winner_admin_create_manual_v3",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile||null,p_email:email||null,p_ticket_price_bdt_atomic:Math.round(price*100),p_profile_created_at:profileCreatedAt.toISOString(),p_winner_at:winnerAt.toISOString(),p_result_at:resultAt.toISOString(),p_draw_id:drawId,p_ticket_number:ticketNumber,p_winner_rank:winnerRank,p_notes:clean(body.notes,1000)||null});
    if(error)throw error;return reply({winner:data},201,origin);
   }
   if(action==="winner.random.pick"){
-   const drawId=clean(body.draw_id,36);const count=Number(body.winner_count??1);
-   if(!/^[0-9a-f-]{36}$/i.test(drawId)||!Number.isInteger(count)||count<1||count>100)return reply({error:"Invalid draw or winner count."},400,origin);
-   const {data,error}=await db.rpc("winner_admin_pick_random",{p_actor_user_id:user.id,p_draw_id:drawId,p_winner_count:count});
+   const drawId=clean(body.draw_id,36);
+   if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
+   const {data,error}=await db.rpc("winner_admin_pick_random_v2",{p_actor_user_id:user.id,p_draw_id:drawId});
    if(error)throw error;return reply({result:data},200,origin);
   }
   if(action==="sql.guard"){
