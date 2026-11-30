@@ -97,18 +97,19 @@ Deno.serve(async(req:Request)=>{
     }
     tierSets.push({price_bdt_atomic:tier.ticket_price_bdt_atomic,eligible_profiles:profiles.size,required:missingRanks.length,missing_ranks:missingRanks,profiles});
    }
-   const slots:{tierIndex:number;rank:string;profiles:string[]}[]=[];
-   tierSets.forEach((tier,index)=>tier.missing_ranks.forEach(rank=>slots.push({tierIndex:index,rank,profiles:[...tier.profiles]})));
-   slots.sort((a,b)=>a.profiles.length-b.profiles.length);
-   const matched=new Map<string,number>();
-   const assign=(slotIndex:number,seen:Set<string>):boolean=>{
-    for(const profileId of slots[slotIndex].profiles){if(seen.has(profileId))continue;seen.add(profileId);const prior=matched.get(profileId);if(prior===undefined||assign(prior,seen)){matched.set(profileId,slotIndex);return true;}}
-    return false;
-   };
-   let available=0;for(let i=0;i<slots.length;i++)if(assign(i,new Set()))available++;
-   const required=slots.length;const ready=available===required&&required>0;
+   const priorTierProfiles=new Set<string>();
+   let required=0;let available=0;let ready=true;
+   for(const tier of tierSets){
+    const safeProfiles=[...tier.profiles].filter(profileId=>!priorTierProfiles.has(profileId));
+    tier.safe_eligible_profiles=safeProfiles.length;
+    required+=tier.required;
+    available+=Math.min(safeProfiles.length,tier.required);
+    if(safeProfiles.length<tier.required)ready=false;
+    if(tier.required>0)for(const profileId of tier.profiles)priorTierProfiles.add(profileId);
+   }
    const summary=tierSets.map(({profiles,...tier})=>tier);
-   const message=required===0?"All prize ranks already have winners; there is nothing to select.":ready?"Pre-check passed. "+required+" distinct eligible profiles can fill all remaining ranks.":"Not enough distinct eligible profiles. "+available+" of "+required+" remaining ranks can be filled; no winners were created.";
+   ready=ready&&required>0;
+   const message=required===0?"All prize ranks already have winners; there is nothing to select.":ready?"Pre-check passed. "+required+" profiles are available with a conservative no-overlap safety check.":"The conservative pre-check found "+available+" of "+required+" safe eligible profiles. Some profiles may hold tickets in multiple price tiers; resolve the shortfall before selection.";
    return reply({eligibility:{ready,status:draw.status,tiers:summary,required_total:required,available_total:available,message}},200,origin);
   }
   if(action==="winner.random.pick"){
