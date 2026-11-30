@@ -601,7 +601,8 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Winner Management Edge Function initial pre-check source: `73ef6ad101138d23a47787eb6e228229ef88483d`; conservative cross-tier eligibility correction: `8861376bdfb08bf63019bfb3316267e0d3bbd785`; final Edge Function type fix: `9abffa070df552ef971d6e4abd997c93f1b6210e`; stable paginated reads: `ddea4d90948c1d752e51cbc422c2d5f444a54f5f`
 
 ### Verification still required
-- [ ] Run the repository's production build / GitHub Actions workflow and inspect TypeScript/build errors.
+- [x] First GitHub Actions run #765 exposed four `no-explicit-any` lint errors in Draw Management eligibility state/rendering; replaced them with explicit response types and removed an unused App Settings helper.
+- [ ] Re-run production build after the typed fix and inspect remaining TypeScript/build errors.
 - [ ] Verify deployed Edge Function version 8 and test pre-check using an authenticated Admin session.
 - [ ] Verify a Closed Draw with insufficient eligible profiles stays Closed and creates no winners.
 - [ ] Verify a sufficiently eligible isolated test Draw can be selected and becomes Drawn; do not use a live customer wallet or production ticket purchases for testing.
