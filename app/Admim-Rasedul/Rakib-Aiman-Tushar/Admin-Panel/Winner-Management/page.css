@@ -28,3 +28,23 @@
 .csv-filename,.csv-message{display:block;margin-top:9px;color:#9de1d6;font-size:11px}
 .csv-message{padding:9px 10px;background:#132e35;border-radius:8px;line-height:1.5}
 @media(max-width:650px){.historical-csv-actions{display:grid;grid-template-columns:1fr}.historical-file-label{justify-content:center}.historical-csv-actions button{width:100%}.historical-csv>div:first-child{align-items:flex-start;flex-direction:column}}
+
+
+/* Historical import: compact top actions, CSV validation kept above the long record list */
+.historical-top-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0 12px}
+.historical-top-actions>*{min-width:0;min-height:42px;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.historical-top-actions .historical-file-label{padding:9px 8px;font-size:11px}
+.historical-top-actions .winner-secondary{cursor:pointer;font-size:11px;font-weight:700}
+.historical-top-actions .history-toggle{border-color:#4b766f;background:#183b3a;color:#a9e8db}
+.historical-csv-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.historical-csv-actions button{min-height:42px;white-space:normal}
+.historical-row-error{border-color:#9b594e;background:#281d27}
+.historical-row-error-note{grid-column:1/-1;padding:8px 10px;border:1px solid #8b4b43;border-radius:8px;background:#49272b;color:#ffd0c8;font-size:11px;line-height:1.45}
+.historical-row-error .historical-row-title{color:#ffd0c8}
+.historical-history{max-height:70vh;overflow:auto}
+@media(max-width:650px){
+ .historical-top-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .historical-top-actions>*{font-size:10px!important;min-height:48px;padding:7px 5px!important;overflow-wrap:anywhere}
+ .historical-top-actions .historical-file-label{font-size:10px}
+ .historical-csv-actions{grid-template-columns:1fr}
+}
