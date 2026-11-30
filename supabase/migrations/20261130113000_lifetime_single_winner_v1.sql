@@ -54,8 +54,7 @@ begin
   values(p_actor_user_id,'winner.random.pick.v4','ticket_draw',p_draw_id::text,jsonb_build_object('winner_count',v_count,'winners',v_results));
   return jsonb_build_object('draw_id',p_draw_id,'winner_count',v_count,'winners',v_results);
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.winner_admin_create_manual_v5(p_actor_user_id uuid, p_full_name text, p_mobile text, p_email text, p_ticket_price_bdt_atomic bigint, p_profile_created_at timestamp with time zone, p_winner_at timestamp with time zone, p_result_at timestamp with time zone, p_draw_id uuid, p_ticket_numbers smallint[], p_winner_rank text, p_notes text DEFAULT NULL::text)
  RETURNS jsonb
@@ -127,8 +126,7 @@ begin
     'ticket_id',v_ticket.id,'ticket_code',v_ticket.ticket_code,'ticket_numbers',to_jsonb(v_ticket.ticket_numbers),
     'winner_rank',p_winner_rank,'prize_amount_bdt_atomic',v_prize);
 end;
-$function$
-
+$function$;
 
 revoke all on function public.winner_admin_pick_random_v4(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.winner_admin_pick_random_v4(uuid,uuid) to service_role;
