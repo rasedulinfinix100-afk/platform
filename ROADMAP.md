@@ -525,3 +525,19 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Deployed `currency-system` ACTIVE version 8 and `winner-management` ACTIVE version 7 after updating the source to call the new Draw validation and Winner RPCs.
 - [x] Verified the unique Winner profile index exists; both new Winner RPCs grant EXECUTE only to `service_role` (not `authenticated` or `anon`). Existing Winner History remains 2 rows across 2 distinct profiles.
 - [ ] GitHub Actions static build/deploy run 728 is pending at the last check. Authenticated Admin browser checks, date/time round-trip and Draw lifecycle tests remain pending. No customer purchase or wallet debit used.
+
+
+---
+
+## 2026-11-30 — Draw Prize Pool Auto-Sum v1
+
+- **Approval:** User explicitly approved fixing Draw Prize Pool calculation while preserving existing database functions.
+- **Confirmed rule:** For each enabled ticket tier, Prize Pool must equal exactly First + Second + Third prize. The current public-facing Draw/Ticket UI displays only the First Prize; Second and Third Prize remain stored for the future Winner page.
+- **Default prize scale:** For ticket prices ৳10/৳20/৳50/৳100/৳200/৳500/৳1,000, the configured defaults scale respectively to 1st prizes ৳1,00,000/৳2,00,000/৳5,00,000/৳10,00,000/৳20,00,000/৳50,00,000/৳1,00,00,000; 2nd prizes ৳10,000/৳20,000/৳50,000/৳1,00,000/৳2,00,000/৳5,00,000/৳10,00,000; 3rd prizes ৳1,000/৳2,000/৳5,000/৳10,000/৳20,000/৳50,000/৳1,00,000.
+- **Frontend:** New Draw tiers now start unchecked. The configured rank prizes are prefilled from the approved scale. Prize Pool is read-only and calculated as the sum of the three ranks. Enabled tiers require all three positive prize amounts.
+- **Database:** Added new currency_admin_create_draw_v3 and currency_admin_update_draw_v4 RPCs. They derive Prize Pool on the database side from the three rank prizes, so the persisted total cannot disagree with the ranks. Existing currency_admin_create_draw_v2 and currency_admin_update_draw_v3 were not replaced or edited.
+- **SQL backup discipline:** Saved supabase/sql-backups/20261130150000_draw_prize_pool_sum_v1.sql and identical supabase/migrations/20261130150000_draw_prize_pool_sum_v1.sql before applying. Both fetched files were verified byte-identical; Git blob SHA: ca983475ad2f47c9fa3a66596fe1338e91632b67. Supabase migration draw_prize_pool_sum_v1 applied successfully.
+- **Edge Function source:** currency-system now routes create to RPC v3 and update/Next Day to RPC v4. Source commit: db904f55c97dc3b0265e5133117873e015dc5008. Deployment and live authenticated UI checks remain pending.
+- **Frontend commit:** e1faa2257af55ddbba573b6a134aa847fb12cbd2.
+- **Backup/migration commits:** backup 488947fbc0559beea7093335fb8b5e41213bd2d5; migration de60e4fd4e91633b42aca2f0fc1ba637a8c37831.
+- **Not yet verified:** Deploy updated currency-system, GitHub Pages CI/build, create/edit an isolated Draw through the Admin UI, and verify stored atomic amounts and Prize Pool equality. No production Draw, purchase, or wallet balance was changed by this work.
