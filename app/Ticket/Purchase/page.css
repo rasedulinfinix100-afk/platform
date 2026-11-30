@@ -194,3 +194,6 @@
 .issued-ticket-ids article span{font-size:9px;color:#a9c5c8}.issued-ticket-ids article strong{font-size:10px;letter-spacing:.4px;color:#f2d88f}
 .issued-ticket-ids article button,.issued-ticket-ids>a{padding:6px 9px;border:1px solid #357f78;border-radius:7px;background:#14544f;color:#eafffb;font-size:9px;font-weight:800;text-align:center}
 .issued-ticket-ids>a{text-decoration:none}
+
+.issued-ticket-ids article{grid-template-columns:1fr auto auto auto}
+.issued-ticket-ids article a{padding:6px 8px;border:1px solid #357f78;border-radius:7px;background:#123f48;color:#dffbf7;font-size:9px;text-decoration:none;font-weight:800}
