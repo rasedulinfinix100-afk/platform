@@ -664,3 +664,11 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Winner creation form remains the only manual profile-creation path; Mobile remains required and Email optional.
 - [x] Updated explanatory copy and SQL safety heading to remove references to the deleted standalone profile feature.
 - [ ] Verify GitHub Actions build/deployment for removal commit `68666d5771cf70ca4080d7ca638c39cb8c7acd7f`.
+
+
+### 2026-11-30 — Fix Manual Winner Bangladesh Mobile Validation
+- [x] Identified incorrect backslash escaping in `winner_admin_create_manual_v6` Bangladesh mobile regex; valid `+8801XXXXXXXXX` numbers were rejected.
+- [x] Added additive migration `supabase/migrations/20261130183000_fix_manual_winner_mobile_regex.sql` and identical backup `supabase/sql-backups/20261130183000_fix_manual_winner_mobile_regex.sql`.
+- [x] Fetched both files after creation and verified byte-for-byte identity; Git blob SHA: `f6f56673828a5a1282a328403b3cd4201a0de75a`.
+- [x] Applied migration successfully; it only replaces the new v6 function definition and uses `[+]` to match a literal plus without backslash escaping.
+- [ ] Re-run rollback-only integration test for valid Bangladesh mobile, automatic tier selection, 11 unique ticket numbers, registry rows, audit row and full rollback.
