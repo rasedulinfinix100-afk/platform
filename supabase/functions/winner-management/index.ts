@@ -8,6 +8,15 @@ const db = createClient(URL,SERVICE,{auth:{autoRefreshToken:false,persistSession
 const headers=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://rasedulinfinix100-afk.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
 const reply=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:headers(origin)});
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().replace(/\s+/g," ").slice(0,max):"";
+const normalizeBangladeshMobile=(value:string)=>{
+ const digits=value.replace(/[^0-9]/g,"");
+ let national=digits;
+ if(digits.startsWith("880"))national=digits.slice(3);
+ else if(digits.startsWith("0"))national=digits.slice(1);
+ if(!/^1[3-9][0-9]{8}$/.test(national))return null;
+ return "+880"+national;
+};
+const validEmail=(value:string)=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("Origin");
  if(req.method==="OPTIONS")return new Response("ok",{headers:headers(origin)});
@@ -42,7 +51,7 @@ Deno.serve(async(req:Request)=>{
    if(error)throw error;return reply({draws:data??[]},200,origin);
   }
   if(action==="profile.manual.create"){
-   const name=clean(body.full_name,120);const mobile=clean(body.mobile,20);const email=clean(body.email,254).toLowerCase();
+   const name=clean(body.full_name,120);const rawMobile=clean(body.mobile,30);const mobile=rawMobile?normalizeBangladeshMobile(rawMobile):null;const email=clean(body.email,254).toLowerCase();
    if(name.length<2)return reply({error:"Provide a valid full name."},400,origin);
    if(mobile&&!/^\\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
    if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
@@ -52,7 +61,7 @@ Deno.serve(async(req:Request)=>{
    if(error)throw error;return reply({profile:data},201,origin);
   }
   if(action==="winner.manual.create"){
-   const name=clean(body.full_name,120);const mobile=clean(body.mobile,20);const email=clean(body.email,254).toLowerCase();const winnerRank=clean(body.winner_rank,10);
+   const name=clean(body.full_name,120);const rawMobile=clean(body.mobile,30);const mobile=rawMobile?normalizeBangladeshMobile(rawMobile):null;const email=clean(body.email,254).toLowerCase();const winnerRank=clean(body.winner_rank,10);
    if(name.length<2||!mobile)return reply({error:"Provide a valid full name and mobile number."},400,origin);
    if(!/^\\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
    if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
