@@ -688,3 +688,14 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] GitHub Actions #784 exposed an invalid escaped regex literal in the new typed date parser. Corrected it to use digit character classes and valid slash escapes.
 - [x] Fix commit: `35bd61a56da27f9e65f1b0da85a9d5cec601830e`.
 - [ ] Confirm a fresh GitHub Actions build passes and GitHub Pages deploys before asking user to retest on Android.
+
+
+### 2026-11-30 — Deep Fix: Bangladesh Mobile Validation in Winner Edge Function
+- [x] Root cause confirmed in deployed `winner-management` Edge Function v12: both `profile.manual.create` and `winner.manual.create` used an over-escaped JavaScript regex, so valid numbers beginning with `+880` were rejected. This was separate from the previously corrected database RPC regex.
+- [x] Added a shared normalizer accepting `+8801XXXXXXXXX`, `8801XXXXXXXXX`, `01XXXXXXXXX`, and common spaces/hyphens/parentheses; validates Bangladesh operator prefixes 13–19 and canonicalizes to `+880...`.
+- [x] Corrected adjacent email regex escaping in the same Edge Function.
+- [x] Removed the old hard-coded mobile validation branch from both manual-profile and manual-winner actions.
+- [x] Updated source: `supabase/functions/winner-management/index.ts`; commits `4c7b406aa4a960d431870c165d2c339d5b0ac58b` and `435495e9dec14c63f845472d0d12bbacae2b2541`.
+- [x] Deployed and fetched back Supabase Edge Function `winner-management` v14 (ACTIVE); confirmed old error text and legacy regex are absent from deployed source.
+- [x] Normalization checks passed for `+8801752555369`, `01752555369`, `8801752555369`, and `+880 1752-555369`; invalid operator and length rejected.
+- [ ] Authenticated Admin browser submit test remains pending; no real winner was created.
