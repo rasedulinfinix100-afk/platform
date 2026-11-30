@@ -53,8 +53,8 @@ Deno.serve(async(req:Request)=>{
   if(action==="profile.manual.create"){
    const name=clean(body.full_name,120);const rawMobile=clean(body.mobile,30);const mobile=rawMobile?normalizeBangladeshMobile(rawMobile):null;const email=clean(body.email,254).toLowerCase();
    if(name.length<2)return reply({error:"Provide a valid full name."},400,origin);
-   if(mobile&&!/^\\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
-   if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
+   if(rawMobile&&!mobile)return reply({error:"Use a valid Bangladesh mobile number, e.g. +8801XXXXXXXXX or 01XXXXXXXXX."},400,origin);
+   if(email&&!validEmail(email))return reply({error:"Invalid email."},400,origin);
    const createdAt=typeof body.profile_created_at==="string"?new Date(body.profile_created_at):new Date(Number.NaN);
    if(!Number.isFinite(createdAt.getTime()))return reply({error:"Profile Created Date & Time is required."},400,origin);
    const {data,error}=await db.rpc("winner_admin_create_manual_profile",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile||null,p_email:email||null,p_profile_created_at:createdAt.toISOString()});
@@ -63,8 +63,8 @@ Deno.serve(async(req:Request)=>{
   if(action==="winner.manual.create"){
    const name=clean(body.full_name,120);const rawMobile=clean(body.mobile,30);const mobile=rawMobile?normalizeBangladeshMobile(rawMobile):null;const email=clean(body.email,254).toLowerCase();const winnerRank=clean(body.winner_rank,10);
    if(name.length<2||!mobile)return reply({error:"Provide a valid full name and mobile number."},400,origin);
-   if(!/^\\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
-   if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
+   if(!mobile)return reply({error:"Use a valid Bangladesh mobile number, e.g. +8801XXXXXXXXX or 01XXXXXXXXX."},400,origin);
+   if(email&&!validEmail(email))return reply({error:"Invalid email."},400,origin);
    if(!["first","second","third"].includes(winnerRank))return reply({error:"Select a valid Winner Rank."},400,origin);
    const toDate=(value:unknown)=>typeof value==="string"?new Date(value):new Date(Number.NaN);
    const profileCreatedAt=toDate(body.profile_created_at);const winnerAt=toDate(body.winner_at);const resultAt=toDate(body.result_at);
