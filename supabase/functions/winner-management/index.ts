@@ -34,11 +34,14 @@ Deno.serve(async(req:Request)=>{
   if(typeof page!=="number"||!Number.isSafeInteger(page)||page<0||page>100000)return reply({error:"invalid_page"},400,origin);
   try{
    const pageSize=100;
-   const {data:winners,error}=await db.from("ticket_winners")
-    .select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic")
-    .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank)
-    .order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(page*pageSize,(page+1)*pageSize-1);
-   if(error)throw error;
+   const end=(page+1)*pageSize-1;
+   const [{data:winners,error,count},{data:historicalRows,error:historicalError}]=await Promise.all([
+    db.from("ticket_winners").select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic",{count:"exact"})
+     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(0,end),
+    db.from("historical_winners").select("id,winner_name,draw_name,ticket_price_bdt_atomic,winner_rank,winner_at,prize_amount_bdt_atomic",{count:"exact"})
+     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("winner_at",{ascending:true}).range(0,end)
+   ]);
+   if(error)throw error;if(historicalError)throw historicalError;
    const rows=winners??[];
    const profileIds=[...new Set(rows.map(x=>x.profile_id).filter(Boolean))] as string[];
    const drawIds=[...new Set(rows.map(x=>x.draw_id).filter(Boolean))] as string[];
@@ -52,7 +55,7 @@ Deno.serve(async(req:Request)=>{
    const pm=new Map((profiles??[]).map(x=>[x.id,x]));
    const dm=new Map((draws??[]).map(x=>[x.id,x]));
    const tm=new Map((tickets??[]).map(x=>[x.id,x]));
-   const publicWinners=rows.map(x=>{
+   const livePublicWinners=rows.map(x=>{
     const profile=pm.get(x.profile_id);
     const draw=x.draw_id?dm.get(x.draw_id):null;
     const ticket=x.ticket_issue_id?tm.get(x.ticket_issue_id):null;
@@ -66,8 +69,23 @@ Deno.serve(async(req:Request)=>{
      draw_name:draw?.draw_name??"Draw",
      draw_at:draw?.draw_at??x.result_at??x.winner_at
     };
-   }).sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
-   return reply({winners:publicWinners,has_more:rows.length===pageSize,page},200,origin);
+   });
+   const oldPublicWinners=(historicalRows??[]).map(x=>({
+    winner_name:x.winner_name,
+    ticket_numbers:[],
+    ticket_id:"",
+    ticket_price_bdt_atomic:x.ticket_price_bdt_atomic,
+    prize_amount_bdt_atomic:x.prize_amount_bdt_atomic,
+    winner_rank:x.winner_rank,
+    draw_name:x.draw_name,
+    draw_at:x.winner_at,
+    historical:true
+   }));
+   const combined=[...livePublicWinners,...oldPublicWinners].sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
+   const publicWinners=combined.slice(page*pageSize,(page+1)*pageSize);
+   const total=(count??0)+(historicalRows?.length===end+1?end+1:historicalRows?.length??0);
+   const hasMore=combined.length>page*pageSize+pageSize||(count??0)+(historicalRows?.length??0)>combined.length;
+   return reply({winners:publicWinners,has_more:hasMore,page},200,origin);
   }catch(error){
    const message=error instanceof Error?error.message:"request_failed";
    console.error("winner-management public.winners.list",message);
