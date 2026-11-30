@@ -33,6 +33,8 @@ type WinnerRecord = {
   draw_name: string;
   draw_at: string;
   historical?: boolean;
+  generated_reference?: boolean;
+  reference_source?: string | null;
 };
 
 const money = (atomic: number | null | undefined) =>
@@ -188,11 +190,12 @@ export default function WinnerResultPage() {
                   </div>
                   <h3>{winner.winner_name}</h3>{winner.historical && <span className="winner-historical-label">Historical Record</span>}
                   <div className="winner-record-grid">
-                    <div><span>Ticket Number</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? "Not recorded (historical)" : "—"}</strong></div>
-                    <div><span>Ticket ID</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? "Not available (historical)" : "—")}</strong></div>
+                    <div><span>{winner.generated_reference ? "Generated Archive Numbers" : "Ticket Number"}</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? "Not recorded (historical)" : "—"}</strong></div>
+                    <div><span>{winner.generated_reference ? "Archive Reference ID" : "Ticket ID"}</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? "Not available (historical)" : "—")}</strong></div>
                     <div><span>Ticket Price</span><strong>{money(winner.ticket_price_bdt_atomic)}</strong></div>
                     <div><span>Draw</span><strong>{winner.draw_name}</strong></div>
                   </div>
+                  {winner.generated_reference && <p className="winner-historical-reference-note">System-generated archive reference only. These numbers and ID were not recovered from the original notebook or ticket.</p>}
                   <div className="winner-draw-date"><span>{winner.historical ? "Winner Date" : "Draw Date"}</span><strong>{dateLabel(winner.draw_at)}</strong></div>
                 </article>
               ))}
