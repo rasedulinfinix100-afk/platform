@@ -1,5 +1,5 @@
 "use client";
-import {useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import {SiteShell} from "@/components/SiteShell";
 import "./page.css";
 const SUPABASE_URL="https://vdmvgafybznsdyfartfo.supabase.co";
@@ -8,6 +8,7 @@ type VerifyResult={verified:boolean;reason?:string;ticket_code?:string;ticket_nu
 const money=(v:number)=>"৳"+(v/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 export default function TicketCheckPage(){
  const [drawId,setDrawId]=useState("");const [ticketCode,setTicketCode]=useState("");const [result,setResult]=useState<VerifyResult|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);setDrawId(params.get("draw")||"");setTicketCode((params.get("ticket")||"").toUpperCase());},[]);
  async function verify(e:FormEvent){e.preventDefault();setBusy(true);setError("");setResult(null);try{
   const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/ticket_verify_public",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Accept":"application/json"},body:JSON.stringify({p_draw_id:drawId.trim(),p_ticket_code:ticketCode.trim().toUpperCase()}),cache:"no-store"});
   const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(typeof data?.message==="string"?data.message:"Ticket verification service is unavailable.");
