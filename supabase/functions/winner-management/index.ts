@@ -79,8 +79,8 @@ Deno.serve(async(req:Request)=>{
    if(winnerError)throw winnerError;
    if((drawWinners??[]).some(w=>w.winner_type==="random"))return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"Random winners have already been selected for this Draw."}},200,origin);
    const winnerProfiles=new Set<string>();
-   for(let offset=0;offset<10000;offset+=1000){
-    const {data,error}=await db.from("ticket_winners").select("profile_id").range(offset,offset+999);
+   for(let offset=0;offset<100000;offset+=1000){
+    const {data,error}=await db.from("ticket_winners").select("profile_id").order("id",{ascending:true}).range(offset,offset+999);
     if(error)throw error;for(const row of data??[])if(row.profile_id)winnerProfiles.add(row.profile_id);
     if(!data||data.length<1000)break;
    }
@@ -89,8 +89,8 @@ Deno.serve(async(req:Request)=>{
     const present=new Set((drawWinners??[]).filter(w=>w.ticket_price_bdt_atomic===tier.ticket_price_bdt_atomic).map(w=>w.winner_rank));
     const missingRanks=["first","second","third"].filter(rank=>!present.has(rank));
     const profiles=new Set<string>();
-    for(let offset=0;offset<10000;offset+=1000){
-     const {data,error}=await db.from("ticket_issues").select("profile_id").eq("draw_id",drawId).eq("ticket_price_bdt_atomic",tier.ticket_price_bdt_atomic).eq("ticket_source","purchase").not("profile_id","is",null).range(offset,offset+999);
+    for(let offset=0;offset<100000;offset+=1000){
+     const {data,error}=await db.from("ticket_issues").select("profile_id").eq("draw_id",drawId).eq("ticket_price_bdt_atomic",tier.ticket_price_bdt_atomic).eq("ticket_source","purchase").not("profile_id","is",null).order("id",{ascending:true}).range(offset,offset+999);
      if(error)throw error;
      for(const ticket of data??[])if(ticket.profile_id&&!winnerProfiles.has(ticket.profile_id))profiles.add(ticket.profile_id);
      if(!data||data.length<1000)break;
