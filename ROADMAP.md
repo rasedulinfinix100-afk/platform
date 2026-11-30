@@ -607,3 +607,18 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Verify a Closed Draw with insufficient eligible profiles stays Closed and creates no winners.
 - [ ] Verify a sufficiently eligible isolated test Draw can be selected and becomes Drawn; do not use a live customer wallet or production ticket purchases for testing.
 - [ ] Confirm GitHub Pages deployment only after the build succeeds.
+
+
+---
+
+## 2026-11-30 — Per-Draw Grid Dashboard & Individual Action Modal (user-approved)
+
+- [x] Replaced the always-visible long Create Draw form and vertical All Draws list with a dedicated Draw Management dashboard.
+- [x] Each Draw is displayed as an individual grid card with its own status, Bangladesh date/time, ticket prices and prize-pool summary.
+- [x] Added a separate Create Draw entry point. Create and Edit forms now open in a dedicated modal; existing tier enablement, prize calculations, validation and create/update API actions are retained.
+- [x] Each Draw card opens its own Management modal. The modal shows that Draw's schedule and prize configuration summary and provides separate actions in a three-column button grid.
+- [x] Per-Draw actions remain independently scoped: Open/Resume Sales, Hold Sales, Sales Close, Edit Date & Prizes, Duplicate Draw, Next Day and Cancel Draw. Closed Draws retain their own Winner Eligibility pre-check and Random Winner action.
+- [x] Added confirmation before Cancel and retained per-Draw success/error feedback.
+- [x] No SQL, migration, database table, RPC, financial function, or Supabase Edge Function was changed or executed for this UI redesign.
+- [ ] Verify GitHub Actions build and Pages deployment for the two UI commits; perform mobile visual check and authenticated Admin lifecycle tests.
+- Frontend commits: dashboard/modal logic `20e391463c63a429750343d7a131c052a7f2c864`; dashboard and modal styling `36eedd0e694db6ab9acc86fcca795500dfeeddb3`.
