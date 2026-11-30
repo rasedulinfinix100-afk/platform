@@ -52,19 +52,17 @@ Deno.serve(async(req:Request)=>{
    if(error)throw error;return reply({profile:data},201,origin);
   }
   if(action==="winner.manual.create"){
-   const name=clean(body.full_name,120);const mobile=clean(body.mobile,20);const email=clean(body.email,254).toLowerCase();
-   const price=Number(body.ticket_price_bdt);
-   const ticketNumbers=Array.isArray(body.ticket_numbers)?body.ticket_numbers.map(Number):[];const winnerRank=clean(body.winner_rank,10);
-   if(name.length<2||(!mobile&&!email)||!Number.isFinite(price)||price<=0||price>1000000000)return reply({error:"Provide a name, at least one contact detail (mobile or email), and valid ticket price."},400,origin);
-   if(ticketNumbers.length!==11||ticketNumbers.some(n=>!Number.isInteger(n)||n<1||n>72)||new Set(ticketNumbers).size!==11||!["first","second","third"].includes(winnerRank))return reply({error:"Enter exactly 11 unique ticket numbers between 1 and 72, and select a valid rank."},400,origin);
-   if(mobile&&!/^\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
-   if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
+   const name=clean(body.full_name,120);const mobile=clean(body.mobile,20);const email=clean(body.email,254).toLowerCase();const winnerRank=clean(body.winner_rank,10);
+   if(name.length<2||!mobile)return reply({error:"Provide a valid full name and mobile number."},400,origin);
+   if(!/^\\+8801[3-9][0-9]{8}$/.test(mobile))return reply({error:"Use Bangladesh mobile format +8801XXXXXXXXX."},400,origin);
+   if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return reply({error:"Invalid email."},400,origin);
+   if(!["first","second","third"].includes(winnerRank))return reply({error:"Select a valid Winner Rank."},400,origin);
    const toDate=(value:unknown)=>typeof value==="string"?new Date(value):new Date(Number.NaN);
    const profileCreatedAt=toDate(body.profile_created_at);const winnerAt=toDate(body.winner_at);const resultAt=toDate(body.result_at);
    if(!Number.isFinite(profileCreatedAt.getTime())||!Number.isFinite(winnerAt.getTime())||!Number.isFinite(resultAt.getTime()))return reply({error:"Profile Created, Winner, and Draw/Result dates are all required and must be valid."},400,origin);
    const drawId=clean(body.draw_id,36);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"A configured Draw is required for every new Manual Winner."},400,origin);
-   const {data,error}=await db.rpc("winner_admin_create_manual_v5",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile||null,p_email:email||null,p_ticket_price_bdt_atomic:Math.round(price*100),p_profile_created_at:profileCreatedAt.toISOString(),p_winner_at:winnerAt.toISOString(),p_result_at:resultAt.toISOString(),p_draw_id:drawId,p_ticket_numbers:ticketNumbers,p_winner_rank:winnerRank,p_notes:clean(body.notes,1000)||null});
+   const {data,error}=await db.rpc("winner_admin_create_manual_v6",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile,p_email:email||null,p_profile_created_at:profileCreatedAt.toISOString(),p_winner_at:winnerAt.toISOString(),p_result_at:resultAt.toISOString(),p_draw_id:drawId,p_winner_rank:winnerRank,p_notes:clean(body.notes,1000)||null});
    if(error)throw error;return reply({winner:data},201,origin);
   }
   if(action==="winner.random.precheck"){
