@@ -370,3 +370,9 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Supabase dashboard Table Editor/SQL Editor row-management behavior should be confirmed by the project owner; the database schema supports service-role/dashboard administration without requiring Auth identities for manual profiles.
 - [ ] Test manual profile/winner creation and row display using an isolated test entry; remove test data only after explicit approval.
 - [ ] Test Random Winner selection using an isolated draw and synthetic test ticket purchases only; do not create production wallet charges or use customer purchase records as test data.
+
+- [x] Applied follow-up migration `winner_table_privileges` (database version `20261130050149`); removed anon/authenticated table privileges from `ticket_winners`, leaving service_role access only. Exact backup/migration Git blob SHA: `f53453f21de5a9124aaa42f03a54d87c56b63b2c`.
+- [x] Confirmed database migration history includes both `winner_management` (`20261130045838`) and `winner_table_privileges` (`20261130050149`).
+- [x] Confirmed all three existing registered profile rows were mapped to `auth_user_id=id`; no manual profile or winner test rows were inserted.
+- [x] Confirmed `ticket_winners` grants no table privileges to anon/authenticated; service_role retains required access.
+- [x] Rechecked protected Financial function hashes after both Winner migrations; all three tracked baseline hashes still match.
