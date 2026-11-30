@@ -412,3 +412,50 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 
 - **Follow-up UI refinement (2026-11-30):** Winner History now shows the selected manual `result_at`; for random winners with no manual result timestamp, it falls back to the linked draw's `draw_at`. The standalone Manual Profile form is committed in the same Winner Management page. Latest UI commit: `e32ac89a6006711d0e2a9547353842082f346e2c`; latest Edge Function source commit: `96953b33e5771a14cf3c7784cb6af03b15d39610` (deployed ACTIVE version 3).
 - **CI status:** GitHub combined status lookup for the latest roadmap commit returned no status checks. Do not treat the static build or GitHub Pages deployment as verified until a workflow result is available.
+
+
+---
+
+## Draw Management & Per-Draw Prize Distribution v2 (approved 2026-11-30)
+
+### Scope and confirmed rules
+- [x] Admin can configure one or more of the seven enabled ticket prices for each Draw.
+- [x] Each selected ticket price has a Draw-specific Prize Pool and separate First, Second, and Third prize amounts.
+- [x] Database rejects a configuration when any rank prize is non-positive or the sum of 1st+2nd+3rd exceeds that ticket tier's Prize Pool.
+- [x] A Draw starts Scheduled; Admin can Open Sales, Hold Sales, Resume Sales, Close, or Cancel subject to lifecycle guards.
+- [x] Admin can edit a Scheduled/Hold Draw. A separate v3 edit RPC also permits an Open Draw only when it has no ticket purchases and no winners (for safe migration of an existing unconfigured Draw).
+- [x] Admin can duplicate a configured Draw for the next day; the new Draw is Scheduled and receives a copy of the prize configuration.
+- [x] Ticket Chart and Ticket Purchase now request price tiers for the selected Draw; checkout uses the per-Draw Prize Pool snapshot rather than the old global prize pool.
+- [x] Existing Financial Functions, legacy draw RPCs, and legacy ticket_purchase_create remain unchanged. New versioned RPCs are used by the currency-system Edge Function.
+
+### Database and SQL safety
+- [x] Added migration `20261130170000_draw_management_prize_v2`.
+- [x] Saved backup before applying: `supabase/sql-backups/20261130170000_draw_management_prize_v2.sql`.
+- [x] Exact backup/migration blob SHA: `0d73dfd01457ebd14d66af5295329cae9053b213`; backup and migration were fetched and verified byte-for-byte identical before execution.
+- [x] Migration applied successfully to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Added RLS-enabled, service-role-only `ticket_draw_prizes` table and new service-role-only RPCs for Draw create, update, next-day duplicate, status lifecycle, and ticket purchase v2.
+- [x] Added `hold` to Draw status constraints and `hold_previous_status` metadata.
+- [x] Added migration `20261130171000_draw_open_edit_v3` for safe editing of an existing Open Draw only when it has no purchases or winners.
+- [x] Saved exact backup `supabase/sql-backups/20261130171000_draw_open_edit_v3.sql` before applying. Backup/migration blob SHA: `52916a58f090681a72f8d515091be419e05d4f76`; byte-identical.
+- [x] Migration applied successfully.
+- [x] Transactional rollback test exercised create, edit, duplicate-next-day, open, hold, resume, and close RPCs. The transaction was rolled back; no test Draw or audit row persisted.
+- [ ] Authenticated Admin browser tests, ticket checkout regression, and live Draw lifecycle checks remain pending.
+
+### Frontend and Edge Function
+- [x] Expanded Admin App Settings with per-Draw ticket price selection, Prize Pool and First/Second/Third prize fields, Draw edit, Hold/Resume, Close, Cancel, and Duplicate Next Day.
+- [x] Added Draw-specific prize distribution to Ticket Chart and Ticket Purchase confirmation.
+- [x] `currency-system` deployed ACTIVE version 4 with manual Bearer token verification and Admin role validation retained.
+- [x] New Edge Function actions use the versioned Draw and ticket-purchase RPCs; the legacy functions remain in place.
+- [ ] GitHub Pages build/deploy run `46367519121` for commit `2f26c978a2307e1554c2f78c52f354d80c35116a` was still pending at the last check. Do not treat the frontend as published until the workflow concludes successfully.
+
+### Existing Draw found during implementation
+- Read-only audit found one existing Draw: `MINI MEGA`, status `open`, zero ticket purchases, and zero per-Draw prize configurations.
+- The existing Draw row was not changed by the migrations or tests.
+- Admin can use the new Edit action on this Open Draw because it has no purchases/winners, then configure its ticket prices and all three rank prizes. The new purchase API will not sell tickets for a Draw until its per-Draw prize configuration exists.
+- No production ticket purchase or wallet debit was used for testing.
+
+### Remaining work / next phase
+- [ ] Connect Winner Management to the per-Draw prize configuration: require Draw ID for new Manual Winners, record Winner Rank (1st/2nd/3rd) and prize amount, and assign Random Winners by rank without replacing the legacy winner functions.
+- [ ] Generate a unique Ticket ID for every individual ticket; link each ticket to its Draw, purchase/profile, and ticket numbers. Manual Winner entries must also receive a generated Ticket ID.
+- [ ] Build/verify the public Ticket Verify page using Ticket ID and Draw ID.
+- [ ] Run the authenticated Admin UI tests and ticket purchase flow only with isolated test accounts and controlled test data; do not debit real customer wallets.
