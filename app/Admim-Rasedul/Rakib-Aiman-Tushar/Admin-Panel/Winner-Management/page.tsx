@@ -10,7 +10,7 @@ type Guard={allowed:boolean;level:string;message:string};
 const money=(atomic:number)=>"৳"+(Number(atomic)/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const rankLabel=(rank:string|null)=>rank==="first"?"1st":rank==="second"?"2nd":rank==="third"?"3rd":"—";
 const toBangladeshIso=(value:string,label:string)=>{
- const match=value.trim().match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})\\s+(\\d{2}):(\\d{2})$/);
+ const match=value.trim().match(/^([0-9]{2})\/([0-9]{2})\/([0-9]{4})\s+([0-9]{2}):([0-9]{2})$/);
  if(!match)throw new Error(label+" ফরম্যাট DD/MM/YYYY HH:MM দিন।");
  const [,dd,mm,yyyy,hh,minute]=match;
  const day=Number(dd),month=Number(mm),year=Number(yyyy),hour=Number(hh),mins=Number(minute);
@@ -36,7 +36,7 @@ export default function WinnerManagement(){
     <label>Full Name<input required minLength={2} maxLength={120} value={name} onChange={e=>setName(e.target.value)} /></label>
     <label>Mobile (required)<input required inputMode="tel" placeholder="+8801XXXXXXXXX" value={mobile} onChange={e=>setMobile(e.target.value)} /></label>
     <label>Email (optional)<input type="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
-    <label>Related Draw<select required value={drawId} onChange={e=>setDrawId(e.target.value)}><option value="">Select configured Draw</option>{draws.filter(d=>d.ticket_draw_prizes?.length).map(d=><option key={d.id} value={d.id}>{d.draw_name} · {d.status}</option>)}</select></label>
+    <label>Related Draw<select required value={drawId} onChange={e=>setDrawId(e.target.value)}><option value="">Select configured Draw</option>{draws.filter(d=>d.status!=="cancelled"&&d.ticket_draw_prizes?.length).map(d=><option key={d.id} value={d.id}>{d.draw_name} · {d.status}</option>)}</select></label>
     <label>Winner Rank<select value={winnerRank} onChange={e=>setWinnerRank(e.target.value)}><option value="first">1st Prize</option><option value="second">2nd Prize</option><option value="third">3rd Prize</option></select></label>
     <p className="wide">তারিখ ও সময় সরাসরি টাইপ করুন: DD/MM/YYYY HH:MM (২৪ ঘণ্টা, বাংলাদেশ সময়)। যেমন 30/11/2026 18:30। Server selects the tier with the highest configured prize for this rank. If prizes tie, the lower Ticket Price tier is selected. Eleven unused numbers are generated automatically.</p>
     <label>Profile Created Date & Time (Bangladesh)<input required type="text" inputMode="text" autoComplete="off" maxLength={16} placeholder="DD/MM/YYYY HH:MM" value={profileCreatedAt} onChange={e=>setProfileCreatedAt(e.target.value)} /></label>
