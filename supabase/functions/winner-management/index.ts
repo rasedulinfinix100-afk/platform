@@ -67,6 +67,50 @@ Deno.serve(async(req:Request)=>{
    const {data,error}=await db.rpc("winner_admin_create_manual_v5",{p_actor_user_id:user.id,p_full_name:name,p_mobile:mobile||null,p_email:email||null,p_ticket_price_bdt_atomic:Math.round(price*100),p_profile_created_at:profileCreatedAt.toISOString(),p_winner_at:winnerAt.toISOString(),p_result_at:resultAt.toISOString(),p_draw_id:drawId,p_ticket_numbers:ticketNumbers,p_winner_rank:winnerRank,p_notes:clean(body.notes,1000)||null});
    if(error)throw error;return reply({winner:data},201,origin);
   }
+  if(action==="winner.random.precheck"){
+   const drawId=clean(body.draw_id,36);
+   if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
+   const {data:draw,error:drawError}=await db.from("ticket_draws").select("id,draw_name,status,ticket_draw_prizes(ticket_price_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)").eq("id",drawId).maybeSingle();
+   if(drawError)throw drawError;if(!draw)return reply({error:"draw_not_found"},404,origin);
+   const tiers=draw.ticket_draw_prizes??[];
+   if(draw.status!=="closed")return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"Draw must be Sales Closed before Winner Pre-check."}},200,origin);
+   if(!tiers.length)return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"This Draw has no configured prize tiers."}},200,origin);
+   const {data:drawWinners,error:winnerError}=await db.from("ticket_winners").select("profile_id,ticket_price_bdt_atomic,winner_rank,winner_type").eq("draw_id",drawId);
+   if(winnerError)throw winnerError;
+   if((drawWinners??[]).some(w=>w.winner_type==="random"))return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"Random winners have already been selected for this Draw."}},200,origin);
+   const winnerProfiles=new Set<string>();
+   for(let offset=0;offset<10000;offset+=1000){
+    const {data,error}=await db.from("ticket_winners").select("profile_id").range(offset,offset+999);
+    if(error)throw error;for(const row of data??[])if(row.profile_id)winnerProfiles.add(row.profile_id);
+    if(!data||data.length<1000)break;
+   }
+   const tierSets:{price_bdt_atomic:number;eligible_profiles:number;required:number;missing_ranks:string[];profiles:Set<string>}[]=[];
+   for(const tier of [...tiers].sort((a,b)=>a.ticket_price_bdt_atomic-b.ticket_price_bdt_atomic)){
+    const present=new Set((drawWinners??[]).filter(w=>w.ticket_price_bdt_atomic===tier.ticket_price_bdt_atomic).map(w=>w.winner_rank));
+    const missingRanks=["first","second","third"].filter(rank=>!present.has(rank));
+    const profiles=new Set<string>();
+    for(let offset=0;offset<10000;offset+=1000){
+     const {data,error}=await db.from("ticket_issues").select("profile_id").eq("draw_id",drawId).eq("ticket_price_bdt_atomic",tier.ticket_price_bdt_atomic).eq("ticket_source","purchase").not("profile_id","is",null).range(offset,offset+999);
+     if(error)throw error;
+     for(const ticket of data??[])if(ticket.profile_id&&!winnerProfiles.has(ticket.profile_id))profiles.add(ticket.profile_id);
+     if(!data||data.length<1000)break;
+    }
+    tierSets.push({price_bdt_atomic:tier.ticket_price_bdt_atomic,eligible_profiles:profiles.size,required:missingRanks.length,missing_ranks:missingRanks,profiles});
+   }
+   const slots:{tierIndex:number;rank:string;profiles:string[]}[]=[];
+   tierSets.forEach((tier,index)=>tier.missing_ranks.forEach(rank=>slots.push({tierIndex:index,rank,profiles:[...tier.profiles]})));
+   slots.sort((a,b)=>a.profiles.length-b.profiles.length);
+   const matched=new Map<string,number>();
+   const assign=(slotIndex:number,seen:Set<string>):boolean=>{
+    for(const profileId of slots[slotIndex].profiles){if(seen.has(profileId))continue;seen.add(profileId);const prior=matched.get(profileId);if(prior===undefined||assign(prior,seen)){matched.set(profileId,slotIndex);return true;}}
+    return false;
+   };
+   let available=0;for(let i=0;i<slots.length;i++)if(assign(i,new Set()))available++;
+   const required=slots.length;const ready=available===required&&required>0;
+   const summary=tierSets.map(({profiles,...tier})=>tier);
+   const message=required===0?"All prize ranks already have winners; there is nothing to select.":ready?"Pre-check passed. "+required+" distinct eligible profiles can fill all remaining ranks.":"Not enough distinct eligible profiles. "+available+" of "+required+" remaining ranks can be filled; no winners were created.";
+   return reply({eligibility:{ready,status:draw.status,tiers:summary,required_total:required,available_total:available,message}},200,origin);
+  }
   if(action==="winner.random.pick"){
    const drawId=clean(body.draw_id,36);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
