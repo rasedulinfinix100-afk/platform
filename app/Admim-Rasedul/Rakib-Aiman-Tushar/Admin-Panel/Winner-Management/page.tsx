@@ -27,7 +27,7 @@ const initialHistoricalRows:HistoricalInput[]=[
  {winner_name:"Tawhid Mia",mobile:"01978562754",draw_name:"BANGLADESH SUPER MEGA",winner_rank:"first",ticket_price_bdt:"1000",winner_at:"14/01/2025 12:30 am"}
 ];
 const parseHistoricalDate=(value:string)=>{
- const m=value.trim().match(/^([0-9]{2})\\/([0-9]{2})\\/([0-9]{4})\\s+([0-9]{1,2}):([0-9]{2})\\s*(am|pm)$/i);
+ const m=value.trim().match(/^([0-9]{2})\/([0-9]{2})\/([0-9]{4})\s+([0-9]{1,2}):([0-9]{2})\s*(am|pm)$/i);
  if(!m)throw new Error("Winner Date format: DD/MM/YYYY hh:mm am/pm");
  const [,dd,mm,yyyy,hh,mi,ampm]=m;let hour=Number(hh);
  if(hour<1||hour>12||Number(mi)>59)throw new Error("Invalid Winner Date time.");
