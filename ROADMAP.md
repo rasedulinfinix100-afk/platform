@@ -681,3 +681,10 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Added strict date/time validation before sending the request; invalid dates, times or format are rejected with a clear message.
 - [x] Frontend commit: `42f304bf3fe5fe849dd831e4629a85e49bb41ce4`.
 - [ ] Verify GitHub Actions build and Pages deployment, then confirm typed date/time behavior on Android Chrome.
+
+
+### 2026-11-30 — Screenshot Review: Date Parser Build Fix & Cancelled Draw Filter
+- [x] Screenshot review identified a Cancelled Draw appearing in the Manual Winner selector; excluded cancelled Draws from selectable options.
+- [x] GitHub Actions #784 exposed an invalid escaped regex literal in the new typed date parser. Corrected it to use digit character classes and valid slash escapes.
+- [x] Fix commit: `35bd61a56da27f9e65f1b0da85a9d5cec601830e`.
+- [ ] Confirm a fresh GitHub Actions build passes and GitHub Pages deploys before asking user to retest on Android.
