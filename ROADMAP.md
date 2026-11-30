@@ -734,3 +734,81 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Edge Function source: `be7145225c03e17d88673e81f7113177373228d6`; pagination correction: `7d80131bacbb4aedf0bdc1c4e0f6df8a1afa9b03`
 - Winner Results page: `57566366c2ade923cd15ca71ec6b0983f2877678`; paginated archive: `f21efd48a0cc8feabffb602192c861b3c89465be`
 - Winner Results CSS: `b609c3a0b587e15c9b4501519fa4024f631b5501`; pagination button: `6c79455cd7c0db7386b91d03c89fb43a354cb3f5`
+
+ 
+## Historical Winner Import (approved 2026-11-30)
+
+### Confirmed requirements and safety boundaries
+- [x] User approved starting the Historical Winner Import work.
+- [x] Source data is handwritten notebook records; first pilot is limited to three sample winners.
+- [x] The supplied Date field is the winner date/time, interpreted in Asia/Dhaka.
+- [x] Prize amount is derived from the configured prize for the supplied rank; it is not manually entered.
+- [x] Preserve the supplied historical ticket price; do not select a different price tier automatically.
+- [x] Do not invent ticket numbers when the handwritten source does not provide them.
+- [x] Do not link 2025 historical records to the currently configured 2026 BANGLADESH SUPER MEGA draw.
+- [x] Existing SQL functions are protected: no DROP, ALTER, rename, or CREATE OR REPLACE of existing functions.
+- [x] SQL migration and its exact backup must both be committed to GitHub and verified byte-for-byte before any SQL execution.
+- [x] Roadmap must be updated on GitHub with implementation, verification, and remaining work.
+- [ ] No production historical winner records have been imported yet.
+
+### Read-only audit
+- [x] Confirmed current configured BANGLADESH SUPER MEGA draw is scheduled for 2026-12-06 18:30 UTC; it is not the 2025 historical draw.
+- [x] Confirmed current 1000 BDT tier prize values: first 10,000,000 BDT; second 1,000,000 BDT; third 100,000 BDT.
+- [x] Confirmed the existing winner_admin_create_manual_v6 function requires a live draw and creates a new ticket; it is unsuitable for importing historical records with an explicit historical ticket price and no original ticket numbers.
+- [x] Captured current function definition fingerprint for winner_admin_create_manual_v6: md5 ab399cf36953e58c36d0cedfb51291fa.
+- [x] Confirmed profiles has a unique canonical Bangladesh mobile constraint; duplicate checks must be repeated transactionally at import time.
+- [x] Database migration history currently ends at 20261130121354. Later migration files in the repository are not assumed applied.
+
+### Phase 1 — Additive import schema
+- [x] Created feature branch: feature/historical-winner-import.
+- [x] Added migration: supabase/migrations/20261130223000_historical_winner_import_v1.sql.
+- [x] Added exact SQL backup: supabase/sql-backups/20261130223000_historical_winner_import_v1.sql.
+- [x] Fetched both files back from GitHub and verified identical contents and Git blob SHA: b5245edcc9b2b744d7f91766f3a5eb9c9578d864.
+- [x] Schema is isolated in private; import batches, staging rows, and historical_winners are separate from ticket_winners and ticket_draws.
+- [x] Historical winner table does not store fabricated ticket numbers or require a live draw foreign key.
+- [ ] Migration has NOT been applied to Supabase. SQL execution awaits separate approval after review.
+
+### Remaining implementation phases
+- [ ] Phase 2 — Build authenticated Admin-only preview/validation/import actions with transactional duplicate checks and idempotency.
+- [ ] Phase 3 — Add the Historical Import UI to Admin Panel, preserving existing manual/random winner workflows.
+- [ ] Phase 4 — Integrate historical records into public winner results without exposing mobile numbers or private profile fields.
+- [ ] Phase 5 — Verify rank-prize mapping, supplied ticket-price preservation, Bangladesh time conversion, duplicate handling, rollback behavior, and existing function fingerprints.
+- [ ] Phase 6 — Review and approve migration, apply only after GitHub backup equality is reconfirmed; then verify schema, RLS, grants, and advisors.
+- [ ] Phase 7 — Import only the three pilot rows after separate confirmation; verify counts and public display before the remaining 148 records are entered.
+- [ ] Phase 8 — Update this roadmap with exact commit/deployment/test results and outstanding gaps.
+
+### Current status (2026-11-30)
+- GitHub changes are isolated on feature/historical-winner-import; main has not been changed.
+- SQL migration and backup are present and identical on the feature branch.
+- No SQL has been executed, no Edge Function deployed, and no winner/profile rows have been inserted.
+- Existing SQL functions have not been modified.
+
+ 
+### Historical Winner Import — implementation update (2026-11-30)
+- [x] Added a dedicated Admin-only Historical Winner Import panel to Winner Management.
+- [x] Added editable multi-row pilot entry, Bangladesh date parsing (DD/MM/YYYY hh:mm am/pm), and preview/validation before import.
+- [x] Added authenticated Edge Function actions: historical.batch.create, historical.batch.preview, historical.batch.import, historical.winners.list.
+- [x] Preview preserves the supplied ticket price and resolves prize amount by the matching configured Draw Name + exact ticket price + rank.
+- [x] Existing profile mobile matches and repeated mobiles in a batch are marked duplicate; automatic profile merging is disabled.
+- [x] Added a separate atomic commit RPC, public.historical_winner_import_commit_v1; it is a new function and is not CREATE OR REPLACE.
+- [x] The commit RPC verifies the Admin app_metadata role, locks the batch, requires every row to be valid, and creates profiles + historical winner records in one transaction.
+- [x] Public Winner Results API now merges historical records with live winners; historical entries are labeled and missing ticket numbers/IDs are shown as unavailable rather than fabricated.
+- [x] Admin history view lists imported historical entries.
+- [x] Migration 20261130223000_historical_winner_import_v1 and its backup are identical; Git blob SHA 7a2a64c6649899dbda1fc845e60939cf7aa44853.
+- [x] Migration 20261130223100_historical_winner_import_commit_v1 and its backup are identical; Git blob SHA 903636ad39008c656d3bf129dcea0dc13d93abd1.
+- [x] Rechecked existing winner_admin_create_manual_v6 after source changes; definition MD5 remains ab399cf36953e58c36d0cedfb51291fa, SECURITY DEFINER remains true, owner postgres, execute ACL remains postgres + service_role.
+- [ ] Apply the two new migrations only after final SQL review and explicit execution approval. No SQL was executed in this implementation phase.
+- [ ] Deploy winner-management Edge Function after migrations are applied.
+- [ ] Run Admin preview against the three supplied sample records; verify expected prize and date/time before importing.
+- [ ] Import the pilot batch only after the preview is approved; then verify profile/winner counts and public results.
+- [ ] Run TypeScript/build checks and authenticated browser testing; not yet verified in this phase.
+- [ ] Create/merge a pull request only after review; main branch and live deployment remain unchanged.
+
+- [x] Added an editable 3-row sample pilot form with add/remove controls and Bangladesh 12-hour AM/PM date parsing.
+- [x] Added a batch preview table with rank-derived prize, exact ticket price, date/time, and per-row validation status; Import remains disabled unless every row is valid.
+- [x] Added an Admin confirmation step before the atomic import action.
+- [x] Public Winner Results page now distinguishes Historical Record and displays “Not recorded” / “Not available” for ticket numbers and IDs not present in the notebook.
+- [x] Rechecked historical commit RPC and all batch actions are behind the existing verified Admin bearer-token gate in winner-management.
+- [x] Corrected the historical date parser regex after source review.
+- [x] Rechecked the protected existing manual winner function after the latest changes; MD5 remains ab399cf36953e58c36d0cedfb51291fa.
+- [ ] No frontend build, Edge Function deployment, database migration, or pilot import has been run yet.

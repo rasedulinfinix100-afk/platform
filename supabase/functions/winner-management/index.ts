@@ -34,11 +34,14 @@ Deno.serve(async(req:Request)=>{
   if(typeof page!=="number"||!Number.isSafeInteger(page)||page<0||page>100000)return reply({error:"invalid_page"},400,origin);
   try{
    const pageSize=100;
-   const {data:winners,error}=await db.from("ticket_winners")
-    .select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic")
-    .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank)
-    .order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(page*pageSize,(page+1)*pageSize-1);
-   if(error)throw error;
+   const end=(page+1)*pageSize-1;
+   const [{data:winners,error,count},{data:historicalRows,error:historicalError,count:historicalCount}]=await Promise.all([
+    db.from("ticket_winners").select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic",{count:"exact"})
+     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(0,end),
+    db.from("historical_winners").select("id,winner_name,draw_name,ticket_price_bdt_atomic,winner_rank,winner_at,prize_amount_bdt_atomic",{count:"exact"})
+     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("winner_at",{ascending:true}).range(0,end)
+   ]);
+   if(error)throw error;if(historicalError)throw historicalError;
    const rows=winners??[];
    const profileIds=[...new Set(rows.map(x=>x.profile_id).filter(Boolean))] as string[];
    const drawIds=[...new Set(rows.map(x=>x.draw_id).filter(Boolean))] as string[];
@@ -52,7 +55,7 @@ Deno.serve(async(req:Request)=>{
    const pm=new Map((profiles??[]).map(x=>[x.id,x]));
    const dm=new Map((draws??[]).map(x=>[x.id,x]));
    const tm=new Map((tickets??[]).map(x=>[x.id,x]));
-   const publicWinners=rows.map(x=>{
+   const livePublicWinners=rows.map(x=>{
     const profile=pm.get(x.profile_id);
     const draw=x.draw_id?dm.get(x.draw_id):null;
     const ticket=x.ticket_issue_id?tm.get(x.ticket_issue_id):null;
@@ -66,8 +69,22 @@ Deno.serve(async(req:Request)=>{
      draw_name:draw?.draw_name??"Draw",
      draw_at:draw?.draw_at??x.result_at??x.winner_at
     };
-   }).sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
-   return reply({winners:publicWinners,has_more:rows.length===pageSize,page},200,origin);
+   });
+   const oldPublicWinners=(historicalRows??[]).map(x=>({
+    winner_name:x.winner_name,
+    ticket_numbers:[],
+    ticket_id:"",
+    ticket_price_bdt_atomic:x.ticket_price_bdt_atomic,
+    prize_amount_bdt_atomic:x.prize_amount_bdt_atomic,
+    winner_rank:x.winner_rank,
+    draw_name:x.draw_name,
+    draw_at:x.winner_at,
+    historical:true
+   }));
+   const combined=[...livePublicWinners,...oldPublicWinners].sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
+   const publicWinners=combined.slice(page*pageSize,(page+1)*pageSize);
+   const hasMore=(count??0)+(historicalCount??0)>combined.length;
+   return reply({winners:publicWinners,has_more:hasMore,page},200,origin);
   }catch(error){
    const message=error instanceof Error?error.message:"request_failed";
    console.error("winner-management public.winners.list",message);
@@ -81,6 +98,82 @@ Deno.serve(async(req:Request)=>{
  const user=auth.user;
  if(user.app_metadata?.role!=="admin")return reply({error:"admin_required"},403,origin);
  try{
+  if(action==="historical.batch.create"){
+   const inputRows=Array.isArray(body.rows)?body.rows:[];
+   if(inputRows.length<1||inputRows.length>200)return reply({error:"Provide between 1 and 200 historical rows per batch."},400,origin);
+   const staged=[] as Record<string,unknown>[];
+   for(let i=0;i<inputRows.length;i++){
+    const row=inputRows[i] as Record<string,unknown>;
+    const name=clean(row.winner_name,120);
+    const rawMobile=clean(row.mobile,30);
+    const mobile=rawMobile?normalizeBangladeshMobile(rawMobile):null;
+    const drawName=clean(row.draw_name,120);
+    const rank=clean(row.winner_rank,12).toLowerCase();
+    const winnerRank=rank==="1st"?"first":rank==="2nd"?"second":rank==="3rd"?"third":rank;
+    const ticketPrice=Number(row.ticket_price_bdt);
+    const winnerAt=typeof row.winner_at==="string"?new Date(row.winner_at):new Date(Number.NaN);
+    if(name.length<2||!mobile||drawName.length<2||!["first","second","third"].includes(winnerRank)||!Number.isSafeInteger(ticketPrice)||ticketPrice<=0||!Number.isSafeInteger(ticketPrice*100)||!Number.isFinite(winnerAt.getTime())){
+     return reply({error:"Row "+(i+1)+" has invalid name, Bangladesh mobile, draw name, rank, ticket price, or winner date/time."},400,origin);
+    }
+    staged.push({row_number:i+1,raw_input:row,winner_name:name,mobile,draw_name:drawName,winner_rank:winnerRank,ticket_price_bdt_atomic:ticketPrice*100,winner_at:winnerAt.toISOString(),status:"pending"});
+   }
+   const {data:batch,error:batchError}=await db.from("historical_winner_import_batches").insert({created_by:user.id,source_label:"handwritten_notebook",row_count:staged.length,status:"draft"}).select("id,status,row_count").single();
+   if(batchError)throw batchError;
+   const {error:rowsError}=await db.from("historical_winner_import_rows").insert(staged.map(row=>({...row,batch_id:batch.id})));
+   if(rowsError){await db.from("historical_winner_import_batches").delete().eq("id",batch.id);throw rowsError;}
+   return reply({batch,created:true},201,origin);
+  }
+  if(action==="historical.batch.preview"){
+   const batchId=clean(body.batch_id,36);
+   if(!/^[0-9a-f-]{36}$/i.test(batchId))return reply({error:"Select a valid import batch."},400,origin);
+   const {data:batch,error:batchError}=await db.from("historical_winner_import_batches").select("id,status,row_count,imported_count").eq("id",batchId).maybeSingle();
+   if(batchError)throw batchError;if(!batch)return reply({error:"historical_batch_not_found"},404,origin);
+   if(batch.status==="imported")return reply({batch,rows:[],ready:false},200,origin);
+   const {data:rows,error:rowsError}=await db.from("historical_winner_import_rows").select("*").eq("batch_id",batchId).order("row_number");
+   if(rowsError)throw rowsError;
+   const mobiles=[...new Set((rows??[]).map(r=>r.mobile).filter(Boolean))] as string[];
+   const {data:profiles,error:profileError}=mobiles.length?await db.from("profiles").select("id,mobile").in("mobile",mobiles):{data:[],error:null};
+   if(profileError)throw profileError;
+   const existingMobiles=new Set((profiles??[]).map(p=>p.mobile));
+   const batchMobiles=new Set<string>();
+   const updates=[] as Record<string,unknown>[];
+   for(const row of rows??[]){
+    let status="valid",message:string|null=null,prizeAmount:number|null=null;
+    if(batchMobiles.has(row.mobile)){status="duplicate";message="Duplicate mobile appears more than once in this batch.";}
+    batchMobiles.add(row.mobile);
+    if(status==="valid"&&existingMobiles.has(row.mobile)){status="duplicate";message="A profile already uses this mobile. Review manually; automatic profile merging is disabled.";}
+    if(status==="valid"){
+     const {data:draws,error:drawError}=await db.from("ticket_draws").select("id,draw_name,draw_at,ticket_draw_prizes(ticket_price_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)").eq("draw_name",row.draw_name).order("draw_at",{ascending:false}).limit(10);
+     if(drawError)throw drawError;
+     const configured=(draws??[]).flatMap(d=>d.ticket_draw_prizes??[]).find(t=>Number(t.ticket_price_bdt_atomic)===Number(row.ticket_price_bdt_atomic));
+     if(!configured){status="error";message="No current prize configuration matches this Draw Name and Ticket Price.";}
+     else{
+      prizeAmount=Number(row.winner_rank==="first"?configured.first_prize_bdt_atomic:row.winner_rank==="second"?configured.second_prize_bdt_atomic:configured.third_prize_bdt_atomic);
+      if(!Number.isSafeInteger(prizeAmount)||prizeAmount<=0){status="error";message="Configured prize for this rank is invalid.";}
+     }
+    }
+    updates.push({id:row.id,status,error_message:message,prize_amount_bdt_atomic:prizeAmount});
+   }
+   for(const update of updates){const {id,...values}=update;const {error}=await db.from("historical_winner_import_rows").update(values).eq("id",id);if(error)throw error;}
+   const ready=updates.length===batch.row_count&&updates.every(r=>r.status==="valid");
+   const {data:updatedBatch,error:updateError}=await db.from("historical_winner_import_batches").update({status:ready?"validated":"draft"}).eq("id",batchId).select("id,status,row_count").single();
+   if(updateError)throw updateError;
+   const {data:previewRows,error:previewError}=await db.from("historical_winner_import_rows").select("row_number,winner_name,mobile,draw_name,winner_rank,ticket_price_bdt_atomic,prize_amount_bdt_atomic,winner_at,status,error_message").eq("batch_id",batchId).order("row_number");
+   if(previewError)throw previewError;
+   return reply({batch:updatedBatch,rows:previewRows??[],ready},200,origin);
+  }
+  if(action==="historical.batch.import"){
+   const batchId=clean(body.batch_id,36);
+   if(!/^[0-9a-f-]{36}$/i.test(batchId))return reply({error:"Select a valid import batch."},400,origin);
+   const {data,error:resultError}=await db.rpc("historical_winner_import_commit_v1",{p_batch_id:batchId,p_actor_user_id:user.id});
+   if(resultError)throw resultError;
+   return reply({result:data},200,origin);
+  }
+  if(action==="historical.winners.list"){
+   const {data,error}=await db.from("historical_winners").select("id,winner_name,draw_name,winner_rank,ticket_price_bdt_atomic,prize_amount_bdt_atomic,winner_at,created_at,profile_id").order("winner_at",{ascending:false}).limit(500);
+   if(error)throw error;
+   return reply({winners:data??[]},200,origin);
+  }
   if(action==="winners.list"){
    const {data:winners,error}=await db.from("ticket_winners").select("id,draw_id,profile_id,winner_type,purchase_id,ticket_price_bdt_atomic,winner_at,result_at,notes,created_at,ticket_issue_id,winner_rank,prize_amount_bdt_atomic").order("winner_at",{ascending:false}).limit(200);
    if(error)throw error;
