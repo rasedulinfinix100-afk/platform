@@ -733,4 +733,4 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 ### GitHub commits
 - Edge Function source: `be7145225c03e17d88673e81f7113177373228d6`; pagination correction: `7d80131bacbb4aedf0bdc1c4e0f6df8a1afa9b03`
 - Winner Results page: `57566366c2ade923cd15ca71ec6b0983f2877678`; paginated archive: `f21efd48a0cc8feabffb602192c861b3c89465be`
-- Winner Results CSS: `b609c3a0b587e15c9b4501519fa4024f631b5501`; pagination button: pending commit
+- Winner Results CSS: `b609c3a0b587e15c9b4501519fa4024f631b5501`; pagination button: `6c79455cd7c0db7386b91d03c89fb43a354cb3f5`
