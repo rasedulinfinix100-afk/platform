@@ -543,3 +543,18 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - **Not yet verified:** Deploy updated currency-system, GitHub Pages CI/build, create/edit an isolated Draw through the Admin UI, and verify stored atomic amounts and Prize Pool equality. No production Draw, purchase, or wallet balance was changed by this work.
 
 - **Deployment update:** currency-system deployed ACTIVE version 9 with the new create-v3/update-v4 RPC routing. Database permission audit confirms service_role EXECUTE=true and anon/authenticated EXECUTE=false for both new RPCs; the legacy v2/v3 RPCs remain present. A follow-up frontend fix ensures default prize amounts are prefilled on the initial form render, not only after editing/reset. Follow-up UI commit: 4f86429b6bf18e019186bdf3926fa28bbea0b323. GitHub Pages workflow run 735 is pending; authenticated Admin UI and database amount round-trip remain pending.
+
+
+---
+
+## 2026-11-30 — Ticket Chart Serial Draws, Countdown Grid & Currency Display
+
+- **Approval:** User requested frontend improvements based on the supplied mobile screenshot.
+- **Ticket Chart:** Changed the single selected Draw banner into a chronological list of all upcoming Scheduled/Open Draws. Each Draw is labeled with a sequential display serial (DRAW 01, DRAW 02, ...), ordered by its scheduled time, and loads its own configured ticket tiers. A ticket links to Purchase with that exact Draw ID. Non-open Draws remain view-only and cannot be purchased.
+- **Countdown:** Each Draw banner now shows a four-cell DAYS/HRS/MIN/SEC countdown grid at its lower-right corner, updated every second.
+- **Currency:** Ticket card price, Prize Pool, and rank amounts use the selected wallet currency and the latest Admin exchange rate. BDT displays BDT amounts; USDT displays BDT atomic amounts converted by the configured BDT-per-USDT rate.
+- **Purchase page:** Added a selected Draw / Ticket Price / Prize Pool summary using the same shared conversion helper and active Admin rate. Existing checkout and confirmation continue to use the selected wallet currency and rate-aware display; the backend purchase request remains denominated by the selected wallet currency and does not perform an unintended wallet transfer.
+- **Files changed:** app/Ticket/Chart/page.tsx, app/Ticket/chart.css, app/Ticket/Purchase/page.tsx, app/Ticket/Purchase/page.css.
+- **Commits:** Chart page e74e62a83194e61789e786a418be55bdcd10e520; chart CSS 3d1b87fc06acb38bad6329abcfb0b2a332561b77 and eec73f29cfe076a874dd88f69039a1ea8f94588d; Purchase page 9fd9f291dee522dfe53a29b8df1b605651478669; Purchase CSS 250780fb85e28919fd19380abf19fb38266cbd98.
+- **SQL / Edge:** No SQL or Edge Function changes were needed for this frontend-only task. Existing admin exchange rate endpoint and conversion helpers were reused.
+- **Pending verification:** GitHub Actions static build/deploy, mobile browser visual check, multi-Draw ordering and timer accuracy, and BDT/USDT display comparison on both Chart and Purchase. No ticket purchase or wallet debit was performed.
