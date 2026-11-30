@@ -84,7 +84,7 @@ Deno.serve(async(req:Request)=>{
     if(error)throw error;for(const row of data??[])if(row.profile_id)winnerProfiles.add(row.profile_id);
     if(!data||data.length<1000)break;
    }
-   const tierSets:{price_bdt_atomic:number;eligible_profiles:number;required:number;missing_ranks:string[];profiles:Set<string>}[]=[];
+   const tierSets:{price_bdt_atomic:number;eligible_profiles:number;required:number;missing_ranks:string[];profiles:Set<string>;safe_eligible_profiles?:number}[]=[];
    for(const tier of [...tiers].sort((a,b)=>a.ticket_price_bdt_atomic-b.ticket_price_bdt_atomic)){
     const present=new Set((drawWinners??[]).filter(w=>w.ticket_price_bdt_atomic===tier.ticket_price_bdt_atomic).map(w=>w.winner_rank));
     const missingRanks=["first","second","third"].filter(rank=>!present.has(rank));
