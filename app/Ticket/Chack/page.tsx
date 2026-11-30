@@ -4,7 +4,7 @@ import {SiteShell} from "@/components/SiteShell";
 import "./page.css";
 const SUPABASE_URL="https://vdmvgafybznsdyfartfo.supabase.co";
 const PUBLISHABLE_KEY="sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
-type VerifyResult={verified:boolean;reason?:string;ticket_code?:string;ticket_number?:number;ticket_price_bdt_atomic?:number;ticket_source?:string;draw_id?:string;draw_name?:string;draw_at?:string;draw_status?:string;winner?:boolean;winner_rank?:string|null;prize_amount_bdt_atomic?:number|null;result_at?:string|null};
+type VerifyResult={verified:boolean;reason?:string;ticket_code?:string;ticket_numbers?:number[];ticket_price_bdt_atomic?:number;ticket_source?:string;draw_id?:string;draw_name?:string;draw_at?:string;draw_status?:string;winner?:boolean;winner_rank?:string|null;prize_amount_bdt_atomic?:number|null;result_at?:string|null};
 const money=(v:number)=>"৳"+(v/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 export default function TicketCheckPage(){
  const [drawId,setDrawId]=useState("");const [ticketCode,setTicketCode]=useState("");const [result,setResult]=useState<VerifyResult|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
@@ -26,7 +26,7 @@ export default function TicketCheckPage(){
    <div className="ticket-verify-status">{result.verified?"✓ Ticket Verified":"× Ticket Not Found"}</div>
    {result.verified?<><h2>{result.draw_name}</h2><div className="ticket-verify-grid">
     <div><small>Ticket ID</small><strong>{result.ticket_code}</strong></div>
-    <div><small>Ticket Number</small><strong>{result.ticket_number}</strong></div>
+    <div className="ticket-verify-numbers"><small>Selected Numbers (11)</small><strong>{(result.ticket_numbers||[]).join(" · ")}</strong></div>
     <div><small>Ticket Price</small><strong>{result.ticket_price_bdt_atomic?money(result.ticket_price_bdt_atomic):"—"}</strong></div>
     <div><small>Ticket Source</small><strong>{result.ticket_source==="manual"?"Manual":"Purchased"}</strong></div>
     <div><small>Draw Date</small><strong>{result.draw_at?new Date(result.draw_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"}):"—"}</strong></div>
