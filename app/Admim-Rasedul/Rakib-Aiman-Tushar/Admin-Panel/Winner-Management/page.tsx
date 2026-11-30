@@ -37,14 +37,14 @@ const parseHistoricalDate=(value:string)=>{
  return new Date(yyyy+"-"+mm+"-"+dd+"T"+String(hour).padStart(2,"0")+":"+mi+":00+06:00").toISOString();
 };
 const parseHistoricalCsv=(source:string):HistoricalInput[]=>{
- const text=source.replace(/^\\uFEFF/,"");
+ const text=source.replace(/^\uFEFF/,"");
  const records:string[][]=[];let row:string[]=[];let field="";let quoted=false;
  for(let i=0;i<text.length;i++){
   const ch=text[i];
   if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"'){quoted=false;}else{field+=ch;}continue;}
   if(ch==='"'){if(field.length)throw new Error("CSV format error: unexpected quote.");quoted=true;}
   else if(ch===','){row.push(field);field="";}
-  else if(ch==='\\n'||ch==='\\r'){if(ch==='\\r'&&text[i+1]==='\\n')i++;row.push(field);records.push(row);row=[];field="";}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);records.push(row);row=[];field="";}
   else field+=ch;
  }
  if(quoted)throw new Error("CSV format error: unclosed quoted field.");
@@ -110,7 +110,7 @@ export default function WinnerManagement(){
     <p>Template Header: winner_name, mobile, draw_name, winner_rank, ticket_price_bdt, winner_at. Date format: DD/MM/YYYY hh:mm am/pm. Rank: first / second / third.</p>
     <div className="historical-csv-actions">
      <label className="historical-file-label">Choose CSV File<input type="file" accept=".csv,text/csv" disabled={busy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setCsvMessage("");setCsvFileName("");if(file.size>1024*1024){setCsvMessage("CSV ফাইল ১ MB-এর বেশি হতে পারবে না।");e.target.value="";return;}try{const parsed=parseHistoricalCsv(await file.text());setHistoricalRows(parsed);setHistoricalPreview(null);setHistoricalBatchId("");setCsvFileName(file.name);setCsvMessage(parsed.length+"টি row পড়া হয়েছে। Preview & Validate Batch চাপলে server-side validation হবে।");}catch(err){setCsvMessage(err instanceof Error?err.message:"CSV পড়া যায়নি।");e.target.value="";}}}/></label>
-     <button type="button" className="winner-secondary" onClick={()=>{const csv="winner_name,mobile,draw_name,winner_rank,ticket_price_bdt,winner_at\\r\\nExample Winner,01712345678,BANGLADESH SUPER MEGA,first,1000,01/01/2025 12:30 am\\r\\n";const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="historical-winner-template.csv";a.click();URL.revokeObjectURL(url);}}>Download CSV Template</button>
+     <button type="button" className="winner-secondary" onClick={()=>{const csv="winner_name,mobile,draw_name,winner_rank,ticket_price_bdt,winner_at\r\nExample Winner,01712345678,BANGLADESH SUPER MEGA,first,1000,01/01/2025 12:30 am\r\n";const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="historical-winner-template.csv";a.click();URL.revokeObjectURL(url);}}>Download CSV Template</button>
     </div>
     {csvFileName&&<small className="csv-filename">Selected: {csvFileName}</small>}{csvMessage&&<div className="csv-message" role="status">{csvMessage}</div>}
    </div>
