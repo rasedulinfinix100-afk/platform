@@ -858,3 +858,30 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Verified three `profile.manual.create` audit entries were written with the batch ID and import-row references.
 - [x] No live ticket draw, ticket purchase, wallet balance, or financial ledger was changed by this import.
 - [x] No additional pilot or remaining historical records were imported.
+
+
+---
+
+## 2026-12-01 — Historical Winner Archive Reference Tickets v1
+
+### SQL and safeguards
+- [x] Added isolated table `public.historical_winner_tickets`; it is separate from live `ticket_issues`, `ticket_draws`, and `ticket_registry`.
+- [x] Added Admin-only RPC `historical_winner_ticket_generate_v1(uuid)` and public read-only verifier `historical_ticket_verify_public_v1(text)`; both are new versioned functions.
+- [x] Migration and backup: `20261201020000_historical_winner_reference_tickets_v1.sql`; fetched back from GitHub and verified byte-for-byte identical. Git blob SHA: `1242aafb5498cba625fa960e429799a6224273ac`.
+- [x] Applied the migration to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Generated three separate archive reference tickets for the three previously imported historical winners. Each has an `LTH-` Ticket ID and 11 unique generated numbers in the 1–72 range.
+- [x] Explicitly marked every reference as `system_generated_archive_reference`; audit details state `original_ticket_data_recovered=false`. These are not claimed to be the original notebook/ticket numbers.
+- [x] Read-only verification: 3 archive tickets; each contains exactly 11 distinct numbers; 0 live `ticket_issues` were created for the historical profiles.
+- [x] Function privileges verified: generator EXECUTE only for service_role; public verifier EXECUTE for anon, authenticated and service_role.
+- [x] Protected `winner_admin_create_manual_v6` fingerprint remains `ab399cf36953e58c36d0cedfb51291fa`.
+
+### Application integration
+- [x] Admin Winner Management now lists archive Ticket IDs/numbers and provides an explicit action to generate missing archive references for later historical imports.
+- [x] Public Winner Results labels generated archive numbers/IDs distinctly and displays a disclosure that they were not recovered from original records.
+- [x] Ticket verification page accepts `LTH-` archive references without requiring a live Draw ID and calls the separate read-only historical verifier.
+- [x] Updated `winner-management` Edge Function; ACTIVE version 19, `verify_jwt=false` preserved. Admin actions still require verified Bearer token and Admin role.
+- [ ] GitHub Actions build / Pages deployment and authenticated browser verification remain pending.
+- [ ] Verify public ticket lookup in browser and inspect the actual public API response for absence of personal/private fields.
+- [ ] CSV file upload is not implemented in this release; current Admin importer remains the existing editable multi-row batch UI. No CSV capability is claimed.
+- [x] No live draw, live ticket, purchase, wallet balance, or financial ledger was changed by archive reference generation.
+- [x] No existing SQL function was replaced, altered, dropped, or renamed.
