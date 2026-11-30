@@ -143,3 +143,24 @@
 .ticket-draw-banner .ticket-countdown{display:grid;grid-template-columns:repeat(4,minmax(24px,1fr));align-items:center;justify-items:center;min-width:150px;gap:3px}
 .ticket-draw-banner .ticket-countdown-unit{min-width:0}
 @media(max-width:380px){.ticket-draw-banner .ticket-countdown{grid-template-columns:repeat(4,minmax(19px,1fr));min-width:126px;gap:2px}}
+
+
+/* Final layout: Draw information and timer live on each ticket artwork.
+   There is no separate Draw banner card. */
+.ticket-draw-section{display:contents}
+.ticket-draw-list{display:grid;gap:14px}
+.ticket-draw-banner{display:none!important}
+.ticket-chart-card{margin:0}
+.ticket-chart-draw-serial{position:absolute;z-index:3;top:49%;right:3%;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;border:1px solid #c5a04e;border-radius:5px;background:#041a27df;color:#f8e5ad;font-size:clamp(6px,1.25vw,9px);font-weight:850;letter-spacing:.04em}
+.ticket-chart-card>.ticket-countdown{right:3%;bottom:5%;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(18px,1fr));justify-items:center;align-items:center;gap:2px;width:38%;min-width:0;padding:4px 5px;border:1px solid rgba(255,213,105,.95);border-radius:6px;background:rgba(3,16,32,.88);box-shadow:0 0 8px rgba(255,190,64,.2);color:#fff7df}
+.ticket-chart-card>.ticket-countdown .ticket-countdown-unit strong{font-size:clamp(8px,1.7vw,13px)}
+.ticket-chart-card>.ticket-countdown .ticket-countdown-unit small{font-size:clamp(5px,.9vw,7px)}
+.ticket-chart-card>.ticket-chart-ranks{right:42%!important;bottom:5%!important;left:3%!important;max-width:53%!important;font-size:clamp(5px,1.1vw,8px)!important}
+.ticket-chart-card>.ticket-chart-status{top:8%;right:3%;left:auto}
+@media(max-width:380px){
+ .ticket-chart-card>.ticket-countdown{width:41%;gap:1px;padding:3px}
+ .ticket-chart-card>.ticket-countdown .ticket-countdown-unit strong{font-size:8px}
+ .ticket-chart-card>.ticket-countdown .ticket-countdown-unit small{font-size:5px}
+ .ticket-chart-card>.ticket-chart-ranks{max-width:50%!important;font-size:5px!important}
+ .ticket-chart-draw-serial{max-width:45%;font-size:5px}
+}
