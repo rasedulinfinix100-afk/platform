@@ -699,3 +699,38 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Deployed and fetched back Supabase Edge Function `winner-management` v14 (ACTIVE); confirmed old error text and legacy regex are absent from deployed source.
 - [x] Normalization checks passed for `+8801752555369`, `01752555369`, `8801752555369`, and `+880 1752-555369`; invalid operator and length rejected.
 - [ ] Authenticated Admin browser submit test remains pending; no real winner was created.
+
+
+---
+
+## 2026-11-30 — Public Winner Results Page (user-approved)
+
+### Frontend
+- [x] Replaced the sample Winner Results placeholder with a responsive public results page.
+- [x] Added the seven configured Ticket Price selectors (৳10, ৳20, ৳50, ৳100, ৳200, ৳500, ৳1000) and the three Winner Rank selectors.
+- [x] Results are requested only after both Ticket Price and Winner Rank are selected.
+- [x] Displays Winner Name, all ticket numbers, Ticket ID, Ticket Price, Prize Amount, Draw Name and Draw Date.
+- [x] Shows all matching Draw records in chronological order; empty result state is “No Winner Found”.
+- [x] Frontend contains only the Supabase publishable key, which is intended for public client use; no service-role key, admin token, SQL access or write action is present.
+
+### Edge Function and privacy boundary
+- [x] Added `public.winners.list` to the existing `winner-management/index.ts`; no separate Edge Function was created.
+- [x] Public action is handled before the existing Admin Bearer-token gate; all existing Admin actions remain behind the original authentication and `app_metadata.role === admin` checks.
+- [x] Server validates Ticket Price against the seven allowed atomic values and Winner Rank against first/second/third.
+- [x] Backend reads only the matching winners and the minimum related fields; public response is explicitly allowlisted.
+- [x] Public response excludes mobile, email, profile ID, notes, purchase ID, internal winner ID, audit information and other private fields.
+- [x] Public action is read-only. It contains no insert, update, delete or RPC call.
+- [x] Deployed `winner-management` ACTIVE version 15 with the existing `verify_jwt=false` setting retained; the public action does not require a user session and Admin actions still validate Bearer token and Admin role inside the handler.
+
+### SQL and safeguards
+- [x] No SQL schema change was required; no migration was created or applied.
+- [x] No existing SQL Function, Trigger, Policy or table was modified, replaced, dropped or renamed.
+- [x] No SQL backup was fabricated because no SQL was changed.
+- [ ] Verify the public API response against live records and confirm private fields are absent from the actual network response.
+- [ ] Run GitHub Actions build and confirm GitHub Pages deployment; perform mobile browser visual verification.
+- [ ] Confirm the complete result archive if more than 5,000 matching records exist; current endpoint intentionally caps one response at 5,000 records and reports `has_more`.
+
+### GitHub commits
+- Edge Function source: `be7145225c03e17d88673e81f7113177373228d6`
+- Winner Results page: `57566366c2ade923cd15ca71ec6b0983f2877678`
+- Winner Results CSS: `b609c3a0b587e15c9b4501519fa4024f631b5501`
