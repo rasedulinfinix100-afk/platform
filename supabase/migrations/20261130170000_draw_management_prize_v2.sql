@@ -255,6 +255,9 @@ begin
   if not found then raise exception 'ticket_draw_unavailable'; end if;
   select * into v_prize from public.ticket_draw_prizes where draw_id=p_draw_id and ticket_price_bdt_atomic=p_ticket_price_bdt_atomic;
   if not found then raise exception 'ticket_price_unavailable_for_draw'; end if;
+  if not exists(select 1 from public.ticket_price_tiers t where t.price_bdt_atomic=p_ticket_price_bdt_atomic and t.enabled=true) then
+    raise exception 'ticket_price_disabled';
+  end if;
 
   v_numbers_count:=cardinality(p_numbers);
   if v_numbers_count<>v_draw.numbers_per_purchase
