@@ -558,3 +558,16 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - **Commits:** Chart page e74e62a83194e61789e786a418be55bdcd10e520; chart CSS 3d1b87fc06acb38bad6329abcfb0b2a332561b77 and eec73f29cfe076a874dd88f69039a1ea8f94588d; Purchase page 9fd9f291dee522dfe53a29b8df1b605651478669; Purchase CSS 250780fb85e28919fd19380abf19fb38266cbd98.
 - **SQL / Edge:** No SQL or Edge Function changes were needed for this frontend-only task. Existing admin exchange rate endpoint and conversion helpers were reused.
 - **Pending verification:** GitHub Actions static build/deploy, mobile browser visual check, multi-Draw ordering and timer accuracy, and BDT/USDT display comparison on both Chart and Purchase. No ticket purchase or wallet debit was performed.
+
+
+---
+
+## 2026-11-30 — Ticket Image Timer Layout & Currency Audit
+
+- **User correction:** Remove separate Draw banner cards. Countdown must be overlaid directly on the existing ticket artwork images.
+- **Frontend change:** Removed standalone Draw banner markup. Each ticket image now carries the Draw serial/name overlay and its own four-cell DAYS/HRS/MIN/SEC countdown at the lower-right. Ticket artwork remains the banner; one Draw's tiers share the same Draw target time. CSS hides the obsolete standalone banner and preserves chronological Draw grouping.
+- **Currency audit — active Admin rate:** Supabase currently returns rate_bdt_per_usdt = 1.000000 (active rate ID d1c2b12c-2daf-458c-8b4b-f159ab64b8bf, updated 2026-11-30 02:58:42 UTC). This means the configured system currently treats 1 USDT as ৳1, so displayed USDT values are numerically equal to BDT values. This is the immediate reason the user's expected BDT-to-USDT display appears wrong. Do not silently alter this Admin-controlled rate; the correct BDT amount per 1 USDT must be confirmed/set in Admin App Settings.
+- **Conversion code audit:** Shared frontend helper converts BDT atomic (paisa) to BDT by /100 and USDT by /100/rate_bdt_per_usdt. Purchase RPC ticket_purchase_create_v2 independently charges USDT as (ticket price BDT / rate_bdt_per_usdt) * 1,000,000 atomic USDT, records rate snapshot and charges the selected currency wallet. BDT purchases charge BDT atomic directly. The conversion formulas are consistent; the active configured rate is currently 1.000000. No test purchase or wallet debit was made.
+- **SQL / database / Edge:** No SQL, migration, Edge Function, or existing financial RPC was modified for this task.
+- **Latest code commits:** Chart page 499bb49f3053f9e18db0b6171ac3a44e35c453c9; chart CSS 0a526f1e24fbfc4da3bcc1f5b047871f3b7b7ded.
+- **Pending:** GitHub Actions build/deploy and visual confirmation on mobile. Correct Admin exchange rate remains to be confirmed by user; no rate was changed.
