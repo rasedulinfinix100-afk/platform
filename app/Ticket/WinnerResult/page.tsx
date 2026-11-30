@@ -32,6 +32,7 @@ type WinnerRecord = {
   winner_rank: string;
   draw_name: string;
   draw_at: string;
+  historical?: boolean;
 };
 
 const money = (atomic: number | null | undefined) =>
@@ -185,14 +186,14 @@ export default function WinnerResultPage() {
                     <span className="winner-serial">#{String(index + 1).padStart(3, "0")}</span>
                     <span className="winner-prize">{money(winner.prize_amount_bdt_atomic)}</span>
                   </div>
-                  <h3>{winner.winner_name}</h3>
+                  <h3>{winner.winner_name}</h3>{winner.historical && <span className="winner-historical-label">Historical Record</span>}
                   <div className="winner-record-grid">
-                    <div><span>Ticket Number</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : "—"}</strong></div>
-                    <div><span>Ticket ID</span><strong className="winner-ticket-id">{winner.ticket_id || "—"}</strong></div>
+                    <div><span>Ticket Number</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? "Not recorded (historical)" : "—"}</strong></div>
+                    <div><span>Ticket ID</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? "Not available (historical)" : "—")}</strong></div>
                     <div><span>Ticket Price</span><strong>{money(winner.ticket_price_bdt_atomic)}</strong></div>
                     <div><span>Draw</span><strong>{winner.draw_name}</strong></div>
                   </div>
-                  <div className="winner-draw-date"><span>Draw Date</span><strong>{dateLabel(winner.draw_at)}</strong></div>
+                  <div className="winner-draw-date"><span>{winner.historical ? "Winner Date" : "Draw Date"}</span><strong>{dateLabel(winner.draw_at)}</strong></div>
                 </article>
               ))}
             </div>
