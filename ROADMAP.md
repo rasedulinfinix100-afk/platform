@@ -905,3 +905,24 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] GitHub Actions build/deploy and Admin browser test with a real sample CSV remain pending.
 - [ ] Verify malformed CSV, duplicate mobile, invalid date, and 201-row rejection in the deployed Admin UI.
 - [ ] No historical CSV has been imported by this UI change.
+
+
+---
+
+## 2026-12-01 — Atomic Historical Import + Archive Ticket Generation v3
+
+### Root cause and implementation
+- [x] Confirmed the CSV Import action called `historical_winner_import_commit_v2`, which created profiles and historical winner rows but did not create archive ticket rows.
+- [x] Added new additive RPC `public.historical_winner_import_commit_v3(uuid, uuid)`; v1 and v2 remain untouched.
+- [x] v3 creates Profile + Historical Winner + LTH archive Ticket ID + 11 distinct generated numbers + audit records + imported batch state in one transaction. Any failure rolls back the entire import.
+- [x] Every generated reference is marked `system_generated_archive_reference`; audit explicitly records `original_ticket_data_recovered=false`.
+- [x] Function uses an empty search_path, verifies `raw_app_meta_data.role=admin`, and EXECUTE is granted only to `service_role`.
+- [x] Exact migration and SQL backup: `20261201030000_historical_winner_import_commit_v3.sql`; fetched both from GitHub and verified byte-for-byte identical, blob SHA `e211836bd4306291fd075031e4edced70c5c68da`.
+- [x] Applied migration to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Updated Winner Management Edge Function to call v3 for every new historical batch import.
+- [x] Removed the separate “Generate Missing Archive References” UI action; the imported history view now explains that reference tickets are generated during import.
+- [ ] Generate archive references for the 27 previously imported winners that currently have no ticket rows.
+- [ ] Deploy the updated `winner-management` Edge Function and verify the active version.
+- [ ] Verify a future import end-to-end, including rollback behavior, in a safe test batch before relying on production use.
+- [ ] Run GitHub Pages build and Admin browser verification.
+- [x] No existing SQL function was replaced, altered, dropped, or renamed; no branch was created.
