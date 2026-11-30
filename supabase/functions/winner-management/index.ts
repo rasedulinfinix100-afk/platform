@@ -176,13 +176,8 @@ Deno.serve(async(req:Request)=>{
   if(action==="historical.batch.import"){
    const batchId=clean(body.batch_id,36);
    if(!/^[0-9a-f-]{36}$/i.test(batchId))return reply({error:"Select a valid import batch."},400,origin);
-   const {data,error:resultError}=await db.rpc("historical_winner_import_commit_v2",{p_batch_id:batchId,p_actor_user_id:user.id});
+   const {data,error:resultError}=await db.rpc("historical_winner_import_commit_v3",{p_batch_id:batchId,p_actor_user_id:user.id});
    if(resultError)throw resultError;
-   return reply({result:data},200,origin);
-  }
-  if(action==="historical.tickets.generate"){
-   const {data,error}=await db.rpc("historical_winner_ticket_generate_v1",{p_actor_user_id:user.id});
-   if(error)throw error;
    return reply({result:data},200,origin);
   }
   if(action==="historical.winners.list"){
