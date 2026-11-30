@@ -571,3 +571,38 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - **SQL / database / Edge:** No SQL, migration, Edge Function, or existing financial RPC was modified for this task.
 - **Latest code commits:** Chart page 499bb49f3053f9e18db0b6171ac3a44e35c453c9; chart CSS 0a526f1e24fbfc4da3bcc1f5b047871f3b7b7ded.
 - **Pending:** GitHub Actions build/deploy and visual confirmation on mobile. Correct Admin exchange rate remains to be confirmed by user; no rate was changed.
+
+
+---
+
+## 2026-11-30 — Per-Draw Winner Control Center (approved implementation)
+
+### Frontend changes
+- [x] Added a Winner Control section inside each Closed Draw's Manage modal in Draw Management.
+- [x] Added a read-only Winner Eligibility pre-check action and a disabled-until-ready Random Winner button.
+- [x] Per-Draw action feedback is stored and displayed inside the corresponding Draw modal; Sales Close explicitly reports that winner selection is still pending.
+- [x] The Draw modal refreshes its selected Draw record after status changes so the Winner Control appears immediately after Sales Close.
+- [x] Winner Management no longer exposes a separate Random Winner selector; it retains Manual Profile, Manual Winner, Winner History and SQL Safety Guard, with a shortcut back to Draw Management.
+- [x] App Settings source was inspected: it contains Currency Settings and Rate Audit History only; no Random Winner action exists in the current repository source.
+
+### Eligibility pre-check and backend
+- [x] Added authenticated Admin-only `winner.random.precheck` action to `winner-management` Edge Function. It reads Draw status, configured prize tiers, existing winners and purchased ticket profiles; it does not create winners or update database records.
+- [x] Pre-check applies the lifetime single-winner exclusion and checks distinct profiles across tiers using a matching pass so one profile is not counted toward multiple ranks.
+- [x] Random selection continues to use the existing `winner_admin_pick_random_v4` RPC. The existing picker remains the final authority and safely rechecks eligibility at execution time.
+- [x] Deployed `winner-management` ACTIVE version 8 with `verify_jwt=false` retained because the function validates the Bearer token and Admin role internally.
+- [x] No SQL, migration, table, index, Financial RPC, or existing Winner RPC was changed or executed for this phase.
+
+### Commits
+- Draw Management UI: `220d1454cf23dc5f753455aa912f15414a7553f1`
+- Draw modal refresh/status synchronization: `16becc86e03e60cd96c003305c92d40d40519944`
+- Draw Management styles: `3661e8b137c7dc87fbdec36e8de21c30ac546391`
+- Winner Management UI: `33ff8bcd9cc95295fa52ed18a799f2be9860d51b`
+- Winner Management styles: recorded in the following implementation verification update.
+- Winner Management Edge Function source: `73ef6ad101138d23a47787eb6e228229ef88483d`
+
+### Verification still required
+- [ ] Run the repository's production build / GitHub Actions workflow and inspect TypeScript/build errors.
+- [ ] Verify deployed Edge Function version 8 and test pre-check using an authenticated Admin session.
+- [ ] Verify a Closed Draw with insufficient eligible profiles stays Closed and creates no winners.
+- [ ] Verify a sufficiently eligible isolated test Draw can be selected and becomes Drawn; do not use a live customer wallet or production ticket purchases for testing.
+- [ ] Confirm GitHub Pages deployment only after the build succeeds.
