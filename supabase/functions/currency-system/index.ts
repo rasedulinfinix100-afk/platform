@@ -74,11 +74,24 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, rate: result });
     }
     if (action === "ticket.tiers.list") {
-      const { data, error } = await db.from("ticket_price_tiers")
-        .select("price_bdt_atomic,prize_pool_bdt_atomic,enabled")
-        .eq("enabled", true).order("price_bdt_atomic");
-      if (error) throw error;
-      return json({ ok: true, tiers: data ?? [], rate: await activeRate() });
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("draw_required");
+      const [{ data: configs, error: configError }, { data: enabledTiers, error: tierError }] = await Promise.all([
+        db.from("ticket_draw_prizes").select("ticket_price_bdt_atomic,prize_pool_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic").eq("draw_id", drawId).order("ticket_price_bdt_atomic"),
+        db.from("ticket_price_tiers").select("price_bdt_atomic").eq("enabled", true),
+      ]);
+      if (configError) throw configError;
+      if (tierError) throw tierError;
+      const enabled = new Set((enabledTiers ?? []).map((x) => x.price_bdt_atomic));
+      const tiers = (configs ?? []).filter((x) => enabled.has(x.ticket_price_bdt_atomic)).map((x) => ({
+        price_bdt_atomic: x.ticket_price_bdt_atomic,
+        prize_pool_bdt_atomic: x.prize_pool_bdt_atomic,
+        first_prize_bdt_atomic: x.first_prize_bdt_atomic,
+        second_prize_bdt_atomic: x.second_prize_bdt_atomic,
+        third_prize_bdt_atomic: x.third_prize_bdt_atomic,
+        enabled: true,
+      }));
+      return json({ ok: true, tiers, rate: await activeRate() });
     }
     if (action === "ticket.draws.list") {
       const { data, error } = await db.from("ticket_draws")
@@ -95,8 +108,9 @@ Deno.serve(async (req: Request) => {
       if (name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime()) || drawAt.getTime() <= Date.now()) {
         throw new Error("invalid_draw_configuration");
       }
-      const data = await rpc("currency_admin_create_draw", {
-        p_actor_user_id: user.id, p_draw_name: name, p_draw_at: drawAt.toISOString(),
+      const prizes = Array.isArray(body.prizes) ? body.prizes : [];
+      const data = await rpc("currency_admin_create_draw_v2", {
+        p_actor_user_id: user.id, p_draw_name: name, p_draw_at: drawAt.toISOString(), p_prizes: prizes,
       });
       return json({ ok: true, draw: data }, 201);
     }
@@ -107,10 +121,42 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["open", "closed", "cancelled"].includes(String(status))) {
         throw new Error("invalid_draw_status");
       }
-      const data = await rpc("currency_admin_set_draw_status", {
+      const data = await rpc("currency_admin_set_draw_status_v2", {
         p_actor_user_id: user.id, p_draw_id: drawId, p_status: String(status),
       });
       return json({ ok: true, draw: data });
+    }
+    if (action === "admin.ticket.draws.manage.list") {
+      adminOnly();
+      const { data, error } = await db.from("ticket_draws")
+        .select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase,ticket_draw_prizes(ticket_price_bdt_atomic,prize_pool_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)")
+        .order("draw_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return json({ ok: true, draws: data ?? [] });
+    }
+    if (action === "admin.ticket.draw.update") {
+      adminOnly();
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      const name = typeof body.draw_name === "string" ? body.draw_name.trim() : "";
+      const drawAt = typeof body.draw_at === "string" ? new Date(body.draw_at) : new Date(NaN);
+      const prizes = Array.isArray(body.prizes) ? body.prizes : [];
+      if (!/^[0-9a-f-]{36}$/i.test(drawId) || name.length < 3 || name.length > 100 || !Number.isFinite(drawAt.getTime())) {
+        throw new Error("invalid_draw_configuration");
+      }
+      const data = await rpc("currency_admin_update_draw_v2", {
+        p_actor_user_id: user.id, p_draw_id: drawId, p_draw_name: name,
+        p_draw_at: drawAt.toISOString(), p_prizes: prizes,
+      });
+      return json({ ok: true, draw: data });
+    }
+    if (action === "admin.ticket.draw.duplicate") {
+      adminOnly();
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("invalid_draw_id");
+      const data = await rpc("currency_admin_duplicate_draw_next_day", {
+        p_actor_user_id: user.id, p_source_draw_id: drawId,
+      });
+      return json({ ok: true, draw: data }, 201);
     }
     if (action === "ticket.sold-numbers") {
       const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
@@ -132,7 +178,7 @@ Deno.serve(async (req: Request) => {
         throw new Error("invalid_ticket_numbers");
       }
       if (key.length < 8 || key.length > 120) throw new Error("invalid_idempotency_key");
-      const result = await rpc("ticket_purchase_create", {
+      const result = await rpc("ticket_purchase_create_v2", {
         p_user_id: user.id, p_draw_id: drawId, p_ticket_price_bdt_atomic: price,
         p_currency: currency, p_numbers: numbers, p_idempotency_key: key,
       });
