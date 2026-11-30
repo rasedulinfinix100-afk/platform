@@ -597,7 +597,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Draw modal refresh/status synchronization: `16becc86e03e60cd96c003305c92d40d40519944`
 - Draw Management styles: `3661e8b137c7dc87fbdec36e8de21c30ac546391`
 - Winner Management UI: `33ff8bcd9cc95295fa52ed18a799f2be9860d51b`
-- Winner Management styles: recorded in the following implementation verification update.
+- Winner Management styles: `645c5885e7a91cb37ce157abb1d0d8929f17c204`.
 - Winner Management Edge Function source: `73ef6ad101138d23a47787eb6e228229ef88483d`
 
 ### Verification still required
