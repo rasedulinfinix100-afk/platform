@@ -2,9 +2,7 @@
 -- Additive-only schema. Does not alter, replace, drop, or rename existing SQL functions.
 -- Historical rows intentionally do not fabricate ticket numbers or link to a future live draw.
 
-create schema if not exists private;
-
-create table if not exists private.historical_winner_import_batches (
+create table if not exists public.historical_winner_import_batches (
   id uuid primary key default gen_random_uuid(),
   source_label text not null default 'handwritten_notebook',
   status text not null default 'draft'
@@ -18,9 +16,9 @@ create table if not exists private.historical_winner_import_batches (
   check (imported_count <= row_count)
 );
 
-create table if not exists private.historical_winner_import_rows (
+create table if not exists public.historical_winner_import_rows (
   id uuid primary key default gen_random_uuid(),
-  batch_id uuid not null references private.historical_winner_import_batches(id) on delete cascade,
+  batch_id uuid not null references public.historical_winner_import_batches(id) on delete cascade,
   row_number integer not null check (row_number > 0),
   raw_input jsonb not null,
   winner_name text,
@@ -38,10 +36,10 @@ create table if not exists private.historical_winner_import_rows (
   unique (batch_id, row_number)
 );
 
-create table if not exists private.historical_winners (
+create table if not exists public.historical_winners (
   id uuid primary key default gen_random_uuid(),
-  batch_id uuid not null references private.historical_winner_import_batches(id) on delete restrict,
-  import_row_id uuid not null unique references private.historical_winner_import_rows(id) on delete restrict,
+  batch_id uuid not null references public.historical_winner_import_batches(id) on delete restrict,
+  import_row_id uuid not null unique references public.historical_winner_import_rows(id) on delete restrict,
   profile_id uuid not null references public.profiles(id) on delete restrict,
   winner_name text not null check (length(btrim(winner_name)) between 2 and 120),
   mobile text not null check (mobile ~ '^\+8801[3-9][0-9]{8}$'),
@@ -57,24 +55,22 @@ create table if not exists private.historical_winners (
 );
 
 create index if not exists historical_winner_import_rows_batch_status_idx
-  on private.historical_winner_import_rows (batch_id, status, row_number);
+  on public.historical_winner_import_rows (batch_id, status, row_number);
 create index if not exists historical_winners_winner_at_idx
-  on private.historical_winners (winner_at desc);
+  on public.historical_winners (winner_at desc);
 create index if not exists historical_winners_ticket_rank_idx
-  on private.historical_winners (ticket_price_bdt_atomic, winner_rank, winner_at desc);
+  on public.historical_winners (ticket_price_bdt_atomic, winner_rank, winner_at desc);
 
-alter table private.historical_winner_import_batches enable row level security;
-alter table private.historical_winner_import_rows enable row level security;
-alter table private.historical_winners enable row level security;
+alter table public.historical_winner_import_batches enable row level security;
+alter table public.historical_winner_import_rows enable row level security;
+alter table public.historical_winners enable row level security;
 
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
 revoke all on all tables in schema private from public, anon, authenticated;
 grant select, insert, update, delete on
-  private.historical_winner_import_batches,
-  private.historical_winner_import_rows,
-  private.historical_winners
+  public.historical_winner_import_batches,
+  public.historical_winner_import_rows,
+  public.historical_winners
 to service_role;
 
-comment on table private.historical_winners is
+comment on table public.historical_winners is
   'Verified historical winner records. Ticket numbers are intentionally not stored when the original notebook did not provide them; do not link these rows to a current/future ticket_draws record.';
