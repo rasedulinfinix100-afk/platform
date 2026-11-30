@@ -376,3 +376,23 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Confirmed all three existing registered profile rows were mapped to `auth_user_id=id`; no manual profile or winner test rows were inserted.
 - [x] Confirmed `ticket_winners` grants no table privileges to anon/authenticated; service_role retains required access.
 - [x] Rechecked protected Financial function hashes after both Winner migrations; all three tracked baseline hashes still match.
+
+
+### 2026-11-30 — Manual Profile + Winner dates v2 (additive)
+
+- **Area:** Winner Management / Manual Profile creation
+- **Approval:** User explicitly asked to start the remaining Winner Management work.
+- **Files changed:**
+  - `supabase/sql-backups/20261130060007_winner_manual_dates_v2.sql`
+  - `supabase/migrations/20261130060007_winner_manual_dates_v2.sql`
+  - `supabase/functions/winner-management/index.ts`
+  - `app/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Winner-Management/page.tsx`
+  - This roadmap.
+- **Database change:** Added nullable `ticket_winners.result_at` and a new `winner_admin_create_manual_v2` function. The new function accepts and stores `profiles.created_at`, `ticket_winners.winner_at`, and `ticket_winners.result_at` independently. It inserts the manual profile and manual winner in one database transaction, records the acting Admin and supplied dates in `admin_audit_log`, validates mobile/email formats, rejects duplicate mobile/email values, and requires an Admin app-metadata role.
+- **Compatibility:** Existing `winner_admin_create_manual`, `winner_admin_pick_random`, and all Financial Functions were not replaced or edited by this migration. The new function is a separate name/version; it is not granted to `anon` or `authenticated`, only `service_role`.
+- **Backup discipline:** The exact SQL backup was committed before migration execution. Backup and migration Git blob SHA are identical: `2d75a22602de28990cbb5a94b6ad05fe830b8cf8`. The migration was applied successfully; Supabase migration history records version `20261130060007`, and the repository migration/backup filenames were aligned to that version.
+- **Edge Function:** `winner-management` deployed ACTIVE at version 2. It continues to validate the bearer token with `auth.getUser` and checks `app_metadata.role === admin` before any action. The new manual create action calls only the new v2 RPC.
+- **Admin UI:** Manual Profile + Winner form now requires three separate Bangladesh date/time inputs: Profile Created, Winner Date, and Draw/Result Date. Winner History displays the profile creation date and result date. The SQL Safety Guard is explicitly inspection-only; raw SQL execution and Force Run remain disabled. Function/procedure DDL patterns are blocked with a warning.
+- **Verification performed:** Confirmed the new result column and v2 function exist; service_role has EXECUTE while authenticated and anon do not; both original winner functions remain present; Edge Function version 2 is ACTIVE; migration/backup contents are byte-identical.
+- **Not yet end-to-end verified:** No real manual profile/winner was created as a test. The published GitHub Pages build, authenticated Admin form submission, exact timezone round-trip, direct Supabase Table Editor workflow, duplicate handling under concurrent requests, and SQL guard bypass-resistance still need dedicated tests. RLS advisor continues to report enabled-without-policy on `ticket_winners`; privileged Edge Function access currently uses service_role after its own Admin check.
+- **Remaining risks / next action:** Run repository build/CI and authenticated UI tests with a dedicated test account and disposable test data. Review whether Table Editor direct row edits need a separate controlled audit trigger/workflow; do not loosen RLS or expose service_role. Keep the SQL guard inspection-only unless a narrowly allowlisted, transaction-safe operation API is separately implemented.
