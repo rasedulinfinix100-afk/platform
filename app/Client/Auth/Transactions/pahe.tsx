@@ -7,6 +7,8 @@ import {PremiumIcon} from "@/components/PremiumIcon";
 import {financialRequest,fromAtomic,type FinancialRecord} from "@/lib/financialApi";
 import "./pahe.css";
 
+type UsdtHistoryRecord=FinancialRecord & {history_type:"Deposit"|"Withdrawal"};
+
 const actions=[
  {label:"Deposit",href:"/Client/Wallets/Deposit/",icon:"deposit" as const},
  {label:"Withdrawal",href:"/Client/Wallets/Withdrawal/",icon:"withdrawal" as const},
@@ -15,7 +17,7 @@ const actions=[
 
 export default function TransactionsContent(){
  const [showUsdt,setShowUsdt]=useState(false);
- const [records,setRecords]=useState<FinancialRecord[]>([]);
+ const [records,setRecords]=useState<UsdtHistoryRecord[]>([]);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
  const loadUsdtHistory=useCallback(async()=>{
