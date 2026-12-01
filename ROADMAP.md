@@ -941,3 +941,18 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Validation errors and duplicates are sorted to the top of the editable row list after preview; each flagged row shows its validation message and can be edited or removed.
 - [x] Kept Add Record and validation controls close to the CSV area; mobile layout retains three compact top controls and stacks the CSV actions.
 - [ ] Verify GitHub Actions Pages build and visually test the mobile Admin page after deployment.
+
+
+## 2026-12-01 — Public Winner Results Page UX + Pagination
+
+- [x] Removed the RESULT ARCHIVE label, selected rank/ticket-price archive heading, and winner-count heading from the results list.
+- [x] Removed the numbered `#000`-style serial label from each winner card.
+- [x] Removed the generated archive-reference disclosure paragraph and the separate Historical Record badge from the public card; generated reference numbers/IDs remain visibly distinguished by their field labels.
+- [x] Changed public winner ordering to newest draw date first, with descending result/winner timestamps as query ordering.
+- [x] Changed public winner pagination to 10 records per page; the existing Load more control requests the next 10 and is hidden when no further records exist.
+- [x] Updated the button label to `Load more...`.
+- [x] Updated only the Winner Results page and the public list branch of the existing winner-management Edge Function; no SQL, tables, policies, or database functions were changed.
+- [ ] Deploy the updated `winner-management` Edge Function and verify that the active deployed version returns newest-first results in pages of 10.
+- [ ] Run GitHub Pages build and verify the Winner Results page on mobile and desktop.
+- [ ] Confirm the Load more control disappears after the final result page.
+- [x] No branch was created; changes were committed directly to `main`.
