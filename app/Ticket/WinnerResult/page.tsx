@@ -174,10 +174,6 @@ export default function WinnerResultPage() {
 
       {price !== null && rank !== null && !loading && !error && (
         <section className="winner-list-section" aria-live="polite">
-          <div className="winner-list-heading">
-            <div><span className="winner-results-eyebrow">RESULT ARCHIVE</span><h2>{RANKS.find((item) => item.value === rank)?.label} · {TICKET_PRICES.find((item) => item.atomic === price)?.label}</h2></div>
-            <span className="winner-count">{winners.length} {winners.length === 1 ? "Winner" : "Winners"}</span>
-          </div>
           {winners.length === 0 ? (
             <div className="winner-empty-state winner-no-results">No Winner Found</div>
           ) : (
@@ -185,24 +181,22 @@ export default function WinnerResultPage() {
               {winners.map((winner, index) => (
                 <article className="winner-record-card" key={winner.ticket_id || index}>
                   <div className="winner-record-top">
-                    <span className="winner-serial">#{String(index + 1).padStart(3, "0")}</span>
                     <span className="winner-prize">{money(winner.prize_amount_bdt_atomic)}</span>
                   </div>
-                  <h3>{winner.winner_name}</h3>{winner.historical && <span className="winner-historical-label">Historical Record</span>}
+                  <h3>{winner.winner_name}</h3>
                   <div className="winner-record-grid">
                     <div><span>{winner.generated_reference ? "Generated Archive Numbers" : "Ticket Number"}</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? "Not recorded (historical)" : "—"}</strong></div>
                     <div><span>{winner.generated_reference ? "Archive Reference ID" : "Ticket ID"}</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? "Not available (historical)" : "—")}</strong></div>
                     <div><span>Ticket Price</span><strong>{money(winner.ticket_price_bdt_atomic)}</strong></div>
                     <div><span>Draw</span><strong>{winner.draw_name}</strong></div>
                   </div>
-                  {winner.generated_reference && <p className="winner-historical-reference-note">System-generated archive reference only. These numbers and ID were not recovered from the original notebook or ticket.</p>}
                   <div className="winner-draw-date"><span>{winner.historical ? "Winner Date" : "Draw Date"}</span><strong>{dateLabel(winner.draw_at)}</strong></div>
                 </article>
               ))}
             </div>
           )}
           {hasMore && <button type="button" className="winner-load-more" onClick={loadMore} disabled={loadingMore}>
-            {loadingMore ? "Loading…" : "Load More Winners"}
+            {loadingMore ? "Loading…" : "Load more..."}
           </button>}
         </section>
       )}
