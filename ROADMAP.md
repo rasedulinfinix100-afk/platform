@@ -952,7 +952,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Changed public winner pagination to 10 records per page; the existing Load more control requests the next 10 and is hidden when no further records exist.
 - [x] Updated the button label to `Load more...`.
 - [x] Updated only the Winner Results page and the public list branch of the existing winner-management Edge Function; no SQL, tables, policies, or database functions were changed.
-- [ ] Deploy the updated `winner-management` Edge Function and verify that the active deployed version returns newest-first results in pages of 10.
+- [x] Deployed the updated `winner-management` Edge Function to Supabase; active version 21 verified with `verify_jwt=false`, 10-record pagination, and newest-first sorting.
 - [ ] Run GitHub Pages build and verify the Winner Results page on mobile and desktop.
 - [ ] Confirm the Load more control disappears after the final result page.
 - [x] No branch was created; changes were committed directly to `main`.
