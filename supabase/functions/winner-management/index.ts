@@ -33,13 +33,13 @@ Deno.serve(async(req:Request)=>{
   if(!["first","second","third"].includes(rank))return reply({error:"invalid_winner_rank"},400,origin);
   if(typeof page!=="number"||!Number.isSafeInteger(page)||page<0||page>100000)return reply({error:"invalid_page"},400,origin);
   try{
-   const pageSize=100;
+   const pageSize=10;
    const end=(page+1)*pageSize-1;
    const [{data:winners,error,count},{data:historicalRows,error:historicalError,count:historicalCount}]=await Promise.all([
     db.from("ticket_winners").select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic",{count:"exact"})
-     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("result_at",{ascending:true}).order("winner_at",{ascending:true}).range(0,end),
+     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("result_at",{ascending:false}).order("winner_at",{ascending:false}).range(0,end),
     db.from("historical_winners").select("id,winner_name,draw_name,ticket_price_bdt_atomic,winner_rank,winner_at,prize_amount_bdt_atomic",{count:"exact"})
-     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("winner_at",{ascending:true}).range(0,end)
+     .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("winner_at",{ascending:false}).range(0,end)
    ]);
    if(error)throw error;if(historicalError)throw historicalError;
    const rows=winners??[];
@@ -92,7 +92,7 @@ Deno.serve(async(req:Request)=>{
      reference_source:ticket?.reference_source??null
     };
    });
-   const combined=[...livePublicWinners,...oldPublicWinners].sort((a,b)=>new Date(a.draw_at).getTime()-new Date(b.draw_at).getTime());
+   const combined=[...livePublicWinners,...oldPublicWinners].sort((a,b)=>new Date(b.draw_at).getTime()-new Date(a.draw_at).getTime());
    const publicWinners=combined.slice(page*pageSize,(page+1)*pageSize);
    const hasMore=(count??0)+(historicalCount??0)>combined.length;
    return reply({winners:publicWinners,has_more:hasMore,page},200,origin);
