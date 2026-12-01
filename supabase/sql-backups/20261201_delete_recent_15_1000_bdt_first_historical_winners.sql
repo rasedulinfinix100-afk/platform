@@ -27,7 +27,7 @@ insert into _delete_recent_15_winners (winner_id, import_row_id) values
 ('6af718d1-b5b8-4c94-8084-00c6f06f771c', 'b485134f-a389-4b2e-92d6-29193c7e7fe2'),
 ('aa71dcc3-5dcd-4efd-ad5c-03517a43c3f9', 'ecb2a62e-4686-4a7f-adf8-931c9c87734b'),
 ('aabdfd95-bcbd-4f6c-9462-cede1263eb03', '71f576ed-d93e-4585-a2d3-a9a82f5c5673'),
-('2cc0a437-56c4-4339-936c-d34636b390eb', '62e621bb-82b7-47a4-a660-a7f3aab05271'),
+('2cc0a437-56c4-4339-936c-d34636b390eb', '62e621bb-82b9-47a4-a660-a7f3aab05271'),
 ('e17d332f-2288-4c85-9eae-c9aba1d7266d', 'cf85d06c-4e9c-459d-b65e-127775a1143a');
 
 do $$
