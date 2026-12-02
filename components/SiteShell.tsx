@@ -7,7 +7,6 @@ import { ProfileFooterLink } from "./ProfileFooterLink";
 import { useAuth } from "./AuthProvider";
 import { useCallback, useEffect, useState } from "react";
 import { financialRequest, fromAtomic } from "@/lib/financialApi";
-import { useCurrency } from "./CurrencyProvider";
 import { CurrencySelector } from "./CurrencySelector";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
