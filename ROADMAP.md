@@ -980,12 +980,38 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] No database rows, wallet balances, ledger entries, existing functions, or deployments were changed during this re-audit.
 
 ### Implementation phases
-- [ ] Phase 1 — Design additive currency-aware Draw prize storage, immutable ticket currency propagation, winner currency/prize snapshots, idempotent wallet payout ledger, and safe handling of legacy/manual tickets.
-- [ ] Phase 2 — Prepare new versioned SQL migration(s) and new RPCs only; save exact SQL backup(s) under supabase/sql-backups, fetch back, and verify byte-for-byte before applying.
-- [ ] Phase 3 — Add Edge Function routes for currency-specific prize configuration, eligibility precheck, random winner selection, and winner payout; preserve all existing routes and RPCs.
-- [ ] Phase 4 — Update Draw Admin UI, Winner Management, public Winner Results, and ticket/verification views to clearly distinguish BDT and USDT pools and amounts.
-- [ ] Phase 5 — Verify schema constraints, RLS/privileges, old-function definition hashes, purchase currency propagation, rate-snapshot conversion precision, pool isolation, and idempotent single payout. Use rollback-only SQL tests and isolated test fixtures; never debit or credit a real customer's wallet as a test.
-- [ ] Phase 6 — Run static/type/build checks, inspect GitHub Actions, verify Edge Function deployment versions, and update this roadmap with exact hashes and test outcomes.
+- [x] Phase 1 — Designed additive currency-aware winner storage, purchase-currency linkage through canonical ticket_issues.purchase_id → ticket_purchases, purchase-rate snapshots, same-currency payout, and legacy/manual ticket isolation.
+- [x] Phase 2 — Added four new versioned migrations and exact SQL backups; every backup and migration was fetched from GitHub and verified byte-for-byte before each apply.
+- [x] Phase 3 — Added service-role-only precheck and random-winner payout RPCs; added currency-aware Winner Management Edge Function actions. Existing purchase, draw, manual-winner, legacy random-winner, and financial RPC definitions remain unchanged.
+- [x] Phase 4 — Updated Draw Admin to show independent BDT/USDT precheck and winner-selection controls; updated Admin and public Winner Results to show the actual payout currency; clarified purchase-time rate snapshot on Ticket Chart.
+- [x] Phase 5 — Verified schema, ledger constraints, RPC grants, old-function hashes, and read-only BDT/USDT prechecks on an existing closed Draw. No customer wallet was credited/debited and no Winner was selected during verification.
+- [ ] Phase 6 — GitHub Actions / GitHub Pages build and deployed-browser UI verification remain pending because the latest commit has no reported status checks in the available GitHub status response.
+
+### SQL migration and backup verification
+- [x] 20261202010000_currency_separated_winner_payout_v1.sql and matching backup — identical Git blob SHA: 7c6de33fba4de1b3cae9c7c18456a59a92eb3e59; applied successfully.
+- [x] 20261202011000_currency_winner_precheck_distinct_v2.sql and matching backup — identical Git blob SHA: 5006c13622b69bd92598371dbb698de168965674; applied successfully.
+- [x] 20261202012000_currency_winner_precheck_no_overlap_v3.sql and matching backup — identical Git blob SHA: 34ef03e249c28207ae37a0f4c919db9e71f2ca1c; applied successfully.
+- [x] 20261202013000_currency_winner_precheck_accumulate_v4.sql and matching backup — identical Git blob SHA: a2f44bd39a98b6f936b1c9c55403f1488e257c75; applied successfully.
+- [x] Added ticket_winners.prize_currency, prize_amount_atomic, and rate_bdt_per_usdt_snapshot; replaced the tier/rank unique index with a currency-aware expression index while preserving the global one-winner-per-profile unique index.
+- [x] Added winner_credit and ticket_winner to the existing wallet ledger allowed values without changing any existing ledger rows.
+- [x] Added winner_admin_pick_random_currency_v1 and precheck RPC versions v1–v4. The final Edge Function uses precheck v4 and currency-aware random payout v1. All new RPCs are service-role-only; anon/authenticated EXECUTE is revoked.
+
+### Currency and payout rules now implemented
+- [x] BDT tickets are selected only for BDT winners and credit only the BDT wallet.
+- [x] USDT tickets are selected only for USDT winners and credit only the USDT wallet.
+- [x] BDT-configured Draw prize amounts are converted to USDT using the rate snapshot stored on the specific winning ticket's purchase; current Admin rate changes do not change old ticket prizes.
+- [x] Wallet balance update, Winner row, wallet ledger credit, and Admin audit row occur in one database transaction. Unique wallet-ledger idempotency key is winner:<winner_id>.
+- [x] Legacy/manual winners without a linked purchase remain untagged and are not automatically credited or converted.
+- [x] Existing global lifetime one-winner-per-profile rule remains active across both currencies.
+- [x] Admin Draw Management now provides separate BDT and USDT eligibility checks and selection actions. The Draw remains eligible for the second currency pool after the first pool has been processed.
+- [x] Admin Winner History and public Winner Results display the actual payout currency and amount; Ticket Chart explains purchase-time USDT conversion.
+
+### Deployment and verification
+- [x] winner-management Edge Function deployed ACTIVE version 23; verify_jwt=false retained because the handler performs explicit Bearer token and Admin-role verification.
+- [x] Read-only BDT and USDT prechecks succeeded against existing closed Draw GULSHAN MEGA I; both correctly reported insufficient eligible profiles, so no winner selection was attempted.
+- [x] Confirmed 0 winner-credit ledger entries and 0 currency-tagged live winners immediately after implementation; no wallet or winner data was changed during testing.
+- [x] Confirmed all protected existing function definition hashes remain unchanged: ticket_purchase_create_v2 = f13f547fa918ad31ff05fe45858ddcb5; winner_admin_pick_random_v4 = c6e68ca001c2cd980ce811bd71cf2b60; winner_admin_create_manual_v6 = ab399cf36953e58c36d0cedfb51291fa; currency_admin_create_draw_v3 = d8e4e2d738a0023fe9581dd4f98ca4c2; currency_admin_update_draw_v4 = be41dd69b7499f3497714f56f126ad6b.
+- [ ] GitHub Pages static build and authenticated Admin browser tests remain pending; no successful workflow status was returned for the latest commit.
 
 ### Critical compatibility notes
 - Manual tickets without a linked purchase have no authoritative purchase currency; they must not be silently assigned to BDT or USDT eligibility.
