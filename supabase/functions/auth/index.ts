@@ -198,6 +198,7 @@ async function handleRegister(body: Record<string, unknown>, req: Request) {
   const userId = created.user.id;
   const { error: profileError } = await admin.from("profiles").insert({
     id: userId,
+    auth_user_id: userId,
     full_name: fullName,
     mobile: phone,
   });
