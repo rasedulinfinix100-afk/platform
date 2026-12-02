@@ -1246,7 +1246,7 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - Existing 11-number-per-ticket validation and within-ticket duplicate protection remain unchanged.
 - The two draw-wide uniqueness constraints are only scheduled for removal in the unapplied migration; their restoration SQL is preserved in the backup.
 
-## 2026-12-02 — Ticket Capacity & Reusable Draw Numbers (Implementation staged; production activation pending)
+## 2026-12-02 — Ticket Capacity & Reusable Draw Numbers (Production migration and Edge Function activated)
 
 ### Backups completed
 - [x] Saved pre-change Ticket Purchase page and CSS under `backups/frontend/20261202-ticket-capacity-reusable-numbers/`.
@@ -1259,9 +1259,9 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - [x] Ticket Purchase UI no longer disables numbers already used by another ticket; it still requires exactly 11 distinct numbers within each ticket.
 - [x] Ticket Purchase UI displays sold-ticket count and remaining draw capacity and blocks checkout only when the draw capacity is exhausted.
 - [x] Admin Draw Management UI displays sold/remaining/limit, allows admin limit changes, and shows who/when/old/new limit history.
-- [ ] Run static/type checks and Next.js production build.
-- [ ] Apply the separately backed-up SQL migration `20261202230000_ticket_capacity_reusable_numbers_v1.sql` after final review and explicit approval.
-- [ ] Deploy the updated `currency-system` Edge Function after the migration is applied.
+- [ ] Run static/type checks and Next.js production build (not verified in this environment).
+- [x] Apply the separately backed-up SQL migration `20261202230000_ticket_capacity_reusable_numbers_v1.sql` after final review and explicit approval.
+- [x] Deploy the updated `currency-system` Edge Function after the migration is applied.
 - [ ] Verify GitHub Pages build/deployment and run authenticated test-account ticket purchase tests, including reuse of a number across two different tickets and rejection of a duplicate within one ticket.
 - [ ] Verify the concurrent purchase guard never allows tickets_sold to exceed ticket_limit.
 
