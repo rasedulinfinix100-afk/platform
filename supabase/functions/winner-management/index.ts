@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
    const pageSize=10;
    const end=(page+1)*pageSize-1;
    const [{data:winners,error,count},{data:historicalRows,error:historicalError,count:historicalCount}]=await Promise.all([
-    db.from("ticket_winners").select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic",{count:"exact"})
+    db.from("ticket_winners").select("id,draw_id,profile_id,ticket_issue_id,ticket_price_bdt_atomic,winner_rank,winner_at,result_at,prize_amount_bdt_atomic,prize_currency,prize_amount_atomic,rate_bdt_per_usdt_snapshot",{count:"exact"})
      .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("result_at",{ascending:false}).order("winner_at",{ascending:false}).range(0,end),
     db.from("historical_winners").select("id,winner_name,draw_name,ticket_price_bdt_atomic,winner_rank,winner_at,prize_amount_bdt_atomic",{count:"exact"})
      .eq("ticket_price_bdt_atomic",price).eq("winner_rank",rank).order("winner_at",{ascending:false}).range(0,end)
@@ -234,53 +234,25 @@ Deno.serve(async(req:Request)=>{
   }
   if(action==="winner.random.precheck"){
    const drawId=clean(body.draw_id,36);
+   const currency=clean(body.currency,4);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
-   const {data:draw,error:drawError}=await db.from("ticket_draws").select("id,draw_name,status,ticket_draw_prizes(ticket_price_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)").eq("id",drawId).maybeSingle();
-   if(drawError)throw drawError;if(!draw)return reply({error:"draw_not_found"},404,origin);
-   const tiers=draw.ticket_draw_prizes??[];
-   if(draw.status!=="closed")return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"Draw must be Sales Closed before Winner Pre-check."}},200,origin);
-   if(!tiers.length)return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"This Draw has no configured prize tiers."}},200,origin);
-   const {data:drawWinners,error:winnerError}=await db.from("ticket_winners").select("profile_id,ticket_price_bdt_atomic,winner_rank,winner_type").eq("draw_id",drawId);
-   if(winnerError)throw winnerError;
-   if((drawWinners??[]).some(w=>w.winner_type==="random"))return reply({eligibility:{ready:false,status:draw.status,tiers:[],required_total:0,available_total:0,message:"Random winners have already been selected for this Draw."}},200,origin);
-   const winnerProfiles=new Set<string>();
-   for(let offset=0;offset<100000;offset+=1000){
-    const {data,error}=await db.from("ticket_winners").select("profile_id").order("id",{ascending:true}).range(offset,offset+999);
-    if(error)throw error;for(const row of data??[])if(row.profile_id)winnerProfiles.add(row.profile_id);
-    if(!data||data.length<1000)break;
-   }
-   const tierSets:{price_bdt_atomic:number;eligible_profiles:number;required:number;missing_ranks:string[];profiles:Set<string>;safe_eligible_profiles?:number}[]=[];
-   for(const tier of [...tiers].sort((a,b)=>a.ticket_price_bdt_atomic-b.ticket_price_bdt_atomic)){
-    const present=new Set((drawWinners??[]).filter(w=>w.ticket_price_bdt_atomic===tier.ticket_price_bdt_atomic).map(w=>w.winner_rank));
-    const missingRanks=["first","second","third"].filter(rank=>!present.has(rank));
-    const profiles=new Set<string>();
-    for(let offset=0;offset<100000;offset+=1000){
-     const {data,error}=await db.from("ticket_issues").select("profile_id").eq("draw_id",drawId).eq("ticket_price_bdt_atomic",tier.ticket_price_bdt_atomic).eq("ticket_source","purchase").not("profile_id","is",null).order("id",{ascending:true}).range(offset,offset+999);
-     if(error)throw error;
-     for(const ticket of data??[])if(ticket.profile_id&&!winnerProfiles.has(ticket.profile_id))profiles.add(ticket.profile_id);
-     if(!data||data.length<1000)break;
-    }
-    tierSets.push({price_bdt_atomic:tier.ticket_price_bdt_atomic,eligible_profiles:profiles.size,required:missingRanks.length,missing_ranks:missingRanks,profiles});
-   }
-   const priorTierProfiles=new Set<string>();
-   let required=0;let available=0;let ready=true;
-   for(const tier of tierSets){
-    const safeProfiles=[...tier.profiles].filter(profileId=>!priorTierProfiles.has(profileId));
-    tier.safe_eligible_profiles=safeProfiles.length;
-    required+=tier.required;
-    available+=Math.min(safeProfiles.length,tier.required);
-    if(safeProfiles.length<tier.required)ready=false;
-    if(tier.required>0)for(const profileId of tier.profiles)priorTierProfiles.add(profileId);
-   }
-   const summary=tierSets.map(({profiles,...tier})=>tier);
-   ready=ready&&required>0;
-   const message=required===0?"All prize ranks already have winners; there is nothing to select.":ready?"Pre-check passed. "+required+" profiles are available with a conservative no-overlap safety check.":"The conservative pre-check found "+available+" of "+required+" safe eligible profiles. Some profiles may hold tickets in multiple price tiers; resolve the shortfall before selection.";
-   return reply({eligibility:{ready,status:draw.status,tiers:summary,required_total:required,available_total:available,message}},200,origin);
+   if(!["BDT","USDT"].includes(currency))return reply({error:"Select BDT or USDT prize pool."},400,origin);
+   const {data,error}=await db.rpc("winner_admin_currency_precheck_v1",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
+   if(error)throw error;
+   const tiers=Array.isArray(data?.tiers)?data.tiers:[];
+   const required=tiers.reduce((n:any,t:any)=>n+Number(t.required||0),0);
+   const available=tiers.reduce((n:any,t:any)=>n+Math.min(Number(t.eligible_profiles||0),Number(t.required||0)),0);
+   const message=required===0?"This currency pool has no unfilled prize ranks.":data.ready
+    ?"Pre-check passed for the "+currency+" pool. Winners will be credited only to "+currency+" wallets."
+    :"The "+currency+" pool does not have enough eligible tickets for all remaining ranks.";
+   return reply({eligibility:{ready:Boolean(data.ready),status:"closed",tiers:tiers.map((t:any)=>({...t,price_bdt_atomic:t.ticket_price_bdt_atomic,safe_eligible_profiles:t.eligible_profiles})),required_total:required,available_total:available,message,currency}},200,origin);
   }
   if(action==="winner.random.pick"){
    const drawId=clean(body.draw_id,36);
+   const currency=clean(body.currency,4);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
-   const {data,error}=await db.rpc("winner_admin_pick_random_v4",{p_actor_user_id:user.id,p_draw_id:drawId});
+   if(!["BDT","USDT"].includes(currency))return reply({error:"Select BDT or USDT prize pool."},400,origin);
+   const {data,error}=await db.rpc("winner_admin_pick_random_currency_v1",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
    if(error)throw error;return reply({result:data},200,origin);
   }
   if(action==="sql.guard"){
