@@ -11,7 +11,7 @@ type Data={required:boolean;complete:boolean;fees:Fee[];settings:{[key:string]:u
 const METHODS:{key:MethodKey;label:string}[]=[{key:"bank",label:"Bank"},{key:"bkash1",label:"bKash 1"},{key:"bkash2",label:"bKash 2"},{key:"bkash3",label:"bKash 3"}];
 function money(atomic:number,currency:"BDT"|"USDT",rate:number){const amount=currency==="BDT"?atomic/100:atomic/100/rate;const digits=currency==="BDT"?2:6;return (currency==="BDT"?"৳ ":"₮ ")+amount.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});}
 export default function ServiceGovFeePage(){
- const router=useRouter();const {ready}=useCurrency();const currency="BDT" as const;const [data,setData]=useState<Data|null>(null);const [selected,setSelected]=useState<Record<string,MethodKey>>({});const [busy,setBusy]=useState("");const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const router=useRouter();const ready=true;const currency="BDT" as const;const [data,setData]=useState<Data|null>(null);const [selected,setSelected]=useState<Record<string,MethodKey>>({});const [busy,setBusy]=useState("");const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{try{const r=await serviceGovFeeRequest<{ok:boolean}&Data>({action:"status"});setData(r);if(!r.required||r.complete)router.replace("/Client/Wallets/Withdrawal/");}catch(e){setError(e instanceof Error?e.message:"Could not load fee details.");}},[router]);
  useEffect(()=>{void load();},[load]);
  const total=useMemo(()=>data?.fees.reduce((sum,f)=>sum+f.amount_bdt_atomic,0)??0,[data]);
