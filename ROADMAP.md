@@ -1096,3 +1096,39 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] GitHub Pages production build/deployment and authenticated browser checks remain pending.
 - [ ] Test BDT/USDT selector switching, exact conversion display, each payment-method visibility toggle, selected destination display, and test-account payment submission/Admin review.
 - [ ] No real fee payment, withdrawal, payout, or wallet mutation was performed as part of this update.
+
+
+## 2026-12-03 — USDT Retirement & Test Data Cleanup (User-approved; staged)
+
+### Scope and safety requirements
+- [ ] Remove USDT as an available product/payment currency from the website and Supabase while preserving all BDT flows.
+- [ ] Delete only the user-confirmed test USDT data; do not delete or rewrite BDT customer records.
+- [ ] Preserve historical schema columns and shared SQL functions unless a separate dependency review proves removal is safe and necessary.
+- [ ] Do not drop shared Edge Functions. Retain their BDT actions and remove/reject USDT-only paths.
+- [ ] Do not create a new Git branch. Work on `main`.
+- [ ] Keep this work staged; no destructive SQL or production deployment until the exact code diff, SQL backup, and dependency map have been reviewed.
+
+### Baseline captured before changes
+- [x] Confirmed repository default branch is `main`; repository permission includes push.
+- [x] Read current `ROADMAP.md` and existing migration history.
+- [x] Confirmed Supabase migration history currently ends at `20261202160524` (`service_gov_fee_payment_currency_v1`).
+- [x] Confirmed active shared Edge Functions: `financial` v15, `currency-system` v9, `winner-management` v23, `service-gov-fee` v3.
+- [x] Confirmed currency-dependent frontend files: CurrencyProvider, CurrencySelector, SiteShell, financialApi, currencyApi, Deposit, Withdrawal, Ticket Purchase, Ticket Chart, My Tickets, Admin App Settings, Deposit Management, Withdrawal Management, and Service Gov Fee customer/Admin pages.
+- [x] Confirmed currency-related DB columns are shared with BDT and historical records; do not drop these columns as part of USDT retirement.
+- [x] Foreign-key review found ticket child tables referencing ticket_purchases with RESTRICT; cleanup must delete test purchase children in dependency order and must not delete parent draw/rate rows blindly.
+- [ ] Capture full table/row identifiers and all child references for the test USDT records before writing cleanup SQL.
+- [ ] Capture baseline definitions/signatures/fingerprints for protected BDT financial RPCs, triggers, and relevant Edge Functions before implementation.
+
+### Implementation order
+1. [ ] Complete read-only dependency and test-row identity audit.
+2. [ ] Prepare a narrowly scoped SQL cleanup/retirement migration only if needed; include explicit USDT-only predicates and transaction safety.
+3. [ ] Save the exact SQL in `supabase/sql-backups/` before execution; fetch backup and migration back from GitHub and verify byte-for-byte equality / matching blob SHA.
+4. [ ] Remove the global currency selector and all customer-facing USDT deposit/withdrawal/ticket/service-fee paths; retain BDT behavior.
+5. [ ] Remove Admin USDT configuration and rate-edit actions; retain existing historical rate snapshots needed by old records.
+6. [ ] Update shared Edge Functions so new USDT actions are rejected while all BDT actions and authorization checks remain intact.
+7. [ ] Disable/remove the USDT BEP20 payment method and delete only confirmed test USDT rows after child-reference checks.
+8. [ ] Verify BDT payment methods, wallet reads, ticket purchases, draw/winner workflows, Service Gov Fee, admin controls, and protected SQL function fingerprints.
+9. [ ] Run static/type/build checks; deploy only after checks pass and report GitHub Pages deployment separately.
+
+### Change log
+- 2026-12-03: User authorized USDT removal and deletion of test USDT data, with explicit requirement to preserve other functions and ensure roadmap/backups. Initial baseline/dependency audit is in progress. No application files, database rows, migrations, Edge Functions, commits, or deployments have been changed by this work yet.
