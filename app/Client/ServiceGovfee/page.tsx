@@ -10,7 +10,7 @@ type Fee={key:string;label:string;percent:number;amount_bdt_atomic:number;status
 type MethodKey="bank"|"bkash1"|"bkash2"|"bkash3";
 type Data={required:boolean;complete:boolean;fees:Fee[];settings:Record<string,any>;total_fee_bdt_atomic:number;total_bdt_atomic:number;rate_bdt_per_usdt:number};
 const METHODS:{key:MethodKey;label:string}[]=[{key:"bank",label:"Bank"},{key:"bkash1",label:"bKash 1"},{key:"bkash2",label:"bKash 2"},{key:"bkash3",label:"bKash 3"}];
-function money(atomic:number,currency:"BDT"|"USDT",rate:number){const amount=currency==="BDT"?atomic/100:atomic/100/rate;return (currency==="BDT"?"৳ ":"₮ ")+amount.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(atomic:number,currency:"BDT"|"USDT",rate:number){const amount=currency==="BDT"?atomic/100:atomic/100/rate;const digits=currency==="BDT"?2:6;return (currency==="BDT"?"৳ ":"₮ ")+amount.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});}
 export default function ServiceGovFeePage(){
  const router=useRouter();const {currency,ready}=useCurrency();const [data,setData]=useState<Data|null>(null);const [selected,setSelected]=useState<Record<string,MethodKey>>({});const [busy,setBusy]=useState("");const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{try{const r=await serviceGovFeeRequest<{ok:boolean}&Data>({action:"status"});setData(r);if(!r.required||r.complete)router.replace("/Client/Wallets/Withdrawal/");}catch(e){setError(e instanceof Error?e.message:"Could not load fee details.");}},[router]);
