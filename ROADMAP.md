@@ -1265,8 +1265,18 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - [ ] Verify GitHub Pages build/deployment and run authenticated test-account ticket purchase tests, including reuse of a number across two different tickets and rejection of a duplicate within one ticket.
 - [ ] Verify the concurrent purchase guard never allows tickets_sold to exceed ticket_limit.
 
+### Production activation and verification (2026-12-03)
+- [x] Applied migration `ticket_capacity_reusable_numbers_v1` to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Verified `ticket_draws.ticket_limit` exists; both per-draw number uniqueness constraints are absent; per-ticket `ticket_purchase_number_once` remains; capacity trigger, history table, and admin RPC exist.
+- [x] Applied privilege hardening for `ticket_draw_enforce_purchase_limit()`; direct EXECUTE is false for `anon` and `authenticated`, true for `service_role`.
+- [x] Deployed `currency-system` Edge Function v12 (ACTIVE).
+- [x] Read-only capacity audit: every existing draw has a 5,000 limit; observed sold counts 0–3; remaining capacity computed correctly.
+- [x] Security advisor no longer reports the new capacity trigger function as publicly executable. Existing unrelated RLS-without-policy and SECURITY DEFINER warnings remain for pre-existing tables/functions.
+- [ ] GitHub Pages build/deployment and authenticated real-ticket purchase test still need external verification. No live test purchase was made because it would charge a real wallet.
+- [ ] Verify two different purchases can reuse a number and a duplicate inside one ticket is rejected, using a controlled test account/draw after frontend deployment.
+
 ### Activation boundary
-- Repository changes and backups are committed on `main`.
-- The Supabase migration has NOT been applied.
-- The live `currency-system` Edge Function has NOT been deployed with these changes.
-- No live customer ticket, wallet, draw, or purchase record was changed by this implementation.
+- Repository changes, source backups, and roadmap are committed on `main`.
+- The capacity migration and privilege-hardening migration are applied.
+- The live `currency-system` Edge Function is ACTIVE at v12.
+- No live customer ticket, wallet, draw, or purchase record was changed during this work.
