@@ -45,12 +45,14 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       if (document.visibilityState === "visible") void load();
     }, 30_000);
     window.addEventListener("focus", load);
+    window.addEventListener("lotto:wallet-refresh", load);
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener("focus", load);
+      window.removeEventListener("lotto:wallet-refresh", load);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [isAuthenticated, isReady, refreshBalance]);
