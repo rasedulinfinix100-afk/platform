@@ -1216,3 +1216,32 @@ Safety: Only the single registered Auth profile with a matching Auth UUID was re
 - [ ] Verify header balance changes after a successful purchase and the purchased numbers immediately become visibly sold/disabled.
 
 Safety: No SQL was changed or executed. No Edge Function, SQL function, database constraint, or unrelated repository was modified. The existing 11-number purchase rule was retained.
+
+
+## 2026-12-02 — Ticket Capacity & Reusable Draw Numbers (Backup and migration prepared; NOT applied)
+
+### Read-only baseline
+- [x] Confirmed live draw configuration currently uses numbers 1–72 and 11 unique numbers per ticket.
+- [x] Confirmed `ticket_purchase_numbers.ticket_purchase_draw_number_unique` prevents the same number being used by separate tickets in one draw.
+- [x] Confirmed `ticket_registry.ticket_registry_draw_number_unique` independently prevents repeated ticket numbers in one draw.
+- [x] Confirmed `ticket_purchase_number_once` enforces no duplicate number within one purchase; this constraint is retained.
+- [x] Confirmed `ticket_issue_after_purchase_number` creates the ticket issue after all 11 number rows exist; existing trigger function is retained.
+- [x] Audited current draws: the highest observed ticket count is 3, so the proposed default limit of 5,000 is above existing sales.
+- [x] Captured live `currency-system` Edge Function v11 and the current repository purchase/chart frontend files for baseline review.
+
+### Backup and migration preparation
+- [x] Saved pre-change SQL function and unique-constraint restoration backup: `supabase/sql-backups/20261202230000_ticket_capacity_reusable_numbers_backup.sql`.
+- [x] Saved exact live Edge Function v11 snapshot: `supabase/function-backups/20261202_currency-system_v11_ticket_capacity.json`.
+- [x] Prepared additive migration: `supabase/migrations/20261202230000_ticket_capacity_reusable_numbers_v1.sql`.
+- [ ] Fetch all three files back from GitHub and verify content/blob identity.
+- [ ] Review migration SQL, especially advisory-lock concurrency behavior and admin authorization, before applying.
+- [ ] Update the currency-system Edge Function with admin limit update/history actions and unique sold-number reporting.
+- [ ] Update Ticket Purchase UI so repeated draw numbers are selectable and show ticket count/remaining capacity, rather than marking each number globally sold.
+- [ ] Update Admin Draw Management UI to show/edit ticket limit and change history.
+- [ ] Run production build and safe concurrency tests.
+- [ ] Apply migration only after separate final review/approval; no SQL has been executed for this feature.
+
+### Safety
+- No existing SQL function, trigger, wallet balance, ticket purchase, ticket row, draw, Edge Function deployment, or customer data was changed by this preparation.
+- Existing 11-number-per-ticket validation and within-ticket duplicate protection remain unchanged.
+- The two draw-wide uniqueness constraints are only scheduled for removal in the unapplied migration; their restoration SQL is preserved in the backup.
