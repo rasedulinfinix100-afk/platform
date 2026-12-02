@@ -103,10 +103,6 @@ export default function WithdrawalPage(){
   return <span className="method-wordmark">{m.method_name.slice(0,2)}</span>;
  };
  return <AuthGate><SiteShell>
-  <div className="withdrawal-mode-switch" role="group" aria-label="Currency">
-   <button type="button" className={currency==="BDT"?"withdrawal-mode-tab active":"withdrawal-mode-tab"} onClick={()=>{setCurrency("BDT");setAmount("");setDestination("");setBankOpen(false);setConfirmOpen(false);}}>BDT · Local</button>
-   <button type="button" className={currency==="USDT"?"withdrawal-mode-tab active":"withdrawal-mode-tab"} onClick={()=>{setCurrency("USDT");setAmount("");setDestination("");setBankOpen(false);setConfirmOpen(false);}}>USDT · BEP20</button>
-  </div>
   {error&&<p className="withdrawal-demo-notice" role="alert">{error}</p>}
   {notice&&<p className="withdrawal-demo-notice" role="status">{notice}</p>}
   {loading?<p className="muted">Loading withdrawal methods…</p>:methods.length===0?<p className="muted">No withdrawal methods are enabled by Admin yet.</p>:
