@@ -2,7 +2,6 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {SiteShell} from "@/components/SiteShell";
-import {useCurrency} from "@/components/CurrencyProvider";
 import {AuthGate} from "@/components/AuthGate";
 import {PremiumIcon} from "@/components/PremiumIcon";
 import {financialRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod,type FinancialRecord} from "@/lib/financialApi";
