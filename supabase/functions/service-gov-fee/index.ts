@@ -70,6 +70,8 @@ Deno.serve(async (req: Request) => {
 
     if(action==="payment.submit"){
       const feeKey=String(body.fee_key??""), method=String(body.payment_method??"");
+      const paymentCurrency=String(body.payment_currency??"BDT");
+      if(!["BDT","USDT"].includes(paymentCurrency)) return fail("invalid_payment_currency");
       const transactionReference=String(body.transaction_reference??"").trim();
       if(!FEE_KEYS.includes(feeKey as typeof FEE_KEYS[number])) return fail("invalid_fee_key");
       if(!["bank","bkash1","bkash2","bkash3"].includes(method)) return fail("invalid_payment_method");
@@ -94,7 +96,7 @@ Deno.serve(async (req: Request) => {
       if(uploadError) throw uploadError;
       const {data,error}=await db.from("service_gov_fee_payments").upsert({
         user_id:user.id,fee_key:feeKey,fee_label:FEE_LABELS[feeKey],fee_percent:percent,fee_amount_bdt_atomic:amount,
-        balance_bdt_atomic_snapshot:balance.total,usdt_rate_snapshot:balance.rate,payment_method:method,transaction_reference:transactionReference,proof_path:path,status:"pending",review_reason:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()
+        balance_bdt_atomic_snapshot:balance.total,usdt_rate_snapshot:balance.rate,payment_method:method,payment_currency:paymentCurrency,payment_amount_atomic:paymentCurrency==="BDT"?amount:Math.round((amount/100/ balance.rate)*1_000_000),transaction_reference:transactionReference,proof_path:path,status:"pending",review_reason:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()
       },{onConflict:"user_id,fee_key"}).select("id,fee_key,status,fee_amount_bdt_atomic").single();
       if(error) throw error;
       return json({ok:true,payment:data},201);
