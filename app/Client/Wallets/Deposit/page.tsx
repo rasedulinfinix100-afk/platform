@@ -14,7 +14,7 @@ const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export default function DepositPage(){
  const router=useRouter();
- const {currency,setCurrency}=useCurrency();
+ const currency:Currency="BDT";
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
  const [selected,setSelected]=useState("");
  const [amount,setAmount]=useState("100");
@@ -42,7 +42,7 @@ export default function DepositPage(){
   finally{setLoading(false);}
  },[currency]);
  useEffect(()=>{void load();},[load]);
- useEffect(()=>{setAmount(currency==="BDT"?"100":"");setSender("");setReference("");setFlow("idle");setDraft(null);setProfile(null);},[currency]);
+
  const method=methods.find(x=>x.id===selected);
  async function submit(e:FormEvent){
   e.preventDefault();setError("");setNotice("");
@@ -69,8 +69,7 @@ export default function DepositPage(){
   setIsSubmitting(true);setError("");
   try{
    const payload:Record<string,unknown>={action:"deposit.create",currency:draft.currency,amount_atomic:draft.amount_atomic,payment_method:draft.method.id,transaction_reference:draft.reference};
-   if(draft.currency==="BDT"){payload.payment_channel=draft.method.channel;payload.sender_number=draft.sender;}
-   else{payload.network="BEP20";payload.sender_wallet_address=draft.sender;}
+   payload.payment_channel=draft.method.channel;payload.sender_number=draft.sender;
    const result=await financialRequest<{deposit:{reference_no:string;status:string}}>(payload);
    setNotice("Deposit request submitted. Reference: "+result.deposit.reference_no+". Wallet credit requires Admin verification.");
    setAmount(draft.currency==="BDT"?"100":"");setSender("");setReference("");
@@ -81,17 +80,13 @@ export default function DepositPage(){
 
  return <AuthGate><SiteShell>
   <section className="deposit-heading"><span className="eyebrow">WALLET · DEPOSIT</span><h1>Deposit Funds</h1><p>Submit payment details for manual verification. Your wallet is credited only after Admin approval.</p></section>
-  <div className="deposit-mode-switch" role="group" aria-label="Currency">
-   <button type="button" className={currency==="BDT"?"deposit-mode-tab active":"deposit-mode-tab"} onClick={()=>{setCurrency("BDT");setAmount("100");setSender("");setReference("");}}>BDT · Local</button>
-   <button type="button" className={currency==="USDT"?"deposit-mode-tab active":"deposit-mode-tab"} onClick={()=>{setCurrency("USDT");setAmount("");setSender("");setReference("");}}>USDT · BEP20</button>
-  </div>
   {error&&<p className="deposit-demo-notice" role="alert">{error}</p>}
   {notice&&<p className="deposit-demo-notice" role="status">{notice}</p>}
   {loading?<p className="muted">Loading enabled payment methods…</p>:methods.length===0?<section className="payment-instructions"><strong>No payment method is currently enabled.</strong><p className="payment-help">Admin must configure and enable a real receiving destination before deposits can be accepted.</p></section>:<>
    <h2 className="section-title">Choose Payment Method</h2>
-   <div className="deposit-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"deposit-method selected":"deposit-method"} onClick={()=>setSelected(m.id)}>{m.logo_url?<img className="payment-logo-image" src={m.logo_url} alt={m.method_name+" official logo"} loading="lazy"/>:<span className="payment-logo">{currency==="USDT"?"₮":m.method_name.slice(0,2)}</span>}<strong>{m.method_name}</strong><span className="method-select-mark">{selected===m.id?"✓":""}</span></button>)}</div>
+   <div className="deposit-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"deposit-method selected":"deposit-method"} onClick={()=>setSelected(m.id)}>{m.logo_url?<img className="payment-logo-image" src={m.logo_url} alt={m.method_name+" official logo"} loading="lazy"/>:<span className="payment-logo">{m.method_name.slice(0,2)}</span>}<strong>{m.method_name}</strong><span className="method-select-mark">{selected===m.id?"✓":""}</span></button>)}</div>
    {method&&<form className="deposit-form" onSubmit={submit}>
-    <div className="payment-instructions"><div className="wallet-section-title"><h2>Send Payment To</h2><span>{currency==="USDT"?"BEP20 Network":method.channel}</span></div><div className="payment-account-card"><strong>{method.receiving_destination}</strong></div>{currency==="USDT"&&method.qr_image_url&&<div className="payment-qr-live"><img src={method.qr_image_url} alt="USDT BEP20 wallet QR code"/><strong>Scan to get wallet address</strong></div>}<p className="payment-help">Check the destination carefully. Do not send to an address from an unofficial source.</p><p className="payment-help">Limits: {fromAtomic(method.min_amount_atomic,currency)} – {fromAtomic(method.max_amount_atomic,currency)} {currency}. Fee: {fromAtomic(method.fee_atomic,currency)} {currency}</p></div>
+    <div className="payment-instructions"><div className="wallet-section-title"><h2>Send Payment To</h2><span>{method.channel}</span></div><div className="payment-account-card"><strong>{method.receiving_destination}</strong></div><p className="payment-help">Check the destination carefully. Do not send to an address from an unofficial source.</p><p className="payment-help">Limits: {fromAtomic(method.min_amount_atomic,currency)} – {fromAtomic(method.max_amount_atomic,currency)} {currency}. Fee: {fromAtomic(method.fee_atomic,currency)} {currency}</p></div>
     <label className="payment-field"><span>Amount ({currency})</span><input type="number" min="0.01" step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
     <label className="payment-field"><span>{currency==="BDT"?"Sender Number":"Sending Wallet Address"}</span><input required value={sender} onChange={e=>setSender(e.target.value.trimStart())} placeholder={currency==="BDT"?"01XXXXXXXXX":"Your sending BEP20 address"}/></label>
     <label className="payment-field"><span>{currency==="BDT"?"Transaction ID":"Transaction Hash"}</span><input required minLength={8} maxLength={160} value={reference} onChange={e=>setReference(e.target.value.trimStart())} placeholder="Enter external transaction reference"/></label>
@@ -107,8 +102,8 @@ export default function DepositPage(){
     <div><span>Customer ID</span><strong>{profile.customer_id}</strong></div>
     <div><span>Deposit Amount</span><strong>{fromAtomic(draft.amount_atomic,draft.currency)} {draft.currency}</strong></div>
     <div><span>Payment Method</span><strong>{draft.method.method_name} · {draft.currency}</strong></div>
-    <div><span>{draft.currency==="BDT"?"Sender Number":"Sending Wallet Address"}</span><strong>{draft.sender}</strong></div>
-    <div><span>{draft.currency==="BDT"?"Transaction ID":"Transaction Hash"}</span><strong className="confirm-proof">{draft.reference}</strong></div>
+    <div><span>Sender Number</span><strong>{draft.sender}</strong></div>
+    <div><span>Transaction ID</span><strong className="confirm-proof">{draft.reference}</strong></div>
    </div>
    {error&&<p className="deposit-demo-notice" role="alert">{error}</p>}
    <div className="confirm-modal-actions"><button type="button" className="confirm-back-button" disabled={isSubmitting} onClick={()=>setFlow("idle")}>Go Back</button><button type="button" className="confirm-deposit-button" disabled={isSubmitting} onClick={()=>void confirmDeposit()}>{isSubmitting?"Submitting…":"Confirm Deposit"}</button></div>
