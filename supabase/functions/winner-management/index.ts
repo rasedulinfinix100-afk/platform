@@ -240,15 +240,15 @@ Deno.serve(async(req:Request)=>{
    const currency=clean(body.currency,4);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
    if(!["BDT","USDT"].includes(currency))return reply({error:"Select BDT or USDT prize pool."},400,origin);
-   const {data,error}=await db.rpc("winner_admin_currency_precheck_v2",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
+   const {data,error}=await db.rpc("winner_admin_currency_precheck_v4",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
    if(error)throw error;
    const tiers=Array.isArray(data?.tiers)?data.tiers:[];
-   const required=tiers.reduce((n:any,t:any)=>n+Number(t.required||0),0);
-   const available=tiers.reduce((n:any,t:any)=>n+Math.min(Number(t.eligible_profiles||0),Number(t.required||0)),0);
+   const required=Number(data.required_total??tiers.reduce((n:any,t:any)=>n+Number(t.required||0),0));
+   const available=Number(data.available_total??tiers.reduce((n:any,t:any)=>n+Math.min(Number(t.safe_eligible_profiles??t.eligible_profiles??0),Number(t.required||0)),0));
    const message=required===0?"This currency pool has no unfilled prize ranks.":data.ready
     ?"Pre-check passed for the "+currency+" pool. Winners will be credited only to "+currency+" wallets."
     :"The "+currency+" pool does not have enough eligible tickets for all remaining ranks.";
-   return reply({eligibility:{ready:Boolean(data.ready),status:"closed",tiers:tiers.map((t:any)=>({...t,price_bdt_atomic:t.ticket_price_bdt_atomic,safe_eligible_profiles:t.eligible_profiles})),required_total:required,available_total:available,message,currency}},200,origin);
+   return reply({eligibility:{ready:Boolean(data.ready)&&required>0,status:"closed",tiers:tiers.map((t:any)=>({...t,price_bdt_atomic:t.ticket_price_bdt_atomic,safe_eligible_profiles:t.safe_eligible_profiles??t.eligible_profiles})),required_total:required,available_total:available,message,currency}},200,origin);
   }
   if(action==="winner.random.pick"){
    const drawId=clean(body.draw_id,36);
