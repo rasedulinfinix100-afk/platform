@@ -14,6 +14,7 @@ const items = [
   { label: "withdrawal", href: "/Client/Wallets/Withdrawal/", icon: "withdrawal" as const, public: false },
   { label: "transactions", href: "/Client/Auth/Transactions/", icon: "transactions" as const, public: false },
   { label: "My Tickets", href: "/Ticket/MyTicket/", icon: "ticket" as const, public: false },
+  { label: "Service Gov Fee", href: "/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Service-Gov-Fee/", icon: "chart" as const, public: false },
   { label: "policies", href: "/Policies/", icon: "policy" as const, public: true },
   { label: "support", href: "/Suppor-Trick/", icon: "support" as const, public: true },
 ];
@@ -65,7 +66,7 @@ export function MenuDrawer() {
           {visibleItems.map(item => (
             <Link href={item.href} key={item.label} onClick={close}>
               <span className="drawer-icon"><PremiumIcon name={item.icon} size={22}/></span>
-              <strong>{t(item.label)}</strong>
+              <strong>{item.label === "Service Gov Fee" ? item.label : t(item.label)}</strong>
               <PremiumIcon name="chevron" size={18} className="drawer-chevron"/>
             </Link>
           ))}
