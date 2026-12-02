@@ -5,7 +5,7 @@ import {SiteShell} from "@/components/SiteShell";
 import {useCurrency} from "@/components/CurrencyProvider";
 import {AuthGate} from "@/components/AuthGate";
 import {PremiumIcon} from "@/components/PremiumIcon";
-import {accountSecurityRequest,financialRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod} from "@/lib/financialApi";
+import {accountSecurityRequest,financialRequest,serviceGovFeeRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod} from "@/lib/financialApi";
 import "./withdrawal.css";
 
 const BANK_METHOD_ID="method-bdt-bank-transfer";
@@ -47,6 +47,8 @@ export default function WithdrawalPage(){
   finally{setLoading(false);}
  },[currency]);
  useEffect(()=>{void load();},[load]);
+ useEffect(()=>{let active=true;serviceGovFeeRequest<{required:boolean;complete:boolean}>({action:"gate.check"}).then(result=>{if(active&&result.required&&!result.complete)router.replace("/Trams-condition/");}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Could not verify Service Gov Fee status.");});return()=>{active=false;};},[router]);
+
  useEffect(()=>{setAmount("");setDestination("");setBankOpen(false);setConfirmOpen(false);setError("");},[currency]);
  const loadSummary=useCallback(async()=>{
   try{
