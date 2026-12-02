@@ -1020,3 +1020,15 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - Existing Draw prize rows are BDT-only legacy configuration. They must remain intact; currency-aware configuration must be stored separately or in new additive structures.
 - Any new winner payout must be atomic, currency-specific, auditable, and protected against duplicate execution by unique/idempotency constraints.
 - No existing financial or winner SQL function may be replaced, altered, dropped, or renamed.
+
+
+## Service Gov Fee — One-time withdrawal eligibility gate
+- [x] Additive SQL migration and matching SQL backup; verified identical before apply.
+- [x] Create isolated Service Gov Fee Edge Function; existing financial and other Edge Functions remain unchanged.
+- [x] Add private proof storage bucket, six fee payment records per user, terms acceptance, and database-level withdrawal guard.
+- [x] Add user Terms & Conditions and separate Service Gov Fee payment pages.
+- [x] Add Admin settings and payment review page, including threshold, six fee percentages, and Bank / bKash 1–3 destinations.
+- [x] Gate withdrawal UI using combined available BDT + (available USDT × current Admin exchange rate).
+- [ ] Run TypeScript / Next.js production build and resolve any build errors.
+- [ ] Run safe end-to-end tests with a test account and non-payment test submissions; verify Admin approval and the one-time completion gate.
+- [ ] Verify GitHub Pages deployment and live routes after separate deployment approval.
