@@ -28,18 +28,10 @@ Deno.serve(async (req: Request) => {
     if(error) throw error; return data;
   };
   const getBalance=async()=>{
-    const [{data:wallet,error:we},{data:rateRow,error:re}]=await Promise.all([
-      db.from("wallet_accounts").select("currency,available_atomic").eq("user_id",user.id),
-      db.from("currency_rate_settings").select("active_rate_id").eq("singleton",true).single()
-    ]);
-    if(we) throw we; if(re) throw re;
-    if(!rateRow?.active_rate_id) throw new Error("exchange_rate_unavailable");
-    const {data:rate,error:rateError}=await db.from("currency_rate_history").select("rate_bdt_per_usdt").eq("id",rateRow.active_rate_id).single();
-    if(rateError||!rate) throw new Error("exchange_rate_unavailable");
-    const bdt=Number(wallet?.find(x=>x.currency==="BDT")?.available_atomic??0);
-    const usdt=Number(wallet?.find(x=>x.currency==="USDT")?.available_atomic??0);
-    const total=bdt+Math.round((usdt/1_000_000)*Number(rate.rate_bdt_per_usdt)*100);
-    return {bdt,usdt,rate:Number(rate.rate_bdt_per_usdt),total};
+    const {data:wallet,error}=await db.from("wallet_accounts").select("currency,available_atomic").eq("user_id",user.id).eq("currency","BDT");
+    if(error) throw error;
+    const bdt=Number(wallet?.[0]?.available_atomic??0);
+    return {bdt,usdt:0,rate:1,total:bdt};
   };
   try {
     const contentType=req.headers.get("content-type")??"";
@@ -71,7 +63,7 @@ Deno.serve(async (req: Request) => {
     if(action==="payment.submit"){
       const feeKey=String(body.fee_key??""), method=String(body.payment_method??"");
       const paymentCurrency=String(body.payment_currency??"BDT");
-      if(!["BDT","USDT"].includes(paymentCurrency)) return fail("invalid_payment_currency");
+      if(paymentCurrency!=="BDT") return fail("currency_not_supported");
       const transactionReference=String(body.transaction_reference??"").trim();
       if(!FEE_KEYS.includes(feeKey as typeof FEE_KEYS[number])) return fail("invalid_fee_key");
       if(!["bank","bkash1","bkash2","bkash3"].includes(method)) return fail("invalid_payment_method");
@@ -96,7 +88,7 @@ Deno.serve(async (req: Request) => {
       if(uploadError) throw uploadError;
       const {data,error}=await db.from("service_gov_fee_payments").upsert({
         user_id:user.id,fee_key:feeKey,fee_label:FEE_LABELS[feeKey],fee_percent:percent,fee_amount_bdt_atomic:amount,
-        balance_bdt_atomic_snapshot:balance.total,usdt_rate_snapshot:balance.rate,payment_method:method,payment_currency:paymentCurrency,payment_amount_atomic:paymentCurrency==="BDT"?amount:Math.round((amount/100/ balance.rate)*1_000_000),transaction_reference:transactionReference,proof_path:path,status:"pending",review_reason:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()
+        balance_bdt_atomic_snapshot:balance.total,usdt_rate_snapshot:null,payment_method:method,payment_currency:paymentCurrency,payment_amount_atomic:amount,transaction_reference:transactionReference,proof_path:path,status:"pending",review_reason:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()
       },{onConflict:"user_id,fee_key"}).select("id,fee_key,status,fee_amount_bdt_atomic").single();
       if(error) throw error;
       return json({ok:true,payment:data},201);
