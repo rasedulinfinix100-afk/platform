@@ -14,7 +14,7 @@ const amountInput=(value:number,currency:Currency)=>(value/(currency==="BDT"?100
 type Summary={fullName:string;cardNumber:string;balance:number|null};
 export default function WithdrawalPage(){
  const router=useRouter();
- const {currency,setCurrency}=useCurrency();
+ const currency:Currency="BDT";
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
  const [selected,setSelected]=useState("");
  const [amount,setAmount]=useState("");
@@ -49,7 +49,7 @@ export default function WithdrawalPage(){
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{let active=true;serviceGovFeeRequest<{required:boolean;complete:boolean}>({action:"gate.check"}).then(result=>{if(active&&result.required&&!result.complete)router.replace("/Trams-condition/");}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Could not verify Service Gov Fee status.");});return()=>{active=false;};},[router]);
 
- useEffect(()=>{setAmount("");setDestination("");setBankOpen(false);setConfirmOpen(false);setError("");},[currency]);
+
  const loadSummary=useCallback(async()=>{
   try{
    const [profile,card,wallet]=await Promise.all([
@@ -85,7 +85,7 @@ export default function WithdrawalPage(){
    const amount_atomic=toAtomic(amount,currency);
    let payload:Record<string,unknown>;
    if(isBank)payload={action:"withdrawal.create",currency:"BDT",amount_atomic,payment_method:method.id,bank_name:bankName==="Other"?otherBank.trim():bankName,account_holder_name:accountHolder.trim(),account_number:accountNumber.trim(),branch_name:branchName.trim(),routing_number:routingNumber.trim(),account_type:accountType,district:district.trim()||null};
-   else{payload={action:"withdrawal.create",currency,amount_atomic,payment_method:method.id,destination_account:destination.trim()};if(currency==="BDT")payload.payment_channel=method.channel;else payload.network="BEP20";}
+   else{payload={action:"withdrawal.create",currency:"BDT",amount_atomic,payment_method:method.id,destination_account:destination.trim(),payment_channel:method.channel};}
    await financialRequest<{withdrawal:{reference_no:string;status:string}}>(payload);
    setConfirmOpen(false);setSuccessAnimating(true);
    window.setTimeout(()=>router.replace("/"),3300);
