@@ -160,6 +160,7 @@ Deno.serve(async (req: Request) => {
       const currency = text("currency", 8);
       if (currency !== "BDT") throw new Error("currency_not_supported");
       const id = text("id", 40);
+      if (!id.startsWith("method-bdt-")) throw new Error("currency_not_supported");
       const methodName = text("method_name", 40);
       const channel = body.channel == null ? null : text("channel", 40);
       const network = body.network == null ? null : text("network", 20);
