@@ -42,7 +42,7 @@ export default function DepositManagement(){
  const [records,setRecords]=useState<FinancialRecord[]>([]);const [methods,setMethods]=useState<PaymentMethod[]>([]);
  const [status,setStatus]=useState("pending");const [configModal,setConfigModal]=useState<Currency|null>(null);const [savedModal,setSavedModal]=useState(false);const [editingMethodId,setEditingMethodId]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);const [busy,setBusy]=useState("");const [error,setError]=useState("");const [notice,setNotice]=useState("");
- const load=useCallback(async()=>{setLoading(true);setError("");try{const [r,m]=await Promise.all([financialRequest<{records:FinancialRecord[]}>({action:"admin.deposit.list",status:status==="all"?undefined:status}),financialRequest<{methods:PaymentMethod[]}>({action:"admin.payment-methods.list"})]);setRecords(r.records);setMethods(m.methods);}catch(e){setError(e instanceof Error?e.message:"Could not load Admin financial data.");}finally{setLoading(false);}},[status]);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const [r,m]=await Promise.all([financialRequest<{records:FinancialRecord[]}>({action:"admin.deposit.list",status:status==="all"?undefined:status}),financialRequest<{methods:PaymentMethod[]}>({action:"admin.payment-methods.list"})]);setRecords(r.records.filter(x=>x.currency==="BDT"));setMethods(m.methods.filter(x=>x.currency==="BDT"));}catch(e){setError(e instanceof Error?e.message:"Could not load Admin financial data.");}finally{setLoading(false);}},[status]);
  useEffect(()=>{void load();},[load]);
  async function saveMethod(p:Record<string,unknown>){setError("");setNotice("");await financialRequest({...p,action:"admin.payment-methods.upsert"});setEditingMethodId(null);setConfigModal(null);setNotice("Configuration saved.");await load();}
  async function review(id:string,decision:"approved"|"rejected"){setBusy(id);setError("");setNotice("");try{await financialRequest({action:"admin.deposit.review",request_id:id,decision,reason:decision==="rejected"?"Rejected by Admin after manual transaction verification.":""});setNotice("");await load();}catch(e){setError(e instanceof Error?e.message:"Review failed.");}finally{setBusy("");}}
@@ -51,7 +51,6 @@ export default function DepositManagement(){
   {error&&<p className="notice" role="alert">{error}</p>}
   <div className="deposit-admin-shortcuts">
    <button type="button" onClick={()=>{setEditingMethodId(null);setConfigModal("BDT");}}>BDT Configuration</button>
-   <button type="button" onClick={()=>{setEditingMethodId(null);setConfigModal("USDT");}}>USDT Configuration</button>
    <button type="button" onClick={()=>setSavedModal(true)}>Save Method</button>
    <button type="button" onClick={()=>document.getElementById("deposit-request-list")?.scrollIntoView({behavior:"smooth",block:"start"})}>Deposit Request</button>
   </div>
@@ -61,11 +60,11 @@ export default function DepositManagement(){
   </section>
   {configModal&&<div className="deposit-admin-modal-backdrop" role="presentation" onMouseDown={()=>{setConfigModal(null);setEditingMethodId(null);}}><section className="deposit-admin-modal" role="dialog" aria-modal="true" aria-labelledby="deposit-config-title" onMouseDown={e=>e.stopPropagation()}>
    <header><h2 id="deposit-config-title">{configModal} Configuration</h2><button type="button" aria-label="Close" onClick={()=>{setConfigModal(null);setEditingMethodId(null);}}>×</button></header>
-   {editingMethodId&&methods.find(m=>m.id===editingMethodId)?(()=>{const selected=methods.find(m=>m.id===editingMethodId)!;return <ConfigCard key={"edit-"+selected.id} currency={selected.currency} name={selected.method_name} method={selected} onSave={saveMethod}/>;})():configModal==="BDT"?<div className="config-method-grid">
+   {configModal==="USDT"?null:editingMethodId&&methods.find(m=>m.id===editingMethodId)?(()=>{const selected=methods.find(m=>m.id===editingMethodId)!;return <ConfigCard key={"edit-"+selected.id} currency={selected.currency} name={selected.method_name} method={selected} onSave={saveMethod}/>;})():configModal==="BDT"?<div className="config-method-grid">
     <ConfigCard key={find("bKash","BDT")?.id??"bkash-new"} currency="BDT" name="bKash" method={find("bKash","BDT")} onSave={saveMethod}/>
     <ConfigCard key={find("Nagad","BDT")?.id??"nagad-new"} currency="BDT" name="Nagad" method={find("Nagad","BDT")} onSave={saveMethod}/>
     <ConfigCard key={find("Rocket","BDT")?.id??"rocket-new"} currency="BDT" name="Rocket" method={find("Rocket","BDT")} onSave={saveMethod}/>
-   </div>:<ConfigCard key={find("USDT BEP20","USDT")?.id??"usdt-new"} currency="USDT" name="USDT BEP20" method={find("USDT BEP20","USDT")} onSave={saveMethod}/>}
+   </div>:null}
   </section></div>}
   {savedModal&&<div className="deposit-admin-modal-backdrop" role="presentation" onMouseDown={()=>setSavedModal(false)}><section className="deposit-admin-modal saved-methods-modal" role="dialog" aria-modal="true" aria-labelledby="saved-methods-title" onMouseDown={e=>e.stopPropagation()}>
    <header><h2 id="saved-methods-title">Saved payment methods</h2><button type="button" aria-label="Close" onClick={()=>setSavedModal(false)}>×</button></header>
