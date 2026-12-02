@@ -1149,3 +1149,24 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Add database-level safeguards against new USDT records if dependency analysis confirms safe enforcement.
 - [ ] Run source-level checks, production build, BDT regression tests, and verify GitHub Pages deployment.
 - [ ] Do not mark USDT retirement complete until all above checks pass.
+
+## 2026-12-02 — USDT retirement implementation
+
+- [x] Snapshot the live Edge Function source before changing production behavior: `supabase/function-backups/20261202_*.json` (financial v15, currency-system v9, winner-management v23, service-gov-fee v3).
+- [x] Deploy BDT-only guards to the live `financial` Edge Function (v18): new deposits, withdrawals, payment-method configuration, wallet response and payment-method lists are BDT-only; shared BDT flows are retained.
+- [x] Deploy BDT-only ticket purchase guard to `currency-system` (v10); retain rate history and ticket purchase history endpoints; reject future USDT rate writes.
+- [x] Deploy BDT-only random-winner precheck and pick guards to `winner-management` (v25).
+- [x] Deploy BDT-only balance calculation and payment validation to `service-gov-fee` (v4); retain the existing BDT payment methods.
+- [x] Sync deployed Edge Function source into `supabase/functions/` in the repository.
+- [x] Make the user currency selector and wallet header BDT-only.
+- [x] Remove USDT mode from Deposit and Withdrawal screens; keep the existing BDT methods and Bank withdrawal option.
+- [x] Remove the Admin USDT deposit configuration shortcut; retain BDT payment configuration.
+- [x] Remove Admin manual exchange-rate editing; preserve historical rate audit records.
+- [x] Make ticket purchase/chart and Draw Management winner selection BDT-only; preserve old purchase currency snapshots and winner history.
+- [ ] Verify GitHub Actions static build and GitHub Pages deployment.
+- [ ] Run live BDT regression checks for wallet balance, deposit method list, withdrawal method list, ticket tiers/purchase, winner precheck and Service Gov Fee status.
+- [ ] Verify that USDT requests are rejected by each active Edge Function and confirm no BDT payment method state was changed.
+- [ ] Review any remaining visible USDT references; historical audit/history labels may remain by design.
+- [ ] Do not mark USDT retirement fully complete until all build, deploy and live regression checks pass.
+
+Safety notes: No existing SQL function was replaced or dropped. The previous test-data cleanup archive and migration remain intact. Historical rate records, historical ticket currency fields and shared BDT database functions are retained.
