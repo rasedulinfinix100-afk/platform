@@ -99,7 +99,6 @@ export default function WithdrawalPage(){
   if(m.id==="method-bdt-nagad")return <span className="method-wordmark method-wordmark--nagad">Nagad</span>;
   if(m.id==="method-bdt-rocket")return <span className="method-wordmark method-wordmark--rocket">Rocket</span>;
   if(m.id===BANK_METHOD_ID)return <span className="method-symbol">🏦</span>;
-  if(m.currency==="USDT")return <span className="method-wordmark method-wordmark--usdt">₮ USDT</span>;
   return <span className="method-wordmark">{m.method_name.slice(0,2)}</span>;
  };
  return <AuthGate><SiteShell>
@@ -112,7 +111,7 @@ export default function WithdrawalPage(){
    </button>)}</div>}
   {method&&!isBank&&<form className="withdrawal-form" onSubmit={openConfirmation}>
    <h2>Withdrawal Details</h2>
-   <p className="withdrawal-selected-channel">{currency==="USDT"?"BEP20 Network":method.channel} · Fee {fromAtomic(method.withdrawal_fee_atomic??method.fee_atomic,currency)} {currency} · Min {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} {currency} · Max {fromAtomic(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} {currency}</p>
+   <p className="withdrawal-selected-channel">{method.channel} · Fee {fromAtomic(method.withdrawal_fee_atomic??method.fee_atomic,currency)} {currency} · Min {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} {currency} · Max {fromAtomic(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} {currency}</p>
    <label className="withdrawal-field"><span>Amount ({currency})</span><input type="number" min={amountInput(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} max={amountInput(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
    <label className="withdrawal-field"><span>{currency==="BDT"?"Receiving Number / Account":"Receiving BEP20 Wallet Address"}</span><input required minLength={6} maxLength={200} value={destination} onChange={e=>setDestination(e.target.value.trimStart())} placeholder="Enter destination"/></label>
    <button className="withdrawal-submit" type="submit">Request Withdrawal <PremiumIcon name="chevron" size={18}/></button>
