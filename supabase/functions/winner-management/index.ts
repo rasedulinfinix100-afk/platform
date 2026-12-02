@@ -240,7 +240,7 @@ Deno.serve(async(req:Request)=>{
    const currency=clean(body.currency,4);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
    if(!["BDT","USDT"].includes(currency))return reply({error:"Select BDT or USDT prize pool."},400,origin);
-   const {data,error}=await db.rpc("winner_admin_currency_precheck_v1",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
+   const {data,error}=await db.rpc("winner_admin_currency_precheck_v2",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
    if(error)throw error;
    const tiers=Array.isArray(data?.tiers)?data.tiers:[];
    const required=tiers.reduce((n:any,t:any)=>n+Number(t.required||0),0);
