@@ -6,13 +6,13 @@ import { PremiumIcon } from "./PremiumIcon";
 import { ProfileFooterLink } from "./ProfileFooterLink";
 import { useAuth } from "./AuthProvider";
 import { useCallback, useEffect, useState } from "react";
-import { financialRequest, fromAtomic, type Currency } from "@/lib/financialApi";
+import { financialRequest, fromAtomic } from "@/lib/financialApi";
 import { useCurrency } from "./CurrencyProvider";
 import { CurrencySelector } from "./CurrencySelector";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
-  const [balances, setBalances] = useState<Record<Currency, number | null>>({ BDT: null, USDT: null });
+  const [balance, setBalance] = useState<number | null>(null);
   const { currency } = useCurrency();
 
   const refreshBalance = useCallback(async (): Promise<Record<Currency, number> | null> => {
@@ -20,7 +20,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       const result = await financialRequest<{
         wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }>;
       }>({ action: "wallet.get" });
-      return { BDT: result.wallet?.find(item => item.currency === "BDT")?.available_atomic ?? 0, USDT: result.wallet?.find(item => item.currency === "USDT")?.available_atomic ?? 0 };
+      return result.wallet?.find(item => item.currency === "BDT")?.available_atomic ?? 0;
     } catch {
       return null;
     }
@@ -28,14 +28,14 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isReady || !isAuthenticated) {
-      setBalances({ BDT: null, USDT: null });
+      setBalance(null);
       return;
     }
 
     let active = true;
     const load = async () => {
       const nextBalances = await refreshBalance();
-      if (active && nextBalances) setBalances(nextBalances);
+      if (active && nextBalances !== null) setBalance(nextBalances);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void load();
@@ -65,7 +65,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           {isReady && isAuthenticated && (
             <span className="header-balance" title={`Available ${currency} wallet balance`} aria-label={`Available ${currency} wallet balance`}>
               <PremiumIcon name="wallet" size={17} />
-              <strong>{balances[currency] === null ? `${currency} —` : (currency === "BDT" ? "৳ " : "₮ ") + fromAtomic(balances[currency]!, currency)}</strong>
+              <strong>{balance === null ? "BDT —" : "৳ " + fromAtomic(balance, "BDT")}</strong>
             </span>
           )}
           <MenuDrawer />
