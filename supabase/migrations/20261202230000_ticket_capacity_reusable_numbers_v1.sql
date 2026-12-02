@@ -93,14 +93,17 @@ BEGIN
     RAISE EXCEPTION 'forbidden';
   END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtextextended(p_draw_id::text, 0));
-
+  -- Lock the draw row before the advisory lock. Purchases already hold
+  -- FOR SHARE on this row before their insert trigger takes the advisory lock;
+  -- this ordering avoids an admin-update/purchase deadlock.
   SELECT d.ticket_limit INTO v_old_limit
   FROM public.ticket_draws AS d
   WHERE d.id = p_draw_id
   FOR UPDATE;
 
   IF NOT FOUND THEN RAISE EXCEPTION 'ticket_draw_not_found'; END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_draw_id::text, 0));
 
   SELECT count(*) INTO v_sold
   FROM public.ticket_purchases AS p
