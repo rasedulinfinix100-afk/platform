@@ -89,7 +89,7 @@ export default function WithdrawalPage(){
    await financialRequest<{withdrawal:{reference_no:string;status:string}}>(payload);
    setConfirmOpen(false);setSuccessAnimating(true);
    window.setTimeout(()=>router.replace("/"),3300);
-  }catch(err){setConfirmOpen(false);setBankOpen(isBank);setError(err instanceof Error?err.message:"Withdrawal request failed.");}
+  }catch(err){setConfirmOpen(false);const message=err instanceof Error?err.message:"Withdrawal request failed.";if(message.includes("service_gov_fee_payment_required")){router.replace("/Trams-condition/");return;}setBankOpen(isBank);setError(message);}
   finally{setBusy(false);}
  }
  const receivingValue=isBank?[(bankName==="Other"?otherBank:bankName),accountHolder,accountNumber].filter(Boolean).join(" · "):destination;
