@@ -1032,3 +1032,31 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Run TypeScript / Next.js production build and resolve any build errors.
 - [ ] Run safe end-to-end tests with a test account and non-payment test submissions; verify Admin approval and the one-time completion gate.
 - [ ] Verify GitHub Pages deployment and live routes after separate deployment approval.
+
+
+## 2026-12-02 — Service Gov Fee Withdrawal Reservation Guard v2
+
+### Root cause and correction
+- [x] Confirmed the original Service Gov Fee request trigger ran after the existing financial RPC had already reduced wallet available balance and increased reserved balance.
+- [x] Added a separate BEFORE UPDATE guard on wallet_accounts so the combined BDT + USDT available balance is checked before withdrawal funds are reserved.
+- [x] Guard uses the active Admin USDT/BDT rate, the configured atomic BDT threshold, and requires all six distinct fee payments to be approved.
+- [x] Added a per-user transaction advisory lock to serialize BDT/USDT reservation checks.
+- [x] Retained the existing BEFORE INSERT withdrawal_requests guard as defense in depth for direct request insertion.
+- [x] Existing financial_create_withdrawal, financial_create_bank_withdrawal, financial_review_withdrawal, and financial_admin_update_withdrawal_method definitions remain unchanged; verified current MD5 fingerprints match the recorded baseline.
+- [x] No wallet balance, withdrawal request, payment record, or customer financial row was changed by verification.
+
+### Migration and backup
+- [x] Added migration and exact SQL backup: 20261202213000_service_gov_fee_reservation_guard_v2.sql.
+- [x] Fetched both GitHub files back before execution; byte-for-byte identical, Git blob SHA c9503654a0ddad2cf964c46d2e3e84a5958dfc31.
+- [x] Applied migration to Supabase project vdmvgafybznsdyfartfo.
+
+### Verification
+- [x] New wallet reservation trigger exists and is enabled; existing withdrawal request triggers remain enabled.
+- [x] Temporary-table-only SQL test: BDT and USDT reservations at/above threshold were blocked with fewer than six approved fees.
+- [x] Temporary-table-only SQL test: a below-threshold reservation was allowed.
+- [x] Existing financial RPC fingerprints match baseline:
+  - financial_admin_update_withdrawal_method: 16a6bb226edf08b4782a904d4735cad6
+  - financial_create_bank_withdrawal: a0b5fafbcc589e8ffd2bc3717fe1ad8b
+  - financial_create_withdrawal: af9be81ee5486922d361dbe9b152326b
+  - financial_review_withdrawal: 2683e0885024eb107fa363290f1f6a20
+- [ ] Live authenticated withdrawal test with a dedicated test account and no real payout remains pending; current production query found no account at/above the threshold with fewer than six approved fees, so no customer financial operation was used for testing.
