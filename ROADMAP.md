@@ -956,3 +956,40 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Run GitHub Pages build and verify the Winner Results page on mobile and desktop.
 - [ ] Confirm the Load more control disappears after the final result page.
 - [x] No branch was created; changes were committed directly to `main`.
+
+
+---
+
+## 2026-12-02 — Separate BDT / USDT Draw Prize Pools (approved)
+
+### Confirmed business rules
+- [x] BDT and USDT have completely separate prize pools and winner-selection eligibility.
+- [x] BDT pool: only tickets purchased with BDT are eligible; prize is credited to the BDT wallet.
+- [x] USDT pool: only tickets purchased with USDT are eligible; Admin configures prize amounts in BDT, then each winning ticket's prize is converted to USDT using that specific purchase's immutable Admin rate snapshot.
+- [x] Admin rate changes must never retroactively change an existing ticket's USDT prize.
+- [x] Currency selection/display preference is not itself proof of a ticket's purchase currency; the server-side purchase record is authoritative.
+- [x] Existing SQL functions, signatures, and bodies must remain unchanged. All database changes must be additive in new versioned migrations/functions.
+
+### Read-only re-audit at implementation start
+- [x] Confirmed purchase records store charged_currency, charged_amount_atomic, rate_history_id, and rate_bdt_per_usdt_snapshot.
+- [x] Confirmed ticket_issues and ticket_registry currently do not carry the purchase currency/rate snapshot; ticket_issues is the canonical one-ticket-per-purchase record and an existing trigger mirrors it into ticket_registry.
+- [x] Confirmed ticket_draw_prizes and ticket_winners currently store only BDT prize amounts.
+- [x] Confirmed winner_admin_pick_random_v4 selects from ticket_issues by Draw and BDT ticket tier only; it does not partition eligibility by purchase currency and does not credit the wallet.
+- [x] Confirmed wallet_ledger currently has no winner-prize entry type and its entry/reference constraints currently allow only deposit/withdrawal/admin types.
+- [x] Confirmed the current Draw Admin UI and currency-system/winner-management Edge Functions call the existing BDT-only draw/winner RPC paths.
+- [x] No database rows, wallet balances, ledger entries, existing functions, or deployments were changed during this re-audit.
+
+### Implementation phases
+- [ ] Phase 1 — Design additive currency-aware Draw prize storage, immutable ticket currency propagation, winner currency/prize snapshots, idempotent wallet payout ledger, and safe handling of legacy/manual tickets.
+- [ ] Phase 2 — Prepare new versioned SQL migration(s) and new RPCs only; save exact SQL backup(s) under supabase/sql-backups, fetch back, and verify byte-for-byte before applying.
+- [ ] Phase 3 — Add Edge Function routes for currency-specific prize configuration, eligibility precheck, random winner selection, and winner payout; preserve all existing routes and RPCs.
+- [ ] Phase 4 — Update Draw Admin UI, Winner Management, public Winner Results, and ticket/verification views to clearly distinguish BDT and USDT pools and amounts.
+- [ ] Phase 5 — Verify schema constraints, RLS/privileges, old-function definition hashes, purchase currency propagation, rate-snapshot conversion precision, pool isolation, and idempotent single payout. Use rollback-only SQL tests and isolated test fixtures; never debit or credit a real customer's wallet as a test.
+- [ ] Phase 6 — Run static/type/build checks, inspect GitHub Actions, verify Edge Function deployment versions, and update this roadmap with exact hashes and test outcomes.
+
+### Critical compatibility notes
+- Manual tickets without a linked purchase have no authoritative purchase currency; they must not be silently assigned to BDT or USDT eligibility.
+- Existing historical/manual Winner records must retain their current values and must not receive a guessed currency or automatic wallet credit.
+- Existing Draw prize rows are BDT-only legacy configuration. They must remain intact; currency-aware configuration must be stored separately or in new additive structures.
+- Any new winner payout must be atomic, currency-specific, auditable, and protected against duplicate execution by unique/idempotency constraints.
+- No existing financial or winner SQL function may be replaced, altered, dropped, or renamed.
