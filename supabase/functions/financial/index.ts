@@ -103,11 +103,51 @@ Deno.serve(async (req: Request) => {
       } else if (body.until != null) {
         throw new Error("unexpected_until");
       }
-      const result = await rpc("financial_admin_control_methods", {
-        p_actor_id: user.id, p_direction: direction, p_operation: operation,
-        p_method_id: methodId, p_until: until
+      if (methodId && !methodId.startsWith("method-bdt-")) throw new Error("currency_not_supported");
+      const supportedColumn = direction === "deposit" ? "deposit_supported" : "withdrawal_supported";
+      let eligibleQuery = db.from("financial_payment_methods").select("id")
+        .eq("currency", "BDT").eq(supportedColumn, true);
+      if (single && methodId) eligibleQuery = eligibleQuery.eq("id", methodId);
+      const { data: eligibleMethods, error: eligibleError } = await eligibleQuery;
+      if (eligibleError) throw eligibleError;
+      if (single && (!eligibleMethods || eligibleMethods.length !== 1)) throw new Error("payment_method_not_found");
+      const mode = operation.startsWith("temporary_") ? "temporary_disabled" :
+        (operation === "disable_all" || operation === "disable_one" ? "disabled" : "enabled");
+      const active = mode === "enabled";
+      const patch: Record<string, unknown> = direction === "deposit"
+        ? { enabled: active, deposit_control_mode: mode, deposit_disabled_until: until, updated_at: new Date().toISOString() }
+        : { withdrawal_enabled: active, withdrawal_control_mode: mode, withdrawal_disabled_until: until, updated_at: new Date().toISOString() };
+      let affected = 0;
+      if (operation === "enable_only_one") {
+        const disabledPatch = direction === "deposit"
+          ? { enabled: false, deposit_control_mode: "disabled", deposit_disabled_until: null, updated_at: new Date().toISOString() }
+          : { withdrawal_enabled: false, withdrawal_control_mode: "disabled", withdrawal_disabled_until: null, updated_at: new Date().toISOString() };
+        const { error: disableError, count: disabledCount } = await db.from("financial_payment_methods")
+          .update(disabledPatch, { count: "exact" }).eq("currency", "BDT").eq(supportedColumn, true);
+        if (disableError) throw disableError;
+        const { error: enableError, count: enabledCount } = await db.from("financial_payment_methods")
+          .update(direction === "deposit"
+            ? { enabled: true, deposit_control_mode: "enabled", deposit_disabled_until: null, updated_at: new Date().toISOString() }
+            : { withdrawal_enabled: true, withdrawal_control_mode: "enabled", withdrawal_disabled_until: null, updated_at: new Date().toISOString() })
+          .eq("id", methodId!).eq("currency", "BDT").eq(supportedColumn, true);
+        if (enableError) throw enableError;
+        affected = (disabledCount ?? 0) + (enabledCount ?? 0);
+      } else {
+        let updateQuery = db.from("financial_payment_methods").update(patch, { count: "exact" })
+          .eq("currency", "BDT").eq(supportedColumn, true);
+        if (single && methodId) updateQuery = updateQuery.eq("id", methodId);
+        const { error: updateError, count } = await updateQuery;
+        if (updateError) throw updateError;
+        affected = count ?? 0;
+      }
+      if (affected === 0) throw new Error("payment_method_not_found");
+      const details = { direction, operation, method_id: methodId, temporary_until: until, affected_rows: affected };
+      const { error: auditError } = await db.from("admin_audit_log").insert({
+        actor_user_id: user.id, action: "financial.method.bulk_control",
+        entity_type: "financial_payment_method", entity_id: methodId ?? "ALL", details
       });
-      return json({ ok: true, result });
+      if (auditError) throw auditError;
+      return json({ ok: true, result: details });
     }
     if (action === "admin.payment-methods.list") {
       adminOnly();
