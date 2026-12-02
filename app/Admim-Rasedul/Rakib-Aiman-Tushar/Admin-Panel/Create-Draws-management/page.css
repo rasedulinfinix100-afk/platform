@@ -73,3 +73,21 @@
 .draw-modal-footer button{min-width:75px}
 @media(min-width:700px){.draw-admin{max-width:980px;margin:auto}.draw-board{padding:19px}.draw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.draw-modal{padding:20px}.draw-prize-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:420px){.draw-dashboard-head{align-items:flex-start;flex-direction:column}.draw-create-trigger{width:100%}.draw-modal-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.draw-modal-actions button{font-size:8px;min-height:61px}.draw-manage-summary div{align-items:flex-start;flex-direction:column;gap:3px}.draw-manage-summary b{text-align:left}}
+
+
+.draw-card-capacity{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid #285b61;border-radius:9px;background:#092b35;color:#a9c5cf;font-size:9px}
+.draw-card-capacity b{color:#f0d18c;text-align:right;font-variant-numeric:tabular-nums}
+.draw-capacity-control{display:grid;gap:10px;padding:13px;border:1px solid #39716f;border-radius:12px;background:linear-gradient(145deg,#0d303b,#081e2c)}
+.draw-capacity-control>div:first-child{display:grid;gap:4px}
+.draw-capacity-control>div:first-child>b{font-size:13px;color:#f0d18c}
+.draw-capacity-control>div:first-child>small{font-size:9px;line-height:1.5;color:#a9bfcd}
+.draw-capacity-input{display:grid;grid-template-columns:auto minmax(90px,1fr) auto;align-items:center;gap:8px}
+.draw-capacity-input label{font-size:10px;color:#b9cbd5;font-weight:800}
+.draw-capacity-input input{width:100%;min-width:0;min-height:38px;padding:0 9px;border:1px solid #386175;border-radius:8px;background:#061827;color:#fff;font-size:12px}
+.draw-capacity-input button{min-height:38px!important;white-space:nowrap}
+.draw-limit-history{display:grid;gap:7px;padding-top:9px;border-top:1px solid #29495d}
+.draw-limit-history>b{font-size:10px;color:#dceaf3}
+.draw-limit-history>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:7px;background:#071a29}
+.draw-limit-history>div>span{font-size:10px;font-weight:850;color:#e7c982;font-variant-numeric:tabular-nums}
+.draw-limit-history>div>small,.draw-limit-history>small{font-size:8px;line-height:1.4;color:#9bb1c1;text-align:right}
+@media(max-width:380px){.draw-capacity-input{grid-template-columns:1fr auto}.draw-capacity-input label{grid-column:1/-1}.draw-limit-history>div{align-items:flex-start;flex-direction:column}.draw-limit-history>div>small{text-align:left}}
