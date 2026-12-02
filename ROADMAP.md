@@ -1172,3 +1172,29 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [ ] Do not mark USDT retirement fully complete until authenticated live BDT regression checks pass.
 
 Safety notes: No existing SQL function was replaced or dropped. The shared method-control RPC was not called by the new bulk controls; the Edge Function now applies controls only to BDT rows. The previous test-data cleanup archive and migration remain intact. Historical rate records, historical ticket currency fields and shared BDT database functions are retained. One zero-balance USDT wallet row remains in the database and was deliberately left untouched because it was outside the specifically authorized test-data set.
+
+
+## 2026-12-02 — Registration Profile/Auth Link Repair
+
+### Root cause
+- [x] Confirmed the existing ticket purchase triggers resolve the customer profile using `profiles.auth_user_id = ticket_purchases.user_id`.
+- [x] Confirmed the Auth registration Edge Function inserted `profiles.id`, `full_name`, and `mobile`, but omitted `auth_user_id`.
+- [x] Confirmed the reported registered profile had the same UUID as its Auth user in `profiles.id`, but `auth_user_id` was NULL.
+- [x] Confirmed 135 manual profiles have no Auth user link and must remain unlinked; no bulk update of manual profiles was performed.
+
+### Database repair
+- [x] Saved SQL backup first: `supabase/sql-backups/20261202173000_link_registered_profiles_to_auth_users_v1.sql`.
+- [x] Saved matching migration: `supabase/migrations/20261202173000_link_registered_profiles_to_auth_users_v1.sql`.
+- [x] Fetched both files and verified identical Git blob SHA: `4ee66b3fb4dc6063949cd07844bb73cfc186fcd7`.
+- [x] Applied migration `link_registered_profiles_to_auth_users_v1`; it only linked registered profiles whose `id` exactly matches an existing `auth.users.id`, with a precondition requiring exactly one affected row.
+- [x] Verified the reported account now has `auth_user_id = id`; all 4 registered profiles are linked and 135 manual profiles remain unlinked.
+
+### Registration function
+- [x] Saved the pre-change live Auth Edge Function v14 source to `supabase/function-backups/20261202_auth_v14.json`.
+- [x] Updated `supabase/functions/auth/index.ts` so new registration inserts set both `id` and `auth_user_id` to the newly created Auth user UUID.
+- [x] Deployed Auth Edge Function v15; retained `verify_jwt=false` because the function validates bearer tokens itself and registration uses Turnstile.
+- [x] No existing ticket SQL functions or triggers were changed.
+- [ ] Still required: create a fresh dedicated test account and complete a real authenticated BDT ticket purchase to verify the full registration → profile link → ticket purchase flow. Do not use a production customer balance or real payment as a test.
+- [ ] Confirm the next GitHub Actions static build and Pages deployment after the source/roadmap commits.
+
+Safety: Only the single registered Auth profile with a matching Auth UUID was repaired. Manual/admin-created profiles, existing ticket history, wallet rows, and existing SQL function definitions were left unchanged.
