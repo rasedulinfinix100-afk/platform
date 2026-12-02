@@ -15,7 +15,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   const [balance, setBalance] = useState<number | null>(null);
   const { currency } = useCurrency();
 
-  const refreshBalance = useCallback(async (): Promise<Record<Currency, number> | null> => {
+  const refreshBalance = useCallback(async (): Promise<number | null> => {
     try {
       const result = await financialRequest<{
         wallet: Array<{ currency: "BDT" | "USDT"; available_atomic: number }>;
