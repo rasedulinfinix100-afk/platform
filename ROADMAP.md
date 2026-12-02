@@ -1009,6 +1009,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 ### Deployment and verification
 - [x] winner-management Edge Function deployed ACTIVE version 23; verify_jwt=false retained because the handler performs explicit Bearer token and Admin-role verification.
 - [x] Read-only BDT and USDT prechecks succeeded against existing closed Draw GULSHAN MEGA I; both correctly reported insufficient eligible profiles, so no winner selection was attempted.
+- [x] Rollback-only payout-path test invoked the new BDT and USDT winner RPCs against that underfilled closed Draw; both correctly rejected the incomplete pools with not_enough_eligible_tickets_for_currency_pool. The transaction rollback left Winner rows and winner_credit ledger entries unchanged.
 - [x] Confirmed 0 winner-credit ledger entries and 0 currency-tagged live winners immediately after implementation; no wallet or winner data was changed during testing.
 - [x] Confirmed all protected existing function definition hashes remain unchanged: ticket_purchase_create_v2 = f13f547fa918ad31ff05fe45858ddcb5; winner_admin_pick_random_v4 = c6e68ca001c2cd980ce811bd71cf2b60; winner_admin_create_manual_v6 = ab399cf36953e58c36d0cedfb51291fa; currency_admin_create_draw_v3 = d8e4e2d738a0023fe9581dd4f98ca4c2; currency_admin_update_draw_v4 = be41dd69b7499f3497714f56f126ad6b.
 - [ ] GitHub Pages static build and authenticated Admin browser tests remain pending; no successful workflow status was returned for the latest commit.
