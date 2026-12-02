@@ -1198,3 +1198,21 @@ Safety notes: No existing SQL function was replaced or dropped. The shared metho
 - [ ] Confirm the next GitHub Actions static build and Pages deployment after the source/roadmap commits.
 
 Safety: Only the single registered Auth profile with a matching Auth UUID was repaired. Manual/admin-created profiles, existing ticket history, wallet rows, and existing SQL function definitions were left unchanged.
+
+
+## 2026-12-02 — Ticket purchase wallet refresh and sold-number visibility
+
+- [x] Confirmed the current purchase rule: exactly 11 numbers per ticket, all distinct within that purchase; the live draw configuration supplies the permitted number range (the current frontend uses 1–72).
+- [x] Confirmed the database rejects repeated numbers within one ticket and uses the draw/number unique constraint to prevent the same number being sold twice in the same draw.
+- [x] Saved pre-change frontend backups:
+  - `backups/frontend/20261202-ticket-purchase-wallet-refresh/SiteShell.tsx`
+  - `backups/frontend/20261202-ticket-purchase-wallet-refresh/TicketPurchasePage.tsx`
+  - `backups/frontend/20261202-ticket-purchase-wallet-refresh/TicketPurchasePage.css`
+- [x] Updated `components/SiteShell.tsx` to refresh the header wallet balance when a confirmed ticket purchase dispatches the wallet-refresh event; existing focus, visibility and periodic refresh behavior remains.
+- [x] Updated `app/Ticket/Purchase/page.tsx` to request the latest wallet balance after successful purchase, refresh sold numbers, show the sold count, and expose accessible sold/available/selected labels.
+- [x] Updated `app/Ticket/Purchase/page.css` to improve sold-number contrast and make unavailable numbers easier to recognize.
+- [ ] Verify GitHub Actions production build and GitHub Pages deployment for these commits.
+- [ ] Run a signed-in purchase regression test with a safe test account; do not simulate or debit a production customer's wallet.
+- [ ] Verify header balance changes after a successful purchase and the purchased numbers immediately become visibly sold/disabled.
+
+Safety: No SQL was changed or executed. No Edge Function, SQL function, database constraint, or unrelated repository was modified. The existing 11-number purchase rule was retained.
