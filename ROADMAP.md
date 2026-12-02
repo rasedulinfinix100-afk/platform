@@ -1116,7 +1116,7 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Confirmed currency-dependent frontend files: CurrencyProvider, CurrencySelector, SiteShell, financialApi, currencyApi, Deposit, Withdrawal, Ticket Purchase, Ticket Chart, My Tickets, Admin App Settings, Deposit Management, Withdrawal Management, and Service Gov Fee customer/Admin pages.
 - [x] Confirmed currency-related DB columns are shared with BDT and historical records; do not drop these columns as part of USDT retirement.
 - [x] Foreign-key review found ticket child tables referencing ticket_purchases with RESTRICT; cleanup must delete test purchase children in dependency order and must not delete parent draw/rate rows blindly.
-- [ ] Capture full table/row identifiers and all child references for the test USDT records before writing cleanup SQL.
+- [x] Captured exact test-row identities and child references before writing cleanup SQL.
 - [ ] Capture baseline definitions/signatures/fingerprints for protected BDT financial RPCs, triggers, and relevant Edge Functions before implementation.
 
 ### Implementation order
@@ -1132,3 +1132,20 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 
 ### Change log
 - 2026-12-03: User authorized USDT removal and deletion of test USDT data, with explicit requirement to preserve other functions and ensure roadmap/backups. Initial baseline/dependency audit is in progress. No application files, database rows, migrations, Edge Functions, commits, or deployments have been changed by this work yet.
+
+
+### 2026-12-02 — Confirmed Test USDT Data Cleanup
+- [x] User explicitly confirmed the 100 USDT approved deposit and 99.677420 USDT available wallet balance were test data and authorized deletion.
+- [x] Added SQL backup first: `supabase/sql-backups/20261202030000_usdt_test_data_cleanup_v1.sql`.
+- [x] Added matching migration: `supabase/migrations/20261202030000_usdt_test_data_cleanup_v1.sql`.
+- [x] Fetched both files from GitHub and verified byte-for-byte equality; identical Git blob SHA: `c2ce8cd650f60a543d7826ac3f0516a28a46f4e2`.
+- [x] Applied migration `usdt_test_data_cleanup_v1` successfully to Supabase project `vdmvgafybznsdyfartfo`.
+- [x] Archived 55 exact test-data rows in restricted schema `usdt_retirement_archive`, table `test_data_20261202`, before deletion.
+- [x] Deleted 2 USDT wallet rows, 1 deposit, 1 deposit ledger row, 2 ticket purchases, 2 ticket issues, 22 ticket purchase numbers, 22 ticket registry rows, 2 ticket purchase ledger rows, and the USDT BEP20 payment method.
+- [x] Verified zero remaining operational USDT rows in wallet_accounts, wallet_ledger, deposit_requests, withdrawal_requests, ticket_purchases, ticket_purchase_ledger, ticket_issues for the deleted purchases, ticket_purchase_numbers for the deleted purchases, ticket_registry for the deleted purchases, and financial_payment_methods.
+- [x] Preserved BDT rows, shared draw, profiles, currency_rate_history and currency_rate_settings, historical schema columns, and shared SQL functions.
+- [ ] Remove USDT UI and actions from the website and Admin Panel.
+- [ ] Update shared Edge Functions to reject new USDT actions while preserving BDT.
+- [ ] Add database-level safeguards against new USDT records if dependency analysis confirms safe enforcement.
+- [ ] Run source-level checks, production build, BDT regression tests, and verify GitHub Pages deployment.
+- [ ] Do not mark USDT retirement complete until all above checks pass.
