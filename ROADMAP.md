@@ -1060,3 +1060,15 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
   - financial_create_withdrawal: af9be81ee5486922d361dbe9b152326b
   - financial_review_withdrawal: 2683e0885024eb107fa363290f1f6a20
 - [ ] Live authenticated withdrawal test with a dedicated test account and no real payout remains pending; current production query found no account at/above the threshold with fewer than six approved fees, so no customer financial operation was used for testing.
+
+## 2026-12-02 — Service Gov Fee Payment Flow Repair
+
+- [x] Withdrawal confirmation now redirects to `/Trams-condition/` when the database returns `service_gov_fee_payment_required`; the database guard remains enforced.
+- [x] Terms acceptance continues to `/Client/ServiceGovfee/` through the existing terms-version acceptance action.
+- [x] Added a required Transaction ID (Trx) field to each individual fee payment form; payment proof remains required.
+- [x] Added `transaction_reference` to `service_gov_fee_payments` through an additive migration; no existing SQL function or Financial Edge Function was modified.
+- [x] Saved matching SQL migration and backup, fetched both back, and verified byte-for-byte identity before applying.
+- [x] Updated the isolated `service-gov-fee` Edge Function to validate and save the transaction reference; deployed ACTIVE version 2 with `verify_jwt=false` retained.
+- [x] Admin Service Gov Fee review now displays the submitted Transaction ID alongside payment method, amount, status, and proof link.
+- [ ] Run Next.js production build and verify the live GitHub Pages redirect → terms → fee submission flow.
+- [ ] Run authenticated test-account payment submission and Admin review; do not use a real withdrawal or payout as a test.
