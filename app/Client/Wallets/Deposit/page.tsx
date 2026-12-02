@@ -87,8 +87,8 @@ export default function DepositPage(){
    {method&&<form className="deposit-form" onSubmit={submit}>
     <div className="payment-instructions"><div className="wallet-section-title"><h2>Send Payment To</h2><span>{method.channel}</span></div><div className="payment-account-card"><strong>{method.receiving_destination}</strong></div><p className="payment-help">Check the destination carefully. Do not send to an address from an unofficial source.</p><p className="payment-help">Limits: {fromAtomic(method.min_amount_atomic,currency)} – {fromAtomic(method.max_amount_atomic,currency)} {currency}. Fee: {fromAtomic(method.fee_atomic,currency)} {currency}</p></div>
     <label className="payment-field"><span>Amount ({currency})</span><input type="number" min="0.01" step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
-    <label className="payment-field"><span>{currency==="BDT"?"Sender Number":"Sending Wallet Address"}</span><input required value={sender} onChange={e=>setSender(e.target.value.trimStart())} placeholder={currency==="BDT"?"01XXXXXXXXX":"Your sending BEP20 address"}/></label>
-    <label className="payment-field"><span>{currency==="BDT"?"Transaction ID":"Transaction Hash"}</span><input required minLength={8} maxLength={160} value={reference} onChange={e=>setReference(e.target.value.trimStart())} placeholder="Enter external transaction reference"/></label>
+    <label className="payment-field"><span>Sender Number</span><input required value={sender} onChange={e=>setSender(e.target.value.trimStart())} placeholder="01XXXXXXXXX"/></label>
+    <label className="payment-field"><span>Transaction ID</span><input required minLength={8} maxLength={160} value={reference} onChange={e=>setReference(e.target.value.trimStart())} placeholder="Enter external transaction reference"/></label>
     <button className="deposit-review-button" disabled={flow!=="idle"} type="submit">{flow==="processing"?"Processing":flow==="checking"?"Checking verification…":"Submit Deposit Request"} <PremiumIcon name="chevron" size={18}/></button>
    </form>}
   </>}
