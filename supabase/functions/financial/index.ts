@@ -66,12 +66,13 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, profile: { full_name: data.full_name, customer_id: data.customer_id, mobile: data.mobile } });
     }
     if (action === "payment-methods.list") {
-      const currency = typeof body.currency === "string" ? body.currency : null;
+      const currency = typeof body.currency === "string" ? body.currency : "BDT";
+      if (currency !== "BDT") throw new Error("currency_not_supported");
       let query = db.from("financial_payment_methods")
         .select("id,currency,method_name,channel,network,receiving_destination,logo_url,qr_image_url,fee_atomic,min_amount_atomic,withdrawal_min_amount_atomic,max_amount_atomic,enabled,deposit_control_mode,deposit_disabled_until")
-        .eq("enabled", true).eq("deposit_supported", true);
+        .eq("enabled", true).eq("deposit_supported", true).eq("currency", "BDT");
       if (currency) query = query.eq("currency", currency);
-      const { data, error } = await query.order("currency").order("method_name");
+      const { data, error } = await query.order("method_name");
       if (error) throw error;
       const now = Date.now();
       const methods = (data ?? []).filter((m) =>
@@ -110,14 +111,14 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "admin.payment-methods.list") {
       adminOnly();
-      const { data, error } = await db.from("financial_payment_methods").select("*").order("currency").order("method_name");
+      const { data, error } = await db.from("financial_payment_methods").select("*").eq("currency", "BDT").order("method_name");
       if (error) throw error;
       return json({ ok: true, methods: data });
     }
     if (action === "admin.payment-methods.upsert") {
       adminOnly();
       const currency = text("currency", 8);
-      if (!["BDT", "USDT"].includes(currency)) throw new Error("invalid_currency");
+      if (currency !== "BDT") throw new Error("currency_not_supported");
       const id = text("id", 40);
       const methodName = text("method_name", 40);
       const channel = body.channel == null ? null : text("channel", 40);
@@ -184,10 +185,11 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, method: data });
     }
     if (action === "withdrawal-methods.list") {
-      const currency = typeof body.currency === "string" ? body.currency : null;
+      const currency = typeof body.currency === "string" ? body.currency : "BDT";
+      if (currency !== "BDT") throw new Error("currency_not_supported");
       let query = db.from("financial_payment_methods")
         .select("id,currency,method_name,channel,network,logo_url,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_fee_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until,withdrawal_supported")
-        .eq("withdrawal_enabled", true).eq("withdrawal_supported", true);
+        .eq("withdrawal_enabled", true).eq("withdrawal_supported", true).eq("currency", "BDT");
       if (currency) query = query.eq("currency", currency);
       const { data, error } = await query.order("currency").order("method_name");
       if (error) throw error;
@@ -209,13 +211,14 @@ Deno.serve(async (req: Request) => {
       adminOnly();
       const { data, error } = await db.from("financial_payment_methods")
         .select("id,currency,method_name,channel,network,logo_url,withdrawal_fee_atomic,withdrawal_min_amount_atomic,withdrawal_max_amount_atomic,withdrawal_enabled,withdrawal_control_mode,withdrawal_disabled_until,withdrawal_supported")
-        .order("currency").order("method_name");
+        .eq("currency", "BDT").order("method_name");
       if (error) throw error;
       return json({ ok: true, methods: data });
     }
     if (action === "admin.withdrawal.methods.update") {
       adminOnly();
       const id = text("id", 40);
+      if (!id.startsWith("method-bdt-")) throw new Error("currency_not_supported");
       const minimum = integer("withdrawal_min_amount_atomic");
       const maximum = integer("withdrawal_max_amount_atomic");
       const feeValue = body.withdrawal_fee_atomic;
@@ -246,11 +249,11 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "wallet.get") {
       const data = await rpc("financial_get_wallet", { p_user_id: user.id });
-      return json({ ok: true, wallet: data });
+      return json({ ok: true, wallet: (data ?? []).filter((item: { currency?: string }) => item.currency === "BDT") });
     }
     if (action === "deposit.create") {
       const currency = text("currency", 8);
-      if (!["BDT", "USDT"].includes(currency)) throw new Error("invalid_currency");
+      if (currency !== "BDT") throw new Error("currency_not_supported");
       const data = await rpc("financial_create_deposit", {
         p_user_id: user.id, p_currency: currency, p_amount_atomic: integer("amount_atomic"),
         p_payment_method: text("payment_method", 40),
@@ -264,7 +267,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "withdrawal.create") {
       const currency = text("currency", 8);
-      if (!["BDT", "USDT"].includes(currency)) throw new Error("invalid_currency");
+      if (currency !== "BDT") throw new Error("currency_not_supported");
       const paymentMethod = text("payment_method", 40);
       if (paymentMethod === "method-bdt-bank-transfer") {
         if (currency !== "BDT") throw new Error("invalid_currency");
