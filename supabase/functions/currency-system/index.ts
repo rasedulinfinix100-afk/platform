@@ -62,18 +62,6 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, history: data ?? [] });
     }
     if (action === "currency.rate.set") { throw new Error("usdt_retired"); }
-    if (action === "currency.rate.set.disabled") {
-      adminOnly();
-      const rateText = String(body.rate_bdt_per_usdt ?? "").trim();
-      if (!/^\d{1,7}(\.\d{1,6})?$/.test(rateText)) throw new Error("invalid_exchange_rate");
-      const rate = Number(rateText);
-      if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000) throw new Error("invalid_exchange_rate");
-      const note = typeof body.change_note === "string" ? body.change_note.trim().slice(0, 500) : null;
-      const result = await rpc("currency_admin_set_rate", {
-        p_actor_user_id: user.id, p_rate_bdt_per_usdt: rate, p_change_note: note,
-      });
-      return json({ ok: true, rate: result });
-    }
     if (action === "ticket.tiers.list") {
       const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
       if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("draw_required");
