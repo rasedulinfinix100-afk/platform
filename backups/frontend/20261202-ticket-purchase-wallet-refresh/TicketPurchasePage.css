@@ -1,0 +1,211 @@
+.purchase-page{display:grid;gap:13px;padding-bottom:12px}
+.purchase-jackpot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(110deg,#0d3449,#0a2438);box-shadow:inset 0 1px 0 #ffffff08}
+.purchase-jackpot span{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em}
+.purchase-jackpot strong{color:var(--teal);font-size:clamp(19px,5vw,25px);font-weight:900;font-variant-numeric:tabular-nums}
+.number-selection-panel,.selected-summary{padding:13px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,var(--panel-2),var(--panel))}
+.number-panel-top,.selected-summary-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.number-panel-top h2,.selected-summary h2{margin:0;font-size:13px;font-weight:800}
+.number-range{color:var(--teal);font-size:9px;font-weight:750;letter-spacing:.08em}
+.selection-tools{display:flex;gap:7px;margin:12px 0;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.selection-mode-button,.clear-selection-button{min-height:34px;padding:0 11px;border:1px solid var(--lotto-control-border);border-radius:9px;background:var(--lotto-control-bg);color:var(--text);font-size:9px;font-weight:750}
+.selection-mode-button.active{border-color:var(--lotto-control-border-active);background:var(--lotto-control-active);color:#fff}
+.selection-mode-button.auto-button{border-color:var(--lotto-control-border);color:var(--teal)}
+.clear-selection-button{margin-left:auto;color:var(--muted)}
+.number-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:9px 6px}
+.number-cell{width:100%;aspect-ratio:1;display:grid;place-items:center;padding:0;border:1px solid #d5e1e8;border-radius:50%!important;background:#f4f8fc;color:#152b3b;font-size:clamp(10px,2.7vw,14px);font-weight:800;box-shadow:0 2px 5px #0002;transition:background .14s,border-color .14s,transform .14s}
+.number-cell:active:not(.sold){transform:scale(.94)}
+.number-cell.selected{border-color:var(--lotto-control-border-active);background:var(--lotto-control-active);color:#fff;box-shadow:0 0 0 2px #12c7bd24,0 2px 8px #0002}
+.number-cell.sold{border-color:#5b6871;background:#273745;color:#81909a;text-decoration:line-through;cursor:not-allowed;opacity:.55}
+.number-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:13px;padding-top:10px;border-top:1px solid var(--line)}
+.number-legend span{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:8px}
+.legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.available-dot{background:#f4f8fc;border:1px solid #cbd5dc}
+.selected-dot{background:var(--teal)}
+.sold-dot{background:#667681}
+.purchase-message{padding:10px 12px;border:1px solid var(--lotto-control-border);border-radius:10px;font-size:10px;font-weight:700}
+.purchase-message.error{border-color:#a84e55;background:#3b202b;color:#ffc4c4}
+.purchase-message.success{border-color:#277d70;background:#10382f;color:#a9f1d7}
+.purchase-message.info{color:#c5dce8;background:var(--lotto-control-bg)}
+.selected-summary-heading>strong{color:var(--teal);font-size:14px;font-variant-numeric:tabular-nums}
+.selected-number-list{display:flex;flex-wrap:wrap;gap:6px;min-height:35px;margin:12px 0}
+.selected-number-chip{min-width:29px;height:29px;display:grid;place-items:center;padding:0 6px;border:1px solid var(--lotto-control-border-active);border-radius:8px;background:var(--lotto-control-active);color:#fff;font-size:10px;font-weight:850}
+.empty-selection{align-self:center;color:#8098a8;font-size:9px}
+.purchase-continue-button{width:100%;min-height:42px;border:0;border-radius:10px;background:var(--lotto-action-bg);color:var(--lotto-action-text);font-size:10px;font-weight:850}
+.purchase-continue-button:disabled{background:#294454;color:#8096a4;cursor:not-allowed;opacity:.8}
+.purchase-demo-note{margin:8px 0 0;color:#7892a3;font-size:8px;text-align:center;line-height:1.5}
+.ticket-auth-loader{position:fixed;inset:0;z-index:10020;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;padding:24px;background:radial-gradient(circle at 50% 42%,#103d55 0,var(--bg) 48%,#020d18 100%);color:var(--text);animation:ticket-auth-enter .22s ease-out}
+.ticket-auth-mark{width:68px;height:68px;display:grid;place-items:center;border:2px solid var(--line);border-top-color:var(--teal);border-right-color:var(--teal);border-radius:50%;animation:ticket-auth-spin 1.1s linear infinite}
+.ticket-auth-mark span{width:22px;height:22px;border-radius:50%;background:var(--teal);box-shadow:0 0 24px #12c7bd70}
+.ticket-auth-copy{display:flex;align-items:center;gap:1px;font-size:14px;font-weight:750;letter-spacing:.01em}
+.ticket-auth-dots{display:inline-flex;min-width:18px}
+.ticket-auth-dots i{font-style:normal;animation:ticket-auth-dot-close .12s ease forwards}
+.ticket-auth-dots i:nth-child(1){animation-delay:.7s}
+.ticket-auth-dots i:nth-child(2){animation-delay:1.4s}
+.ticket-auth-dots i:nth-child(3){animation-delay:2.08s}
+.ticket-auth-loader.is-success{gap:14px}
+.ticket-auth-success-icon{width:62px;height:62px;display:grid;place-items:center;border:2px solid var(--teal);border-radius:50%;background:var(--lotto-control-active);color:var(--teal);font-size:30px;font-weight:900;box-shadow:0 0 28px #12c7bd30;animation:ticket-auth-pop .32s ease-out}
+.ticket-auth-loader.is-success>strong{font-size:14px;font-weight:800}
+.ticket-auth-loader.is-success>strong span{color:var(--teal)}
+@keyframes ticket-auth-spin{to{transform:rotate(360deg)}}
+@keyframes ticket-auth-dot-close{to{opacity:0;transform:translateY(-3px)}}
+@keyframes ticket-auth-enter{from{opacity:0}to{opacity:1}}
+@keyframes ticket-auth-pop{0%{opacity:0;transform:scale(.65)}75%{transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@media(min-width:560px){.purchase-page{gap:15px}.number-selection-panel,.selected-summary{padding:16px}.number-grid{gap:11px 9px}.number-cell{max-width:54px;justify-self:center;font-size:14px}.number-grid{grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media(max-width:360px){.number-grid{gap:7px 4px}.number-cell{font-size:10px}.number-selection-panel,.selected-summary{padding:10px}.selection-mode-button,.clear-selection-button{padding:0 8px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){.ticket-auth-mark{animation-duration:4s}.ticket-auth-dots i{animation-duration:.01ms}}
+
+/* Ticket profile-auth confirmation sequence and payment selection modal */
+.ticket-purchase-auth-screen{position:fixed;inset:0;z-index:10030;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:19px;padding:24px;background:radial-gradient(circle at 50% 42%,#103d55 0,var(--bg) 48%,#020d18 100%);color:var(--text);animation:ticket-auth-enter .22s ease-out}
+.ticket-purchase-auth-screen>strong{font-size:14px;font-weight:800;text-align:center}
+.ticket-purchase-auth-spinner{width:68px;height:68px;display:grid;place-items:center;border:2px solid var(--line);border-top-color:var(--teal);border-right-color:var(--teal);border-radius:50%;animation:ticket-auth-spin 1s linear infinite}
+.ticket-purchase-auth-spinner span{width:21px;height:21px;border-radius:50%;background:var(--teal);box-shadow:0 0 22px #12c7bd70}
+.auth-ellipsis{display:inline-block;min-width:18px;overflow:hidden;vertical-align:bottom;animation:ticket-ellipsis 3.3s steps(4,end) forwards}
+.ticket-purchase-auth-screen.is-success{gap:14px}
+.ticket-purchase-auth-check{width:64px;height:64px;display:grid;place-items:center;border:2px solid var(--teal);border-radius:50%;background:var(--lotto-control-active);color:var(--teal);font-size:34px;font-weight:900;box-shadow:0 0 30px #12c7bd35;animation:ticket-auth-pop .45s ease-out}
+.ticket-confirm-overlay{position:fixed;inset:0;z-index:10025;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:16px 12px calc(16px + env(safe-area-inset-bottom));background:#010a12dc;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:ticket-auth-enter .2s ease-out}
+.ticket-confirm-modal{width:min(100%,540px);max-height:min(90dvh,820px);overflow-y:auto;padding:17px;border:1px solid #24536a;border-radius:20px;background:linear-gradient(150deg,#102f44,#061a2b 80%);box-shadow:0 24px 80px #0009}
+.ticket-confirm-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ticket-confirm-eyebrow{color:var(--teal);font-size:8px;font-weight:850;letter-spacing:.16em}
+.ticket-confirm-header h2{margin:5px 0 0;font-size:18px;font-weight:850}
+.ticket-confirm-close{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--lotto-control-bg);color:var(--text);font-size:23px;line-height:1}
+.ticket-confirm-facts{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#071e30}
+.ticket-confirm-fact{display:grid;gap:6px;min-width:0}
+.ticket-confirm-fact>span{color:var(--muted);font-size:9px}
+.ticket-confirm-fact>strong{color:#f4f8fc;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.ticket-confirm-fact-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ticket-confirm-fact-row .ticket-confirm-fact strong{color:var(--teal);font-size:16px}
+.ticket-confirm-numbers{display:flex;flex-wrap:wrap;gap:5px}
+.ticket-confirm-numbers b{min-width:27px;height:27px;display:grid;place-items:center;padding:0 4px;border:1px solid #1c7780;border-radius:7px;background:#0d3b4b;color:#fff;font-size:10px}
+.ticket-payment-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+.ticket-payment-card{position:relative;min-width:0;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:12px 7px;border:1px solid var(--line);border-radius:13px;background:var(--lotto-card-bg);color:var(--text);text-align:center}
+.ticket-payment-card.balance{border-color:#1e7880;background:linear-gradient(150deg,#104353,#0a2638)}
+.ticket-payment-card.bkash{border-color:#78405f;background:linear-gradient(150deg,#42243e,#1b2038)}
+.ticket-payment-card:disabled{opacity:.55;filter:saturate(.5);cursor:not-allowed}
+.ticket-payment-icon{width:35px;height:35px;display:grid;place-items:center;border:1px solid #2b6777;border-radius:10px;background:#0b3547;color:var(--teal);font-size:18px;font-weight:900}
+.ticket-payment-icon.bkash-logo{border-color:#9c3c77;background:#592448;color:#fff;font-size:10px}
+.ticket-payment-icon.card-logo{font-size:11px;color:#c5d9e7}
+.ticket-payment-card>strong{font-size:9px;line-height:1.3;overflow-wrap:anywhere}
+.ticket-payment-card>small{color:#9fb6c5;font-size:7px;line-height:1.35;overflow-wrap:anywhere}
+.payment-disabled-label{position:absolute;top:5px;right:5px;padding:3px 4px;border-radius:4px;background:#293c4a;color:#9db0bc;font-size:6px;font-weight:900;letter-spacing:.08em}
+.ticket-auth-required-note,.ticket-payment-notice{margin:11px 0 0;padding:9px 10px;border:1px solid #7b6540;border-radius:9px;background:#332b1e;color:#f4d38b;font-size:9px;line-height:1.45}
+.ticket-payment-notice.info{border-color:var(--line);background:var(--lotto-control-bg);color:#c4d9e6}
+.ticket-payment-notice.error{border-color:#a84e55;background:#3b202b;color:#ffc4c4}
+.ticket-payment-demo-note{margin:10px 0 0;color:#7892a3;font-size:8px;line-height:1.5;text-align:center}
+@keyframes ticket-ellipsis{0%{width:18px}25%{width:12px}50%{width:8px}75%{width:4px}100%{width:0;opacity:0}}
+@media(max-width:380px){.ticket-confirm-modal{padding:13px;border-radius:16px}.ticket-payment-options{gap:5px}.ticket-payment-card{min-height:124px;padding:9px 5px}.ticket-payment-card>strong{font-size:8px}.ticket-payment-card>small{font-size:6.5px}.ticket-confirm-facts{padding:10px}}
+@media(prefers-reduced-motion:reduce){.ticket-purchase-auth-spinner{animation-duration:4s}.auth-ellipsis{animation-duration:0s}}
+
+/* Full-screen checkout modal: edge-to-edge on mobile and desktop */
+.ticket-confirm-overlay{position:fixed!important;inset:0!important;z-index:10025;display:flex;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;padding:0!important;background:#010a12f2;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ticket-confirm-modal{width:100%!important;max-width:none!important;height:100vh;height:100dvh;max-height:none!important;min-height:100vh;min-height:100dvh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:calc(22px + env(safe-area-inset-top)) clamp(16px,4vw,34px) calc(20px + env(safe-area-inset-bottom));border:0!important;border-radius:0!important;background:linear-gradient(155deg,#102f44 0%,#071c2d 54%,#041321 100%);box-shadow:none!important}
+.ticket-confirm-header{width:100%;max-width:760px;margin:0 auto 20px}
+.ticket-confirm-facts{width:100%;max-width:760px;margin:0 auto;padding:clamp(15px,3vw,24px)}
+.ticket-confirm-fact>span{font-size:11px}
+.ticket-confirm-fact>strong{font-size:14px}
+.ticket-confirm-fact-row .ticket-confirm-fact strong{font-size:18px}
+.ticket-confirm-numbers{gap:7px}
+.ticket-confirm-numbers b{min-width:32px;height:32px;font-size:12px}
+.ticket-payment-options{width:100%;max-width:760px;margin:20px auto 0;gap:12px}
+.ticket-payment-card{min-height:164px;justify-content:center;gap:12px;padding:16px 10px;border-radius:16px}
+.ticket-payment-card>strong{font-size:clamp(10px,2.4vw,13px)}
+.ticket-payment-card>small{font-size:9px}
+.ticket-payment-logo{display:block;max-width:76px;max-height:52px;width:auto;height:auto;object-fit:contain}
+.bkash-payment-logo{width:52px;height:52px;object-fit:contain}
+.mastercard-payment-logo{width:72px;height:48px;object-fit:contain}
+.ticket-payment-card.balance{justify-content:center}
+.ticket-payment-card.balance>strong{font-size:12px}
+.ticket-payment-demo-note{width:100%;max-width:760px;margin:16px auto 0;font-size:9px}
+.ticket-auth-required-note,.ticket-payment-notice{width:100%;max-width:760px;margin:14px auto 0;font-size:11px}
+@media(min-width:700px){.ticket-confirm-modal{align-items:center;justify-content:center}.ticket-confirm-header,.ticket-confirm-facts,.ticket-payment-options,.ticket-payment-demo-note,.ticket-auth-required-note,.ticket-payment-notice{width:min(100%,760px)}}
+@media(max-width:420px){.ticket-confirm-modal{padding-left:12px;padding-right:12px}.ticket-confirm-header{margin-bottom:15px}.ticket-payment-options{gap:7px;margin-top:15px}.ticket-payment-card{min-height:145px;padding:12px 5px;gap:9px}.ticket-payment-card>strong{font-size:9px}.ticket-payment-card>small{font-size:7px}.bkash-payment-logo{width:44px;height:44px}.mastercard-payment-logo{width:60px;height:42px}.ticket-confirm-fact>strong{font-size:12px}}
+
+/* Payment marks: white visibility canvas, symbol-only artwork */
+.ticket-payment-logo{background:#fff!important;border-radius:10px!important;padding:8px!important;box-sizing:content-box!important;object-fit:contain!important;display:block!important}
+.bkash-payment-logo{width:54px!important;height:54px!important;padding:8px!important}
+.mastercard-payment-logo{width:70px!important;height:48px!important;padding:8px!important}
+.ticket-payment-card.bkash,.ticket-payment-card.bank-card{gap:15px!important}
+.ticket-payment-card.bkash>small,.ticket-payment-card.bank-card>small,.ticket-payment-card .payment-disabled-label{display:none!important}
+@media(max-width:420px){.bkash-payment-logo{width:46px!important;height:46px!important}.mastercard-payment-logo{width:62px!important;height:42px!important}}
+
+/* Simple white logo background only: no separate card, border, radius or shadow */
+.ticket-payment-logo{
+  width:92px!important;
+  height:64px!important;
+  padding:10px!important;
+  box-sizing:border-box!important;
+  display:block!important;
+  object-fit:contain!important;
+  background:#fff!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.ticket-payment-card.bkash,
+.ticket-payment-card.bank-card{gap:0!important}
+@media(max-width:420px){
+  .ticket-payment-logo{
+    width:92px!important;
+    height:64px!important;
+    padding:10px!important;
+  }
+}
+
+
+/* Final checkout logo treatment: keep the existing colored payment panels;
+   place only a plain white rectangular canvas directly behind each logo. */
+.ticket-payment-card img.ticket-payment-logo{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:92px!important;
+  height:64px!important;
+  min-width:92px!important;
+  min-height:64px!important;
+  max-width:92px!important;
+  max-height:64px!important;
+  padding:10px!important;
+  box-sizing:border-box!important;
+  object-fit:contain!important;
+  background-color:#fff!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+}
+.ticket-payment-card.bkash,
+.ticket-payment-card.bank-card{
+  justify-content:center!important;
+  align-items:center!important;
+  gap:0!important;
+}
+@media(max-width:420px){
+  .ticket-payment-card img.ticket-payment-logo{
+    width:92px!important;
+    height:64px!important;
+    min-width:92px!important;
+    min-height:64px!important;
+    max-width:92px!important;
+    max-height:64px!important;
+  }
+}
+
+.issued-ticket-ids{display:grid;gap:8px;padding:12px;border:1px solid #2b786f;border-radius:12px;background:#092b32;color:#eaf8f5}
+.issued-ticket-ids>div{display:grid;gap:3px}.issued-ticket-ids>div>b{font-size:12px}.issued-ticket-ids>div>small{font-size:9px;color:#a5c8c4}
+.issued-ticket-ids article{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:8px;border:1px solid #285b59;border-radius:8px;background:#061e28}
+.issued-ticket-ids article span{font-size:9px;color:#a9c5c8}.issued-ticket-ids article strong{font-size:10px;letter-spacing:.4px;color:#f2d88f}
+.issued-ticket-ids article button,.issued-ticket-ids>a{padding:6px 9px;border:1px solid #357f78;border-radius:7px;background:#14544f;color:#eafffb;font-size:9px;font-weight:800;text-align:center}
+.issued-ticket-ids>a{text-decoration:none}
+
+.issued-ticket-ids article{grid-template-columns:1fr auto auto auto}
+.issued-ticket-ids article a{padding:6px 8px;border:1px solid #357f78;border-radius:7px;background:#123f48;color:#dffbf7;font-size:9px;text-decoration:none;font-weight:800}
+
+.issued-ticket-numbers{display:flex;flex-wrap:wrap;gap:6px}
+.issued-ticket-numbers span{display:grid;place-items:center;min-width:27px;height:27px;border:1px solid #37746d;border-radius:50%;background:#123b3a;color:#f5dfa2;font-size:10px;font-weight:800}
+
+
+.purchase-price-summary{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;padding:11px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(135deg,#0c2b3d,#071d2d)}
+.purchase-price-summary>div{display:flex;min-width:0;flex-direction:column;gap:4px}
+.purchase-price-summary>div+div{padding-left:8px;border-left:1px solid var(--line)}
+.purchase-price-summary small{color:#91afbd;font-size:7px;font-weight:850;letter-spacing:.08em}
+.purchase-price-summary strong{overflow-wrap:anywhere;color:#f2d98f;font-size:clamp(10px,2.8vw,14px);font-weight:900;font-variant-numeric:tabular-nums}
+.purchase-price-summary span{color:#9bb7c2;font-size:8px;line-height:1.3}
+@media(max-width:360px){.purchase-price-summary{gap:5px;padding:9px}.purchase-price-summary>div+div{padding-left:5px}.purchase-price-summary small{font-size:6px}.purchase-price-summary strong{font-size:10px}}
