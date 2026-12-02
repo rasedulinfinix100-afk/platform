@@ -25,12 +25,12 @@ export default function WithdrawalManagement(){
   const result=await financialRequest<{records:FinancialRecord[]}>({
    action:"admin.withdrawal.list",status:status==="all"?undefined:status
   });
-  setRecords(result.records??[]);
+  setRecords((result.records??[]).filter(r=>r.currency==="BDT"));
  },[status]);
 
  const loadMethods=useCallback(async()=>{
   const result=await financialRequest<{methods:WithdrawalMethod[]}>({action:"admin.withdrawal.methods.list"});
-  const list=result.methods??[];
+  const list=(result.methods??[]).filter(m=>m.currency==="BDT");
   setMethods(list);
   setDrafts(current=>{
    const next={...current};
