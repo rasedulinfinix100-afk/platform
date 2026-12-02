@@ -239,7 +239,7 @@ Deno.serve(async(req:Request)=>{
    const drawId=clean(body.draw_id,36);
    const currency=clean(body.currency,4);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
-   if(!["BDT","USDT"].includes(currency))return reply({error:"Select BDT or USDT prize pool."},400,origin);
+   if(currency!=="BDT")return reply({error:"USDT prize pool is retired. Select BDT."},400,origin);
    const {data,error}=await db.rpc("winner_admin_currency_precheck_v4",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
    if(error)throw error;
    const tiers=Array.isArray(data?.tiers)?data.tiers:[];
@@ -254,7 +254,7 @@ Deno.serve(async(req:Request)=>{
    const drawId=clean(body.draw_id,36);
    const currency=clean(body.currency,4);
    if(!/^[0-9a-f-]{36}$/i.test(drawId))return reply({error:"Select a valid Draw."},400,origin);
-   if(!["BDT","USDT"].includes(currency))return reply({error:"Select BDT or USDT prize pool."},400,origin);
+   if(currency!=="BDT")return reply({error:"USDT prize pool is retired. Select BDT."},400,origin);
    const {data,error}=await db.rpc("winner_admin_pick_random_currency_v1",{p_actor_user_id:user.id,p_draw_id:drawId,p_currency:currency});
    if(error)throw error;return reply({result:data},200,origin);
   }
