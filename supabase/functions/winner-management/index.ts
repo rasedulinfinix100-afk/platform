@@ -65,6 +65,9 @@ Deno.serve(async(req:Request)=>{
      ticket_id:ticket?.ticket_code??"",
      ticket_price_bdt_atomic:x.ticket_price_bdt_atomic,
      prize_amount_bdt_atomic:x.prize_amount_bdt_atomic,
+     prize_currency:x.prize_currency??"BDT",
+     prize_amount_atomic:x.prize_amount_atomic??x.prize_amount_bdt_atomic,
+     rate_bdt_per_usdt_snapshot:x.rate_bdt_per_usdt_snapshot??null,
      winner_rank:x.winner_rank,
      draw_name:draw?.draw_name??"Draw",
      draw_at:draw?.draw_at??x.result_at??x.winner_at
