@@ -29,6 +29,9 @@ type WinnerRecord = {
   ticket_id: string;
   ticket_price_bdt_atomic: number;
   prize_amount_bdt_atomic: number | null;
+  prize_currency?: "BDT" | "USDT" | null;
+  prize_amount_atomic?: number | null;
+  rate_bdt_per_usdt_snapshot?: number | null;
   winner_rank: string;
   draw_name: string;
   draw_at: string;
@@ -37,8 +40,8 @@ type WinnerRecord = {
   reference_source?: string | null;
 };
 
-const money = (atomic: number | null | undefined) =>
-  "৳" + new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format((atomic ?? 0) / 100);
+const money = (atomic: number | null | undefined, currency: "BDT" | "USDT" = "BDT") =>
+  (currency === "BDT" ? "৳" : "₮") + new Intl.NumberFormat(currency === "BDT" ? "en-BD" : "en-US", { maximumFractionDigits: currency === "BDT" ? 2 : 6 }).format((atomic ?? 0) / (currency === "BDT" ? 100 : 1000000));
 
 const dateLabel = (value: string) => {
   const date = new Date(value);
@@ -181,7 +184,7 @@ export default function WinnerResultPage() {
               {winners.map((winner, index) => (
                 <article className="winner-record-card" key={winner.ticket_id || index}>
                   <div className="winner-record-top">
-                    <span className="winner-prize">{money(winner.prize_amount_bdt_atomic)}</span>
+                    <span className="winner-prize">{money(winner.prize_amount_atomic ?? winner.prize_amount_bdt_atomic, winner.prize_currency ?? "BDT")}</span>
                   </div>
                   <h3>{winner.winner_name}</h3>
                   <div className="winner-record-grid">
