@@ -1245,3 +1245,28 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - No existing SQL function, trigger, wallet balance, ticket purchase, ticket row, draw, Edge Function deployment, or customer data was changed by this preparation.
 - Existing 11-number-per-ticket validation and within-ticket duplicate protection remain unchanged.
 - The two draw-wide uniqueness constraints are only scheduled for removal in the unapplied migration; their restoration SQL is preserved in the backup.
+
+## 2026-12-02 — Ticket Capacity & Reusable Draw Numbers (Implementation staged; production activation pending)
+
+### Backups completed
+- [x] Saved pre-change Ticket Purchase page and CSS under `backups/frontend/20261202-ticket-capacity-reusable-numbers/`.
+- [x] Saved pre-change Admin Draw Management page and CSS under the same backup folder.
+- [x] Confirmed the pre-change `currency-system` source matches the previously captured live v11 backup; no live Edge Function has been replaced.
+
+### Repository implementation
+- [x] Updated `supabase/functions/currency-system/index.ts` with admin-only Ticket Limit update/history actions.
+- [x] Draw list responses now include `ticket_limit`, `tickets_sold`, and `tickets_remaining`; sold count is based on `ticket_purchases`, not the 11 number rows.
+- [x] Ticket Purchase UI no longer disables numbers already used by another ticket; it still requires exactly 11 distinct numbers within each ticket.
+- [x] Ticket Purchase UI displays sold-ticket count and remaining draw capacity and blocks checkout only when the draw capacity is exhausted.
+- [x] Admin Draw Management UI displays sold/remaining/limit, allows admin limit changes, and shows who/when/old/new limit history.
+- [ ] Run static/type checks and Next.js production build.
+- [ ] Apply the separately backed-up SQL migration `20261202230000_ticket_capacity_reusable_numbers_v1.sql` after final review and explicit approval.
+- [ ] Deploy the updated `currency-system` Edge Function after the migration is applied.
+- [ ] Verify GitHub Pages build/deployment and run authenticated test-account ticket purchase tests, including reuse of a number across two different tickets and rejection of a duplicate within one ticket.
+- [ ] Verify the concurrent purchase guard never allows tickets_sold to exceed ticket_limit.
+
+### Activation boundary
+- Repository changes and backups are committed on `main`.
+- The Supabase migration has NOT been applied.
+- The live `currency-system` Edge Function has NOT been deployed with these changes.
+- No live customer ticket, wallet, draw, or purchase record was changed by this implementation.
