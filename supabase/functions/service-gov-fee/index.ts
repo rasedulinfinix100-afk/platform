@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
       if(error) throw error;
       const approved=new Set((payments??[]).filter(p=>p.status==="approved").map(p=>p.fee_key));
       const required=!!settings.enabled && balance.total>=Number(settings.threshold_bdt_atomic);
-      return json({ok:true,enabled:settings.enabled,required,threshold_bdt_atomic:settings.threshold_bdt_atomic,total_bdt_atomic:balance.total,rate_bdt_per_usdt:balance.rate,complete:!required||approved.size===6,terms_version:settings.terms_version,terms_content:settings.terms_content,settings: {bank_label:settings.bank_label,bank_destination:settings.bank_destination,bkash1_label:settings.bkash1_label,bkash1_destination:settings.bkash1_destination,bkash2_label:settings.bkash2_label,bkash2_destination:settings.bkash2_destination,bkash3_label:settings.bkash3_label,bkash3_destination:settings.bkash3_destination},fees:FEE_KEYS.map(k=>({key:k,label:FEE_LABELS[k],percent:Number(settings[PERCENT_COLUMNS[k]]),amount_bdt_atomic:Math.round(balance.total*Number(settings[PERCENT_COLUMNS[k]])/100),status:payments?.find(p=>p.fee_key===k)?.status??"unpaid"}))});
+      return json({ok:true,enabled:settings.enabled,required,threshold_bdt_atomic:settings.threshold_bdt_atomic,total_bdt_atomic:balance.total,rate_bdt_per_usdt:balance.rate,complete:!required||approved.size===6,terms_version:settings.terms_version,terms_content:settings.terms_content,settings: {bank_label:settings.bank_label,bank_destination:settings.bank_destination,bkash1_label:settings.bkash1_label,bkash1_destination:settings.bkash1_destination,bkash2_label:settings.bkash2_label,bkash2_destination:settings.bkash2_destination,bkash3_label:settings.bkash3_label,bkash3_destination:settings.bkash3_destination,payment_method_controls:settings.payment_method_controls??{bank:true,bkash1:true,bkash2:true,bkash3:true}},total_fee_bdt_atomic:FEE_KEYS.reduce((sum,k)=>sum+Math.round(balance.total*Number(settings[PERCENT_COLUMNS[k]])/100),0),fees:FEE_KEYS.map(k=>({key:k,label:FEE_LABELS[k],percent:Number(settings[PERCENT_COLUMNS[k]]),amount_bdt_atomic:Math.round(balance.total*Number(settings[PERCENT_COLUMNS[k]])/100),status:payments?.find(p=>p.fee_key===k)?.status??"unpaid"}))});
     }
 
     if(action==="terms.accept"){
@@ -80,6 +80,8 @@ Deno.serve(async (req: Request) => {
       const ext=mime==="image/jpeg"?"jpg":mime==="image/png"?"png":mime==="image/webp"?"webp":mime==="application/pdf"?"pdf":null;
       if(!ext) return fail("proof_file_type_invalid");
       const settings=await readSettings(), balance=await getBalance();
+      const methodControls=settings.payment_method_controls??{bank:true,bkash1:true,bkash2:true,bkash3:true};
+      if(methodControls[method]!==true) return fail("payment_method_unavailable",409);
       if(!settings.enabled||balance.total<Number(settings.threshold_bdt_atomic)) return fail("service_gov_fee_not_required",409);
       const {data:accepted,error:acceptError}=await db.from("service_gov_fee_acceptances").select("id").eq("user_id",user.id).eq("terms_version",settings.terms_version).maybeSingle();
       if(acceptError) throw acceptError; if(!accepted) return fail("terms_acceptance_required",403);
@@ -109,6 +111,9 @@ Deno.serve(async (req: Request) => {
       for(const field of numeric){const v=Number(body[field]);if(!Number.isFinite(v)||v<0||(field!=="threshold_bdt_atomic"&&v>100))return fail("invalid_"+field);}
       const update:Record<string,unknown>={enabled:body.enabled===true,updated_by:user.id,updated_at:new Date().toISOString()};
       for(const field of numeric) update[field]=Number(body[field]);
+      const controls=body.payment_method_controls;
+      if(!controls||typeof controls!=="object"||Array.isArray(controls)||["bank","bkash1","bkash2","bkash3"].some(k=>typeof controls[k]!=="boolean")) return fail("invalid_payment_method_controls");
+      update.payment_method_controls={bank:controls.bank,bkash1:controls.bkash1,bkash2:controls.bkash2,bkash3:controls.bkash3};
       for(const field of ["terms_version","terms_content","bank_label","bank_destination","bkash1_label","bkash1_destination","bkash2_label","bkash2_destination","bkash3_label","bkash3_destination"]){
         if(typeof body[field]!=="string"||String(body[field]).length>(field==="terms_content"?12000:500)) return fail("invalid_"+field);
         update[field]=String(body[field]).trim();
