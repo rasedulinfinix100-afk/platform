@@ -49,6 +49,13 @@ Deno.serve(async (req: Request) => {
     return history ? { id: history.id, rate_bdt_per_usdt: history.rate_bdt_per_usdt, updated_at: history.created_at } : null;
   };
 
+  const ticketCountForDraw = async (drawId: string) => {
+    const { count, error } = await db.from("ticket_purchases")
+      .select("id", { count: "exact", head: true }).eq("draw_id", drawId);
+    if (error) throw error;
+    return count ?? 0;
+  };
+
   try {
     if (action === "currency.rate.get") {
       return json({ ok: true, rate: await activeRate(), display_precision: { BDT: 2, USDT: 6 } });
@@ -84,11 +91,15 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "ticket.draws.list") {
       const { data, error } = await db.from("ticket_draws")
-        .select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase")
+        .select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase,ticket_limit")
         .in("status", ["scheduled", "open"]).gt("draw_at", new Date().toISOString())
         .order("draw_at").limit(20);
       if (error) throw error;
-      return json({ ok: true, draws: data ?? [] });
+      const draws = await Promise.all((data ?? []).map(async (draw) => {
+        const tickets_sold = await ticketCountForDraw(draw.id);
+        return { ...draw, tickets_sold, tickets_remaining: Math.max((draw.ticket_limit ?? 5000) - tickets_sold, 0) };
+      }));
+      return json({ ok: true, draws });
     }
     if (action === "admin.ticket.draw.create") {
       adminOnly();
@@ -102,6 +113,36 @@ Deno.serve(async (req: Request) => {
         p_actor_user_id: user.id, p_draw_name: name, p_draw_at: drawAt.toISOString(), p_prizes: prizes,
       });
       return json({ ok: true, draw: data }, 201);
+    }
+    if (action === "admin.ticket.draw.limit.set") {
+      adminOnly();
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      const limit = Number(body.ticket_limit);
+      if (!/^[0-9a-f-]{36}$/i.test(drawId) || !Number.isInteger(limit) || limit < 1 || limit > 1000000) {
+        throw new Error("invalid_ticket_limit_request");
+      }
+      const result = await rpc("currency_admin_set_draw_ticket_limit_v1", {
+        p_actor_user_id: user.id, p_draw_id: drawId, p_ticket_limit: limit,
+      });
+      return json({ ok: true, capacity: result });
+    }
+    if (action === "admin.ticket.draw.limit.history") {
+      adminOnly();
+      const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
+      if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("invalid_draw_id");
+      const { data, error } = await db.from("ticket_draw_limit_history")
+        .select("id,old_limit,new_limit,changed_at,changed_by")
+        .eq("draw_id", drawId).order("changed_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      const actorIds = [...new Set((data ?? []).map(row => row.changed_by).filter(Boolean))];
+      const { data: profiles, error: profileError } = actorIds.length
+        ? await db.from("profiles").select("auth_user_id,full_name").in("auth_user_id", actorIds)
+        : { data: [], error: null };
+      if (profileError) throw profileError;
+      const names = new Map((profiles ?? []).map(profile => [profile.auth_user_id, profile.full_name]));
+      return json({ ok: true, history: (data ?? []).map(row => ({
+        ...row, changed_by_name: row.changed_by ? names.get(row.changed_by) ?? "Admin" : "Unknown",
+      })) });
     }
     if (action === "admin.ticket.draw.status") {
       adminOnly();
@@ -125,10 +166,14 @@ Deno.serve(async (req: Request) => {
     if (action === "admin.ticket.draws.manage.list") {
       adminOnly();
       const { data, error } = await db.from("ticket_draws")
-        .select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase,ticket_draw_prizes(ticket_price_bdt_atomic,prize_pool_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)")
+        .select("id,draw_name,draw_at,status,number_min,number_max,numbers_per_purchase,ticket_limit,ticket_draw_prizes(ticket_price_bdt_atomic,prize_pool_bdt_atomic,first_prize_bdt_atomic,second_prize_bdt_atomic,third_prize_bdt_atomic)")
         .order("draw_at", { ascending: false }).limit(100);
       if (error) throw error;
-      return json({ ok: true, draws: data ?? [] });
+      const draws = await Promise.all((data ?? []).map(async (draw) => {
+        const tickets_sold = await ticketCountForDraw(draw.id);
+        return { ...draw, tickets_sold, tickets_remaining: Math.max((draw.ticket_limit ?? 5000) - tickets_sold, 0) };
+      }));
+      return json({ ok: true, draws });
     }
     if (action === "admin.ticket.draw.update") {
       adminOnly();
@@ -171,7 +216,7 @@ Deno.serve(async (req: Request) => {
       const key = typeof body.idempotency_key === "string" ? body.idempotency_key : "";
       if (!/^[0-9a-f-]{36}$/i.test(drawId) || currency !== "BDT") throw new Error("currency_not_supported");
       if (!Number.isSafeInteger(price) || price <= 0) throw new Error("invalid_ticket_price");
-      if (!Array.isArray(numbers) || numbers.length !== 11 || !numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 72)) {
+      if (!Array.isArray(numbers) || numbers.length !== 11 || new Set(numbers).size !== 11 || !numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 72)) {
         throw new Error("invalid_ticket_numbers");
       }
       if (key.length < 8 || key.length > 120) throw new Error("invalid_idempotency_key");
@@ -207,7 +252,7 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : "request_failed";
     const status = message === "forbidden" ? 403 :
       /not_found/.test(message) ? 404 :
-      /invalid_|unavailable|insufficient_|not_configured|number_unavailable|sold|draw_time_passed/.test(message) ? 400 : 500;
+      /invalid_|unavailable|insufficient_|not_configured|number_unavailable|sold|draw_time_passed|ticket_draw_limit_reached|ticket_limit_below_sold_count/.test(message) ? 400 : 500;
     console.error("currency-system", action, message);
     return fail(message, status);
   }
