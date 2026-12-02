@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {serviceGovFeeRequest} from "@/lib/financialApi";
 import "./page.css";
-type Settings=Record<string,any>;
+type Settings=Record<string,unknown>;
 type Payment=Record<string,unknown>&{id:string;fee_label:string;fee_amount_bdt_atomic:number;payment_amount_atomic:number|null;payment_currency:"BDT"|"USDT";status:string;proof_url:string|null;payment_method:string;user_id:string};
 const fields:[string,string][]=[["threshold_bdt_atomic","Threshold (BDT)"],["lottery_fee_percent","LOTTERY FEE (%)"],["maintenance_fee_percent","Maintenance Fee (%)"],["network_fee_percent","Network Fee (%)"],["team_cost_percent","Team Cost (%)"],["transfer_handling_percent","Transfer Handling Cost (%)"],["ticket_management_percent","Ticket Management Fee (%)"]];
 const textFields=["terms_version","terms_content","bank_label","bank_destination","bkash1_label","bkash1_destination","bkash2_label","bkash2_destination","bkash3_label","bkash3_destination"];
