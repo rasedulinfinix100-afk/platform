@@ -1163,10 +1163,12 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Remove the Admin USDT deposit configuration shortcut; retain BDT payment configuration.
 - [x] Remove Admin manual exchange-rate editing; preserve historical rate audit records.
 - [x] Make ticket purchase/chart and Draw Management winner selection BDT-only; preserve old purchase currency snapshots and winner history.
-- [ ] Verify GitHub Actions static build and GitHub Pages deployment.
-- [ ] Run live BDT regression checks for wallet balance, deposit method list, withdrawal method list, ticket tiers/purchase, winner precheck and Service Gov Fee status.
-- [ ] Verify that USDT requests are rejected by each active Edge Function and confirm no BDT payment method state was changed.
+- [x] Verify GitHub Actions static build and GitHub Pages deployment (run 46929884788 completed successfully on `main`, build + deploy jobs both succeeded).
+- [ ] Run authenticated live BDT regression checks for wallet balance, deposit submission, withdrawal submission, ticket purchase, winner precheck and Service Gov Fee status. These require a signed-in test session; no live payment or wallet debit was simulated.
+- [x] Verify the deployed Edge Function source contains BDT-only guards for financial actions, ticket purchases, winner selection and Service Gov Fee; confirm all four functions are ACTIVE. Runtime requests still require an authenticated test session.
+- [x] Verify BDT payment-method state remained unchanged: bKash/Nagad/Rocket deposit + withdrawal enabled; Bank Transfer deposit disabled and withdrawal enabled.
+- [x] Verify database retirement state: zero USDT payment methods, deposit requests, withdrawal requests and ticket purchases; four historical rate rows retained; 55 cleanup rows archived.
 - [ ] Review any remaining visible USDT references; historical audit/history labels may remain by design.
-- [ ] Do not mark USDT retirement fully complete until all build, deploy and live regression checks pass.
+- [ ] Do not mark USDT retirement fully complete until authenticated live BDT regression checks pass.
 
-Safety notes: No existing SQL function was replaced or dropped. The previous test-data cleanup archive and migration remain intact. Historical rate records, historical ticket currency fields and shared BDT database functions are retained.
+Safety notes: No existing SQL function was replaced or dropped. The shared method-control RPC was not called by the new bulk controls; the Edge Function now applies controls only to BDT rows. The previous test-data cleanup archive and migration remain intact. Historical rate records, historical ticket currency fields and shared BDT database functions are retained. One zero-balance USDT wallet row remains in the database and was deliberately left untouched because it was outside the specifically authorized test-data set.
