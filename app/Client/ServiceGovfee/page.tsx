@@ -3,7 +3,6 @@ import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {AuthGate} from "@/components/AuthGate";
 import {SiteShell} from "@/components/SiteShell";
-import {useCurrency} from "@/components/CurrencyProvider";
 import {serviceGovFeeRequest} from "@/lib/financialApi";
 import "./page.css";
 type Fee={key:string;label:string;percent:number;amount_bdt_atomic:number;status:string};
