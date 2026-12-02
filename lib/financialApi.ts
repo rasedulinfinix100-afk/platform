@@ -47,6 +47,19 @@ export async function financialRequest<T=unknown>(body:Record<string,unknown>):P
   if(!response.ok) throw new Error(typeof result.error==="string"?result.error:"Financial request failed.");
   return result as T;
 }
+
+export async function serviceGovFeeRequest<T=unknown>(body:Record<string,unknown>|FormData):Promise<T>{
+  const token=getStoredAccessToken();
+  if(!token) throw new Error("Please sign in first.");
+  const isForm=typeof FormData!=="undefined"&&body instanceof FormData;
+  const headers:Record<string,string>={"apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+token};
+  if(!isForm) headers["Content-Type"]="application/json";
+  const response=await fetch(SUPABASE_URL+"/functions/v1/service-gov-fee",{method:"POST",headers,body:isForm?body:JSON.stringify(body),cache:"no-store"});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(typeof result.error==="string"?result.error:"Service Gov Fee request failed.");
+  return result as T;
+}
+
 export function toAtomic(value:string,currency:Currency):number{
   if(!/^\d+(\.\d{1,6})?$/.test(value)) throw new Error("Enter a valid amount.");
   const [whole,fraction=""]=value.split(".");
