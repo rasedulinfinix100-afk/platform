@@ -1,0 +1,75 @@
+.draw-admin{display:grid;gap:16px;padding:14px 0 40px;color:#edf5fb}
+.draw-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 2px 8px}
+.draw-dashboard-head h1{font-size:23px;line-height:1.2;margin:6px 0}
+.draw-dashboard-head p,.draw-board-head p{font-size:11px;line-height:1.6;color:#9bb1c1;margin:0;max-width:520px}
+.draw-eyebrow{font-size:9px;letter-spacing:1.4px;color:#70d6c8;font-weight:800}
+.draw-create-trigger{display:flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;min-height:42px;padding:0 14px;border:1px solid #c29a4b;border-radius:11px;background:linear-gradient(135deg,#a77b31,#74521f);color:#fff7e7;font-size:11px;font-weight:850}
+.draw-create-trigger span{font-size:18px;line-height:1}
+.draw-board{display:grid;gap:14px;padding:15px;border:1px solid #24465a;border-radius:16px;background:#0b2234}
+.draw-board-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.draw-board-head h2{font-size:16px;margin:0 0 4px}
+.draw-board-head p{font-size:10px}
+.draw-secondary{background:#263b4b!important;border-color:#526879!important;color:#edf5fb!important}
+.draw-board button,.draw-modal button{min-height:38px;padding:0 12px;border:1px solid #1d7b79;border-radius:9px;background:#10505a;color:white;font-size:10px;font-weight:800}
+.draw-board button:disabled,.draw-modal button:disabled{opacity:.45}
+.draw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+.draw-card{display:grid;align-content:start;gap:10px;min-width:0;padding:13px;border:1px solid #2a4d62;border-radius:14px;background:linear-gradient(155deg,#102c40,#081c2b);box-shadow:0 8px 22px #0002}
+.draw-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.draw-card-symbol{display:grid;place-items:center;width:34px;height:34px;border:1px solid #386275;border-radius:10px;background:#0a3b49;color:#e3c27d;font-size:21px}
+.draw-card h3{font-size:15px;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.draw-state{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:4px 7px;border-radius:20px;background:#173e43;color:#80e1cf;font-size:8px;font-weight:900;letter-spacing:.5px}
+.draw-state.scheduled{background:#263b50;color:#a9d4f4}.draw-state.hold{background:#493b24;color:#f4d18a}.draw-state.cancelled{background:#482b34;color:#f2aeb4}.draw-state.closed{background:#463b24;color:#f2d38e}.draw-state.drawn{background:#3b2c4c;color:#dfc0ff}
+.draw-card-date{display:flex;align-items:flex-start;gap:7px;color:#a9bfcd;font-size:10px;line-height:1.5}
+.draw-card-date span{color:#70d6c8}
+.draw-card-prizes{display:grid;gap:6px;padding:9px 0;border-top:1px solid #29495d;border-bottom:1px solid #29495d}
+.draw-card-prizes div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9px;color:#a9bfcd}
+.draw-card-prizes b{font-size:9px;color:#e7c982;text-align:right}
+.draw-board .draw-manage-trigger{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:39px;background:#10535d;border-color:#287f7d;font-size:10px}
+.draw-manage-trigger span:first-child{font-size:14px}.draw-manage-trigger span:last-child{margin-left:auto}
+.draw-empty{display:grid;justify-items:center;gap:8px;padding:30px 12px;text-align:center;border:1px dashed #31546a;border-radius:12px;color:#b6c9d5}
+.draw-empty>span{font-size:28px;color:#e0bd72}.draw-empty b{font-size:13px}.draw-empty p{font-size:10px;margin:0}
+.draw-alert{padding:10px;border:1px solid #1c7770;border-radius:9px;background:#0c342f;color:#b7f1df;font-size:11px}
+.draw-alert.error{border-color:#a84e55;background:#3b202b;color:#ffc4c4}
+.draw-alert.info{border-color:#496c87;background:#172d40;color:#c5e3f7}
+.draw-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:14px;background:#020912e8;overflow-y:auto}
+.draw-modal{display:grid;gap:14px;width:min(100%,520px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:17px;border:1px solid #31536a;border-radius:17px;background:#0b2234;box-shadow:0 22px 80px #000b}
+.draw-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.draw-modal-head h2{font-size:18px;line-height:1.25;margin:5px 0}
+.draw-modal-head small{font-size:10px;line-height:1.5;color:#9bb1c1}
+.draw-close{background:#263b4b!important;border-color:#526879!important;font-size:21px!important;min-width:38px;width:38px;padding:0!important}
+.draw-form-modal form{display:grid;gap:12px}
+.draw-form-modal form>label,.draw-prize-fields label{display:grid;gap:5px;font-size:10px;color:#b5c8d5}
+.draw-form-modal input{width:100%;min-width:0;min-height:41px;padding:0 11px;border:1px solid #2a4b60;border-radius:9px;background:#061827;color:white;font-size:12px}
+.draw-form-section-title{display:flex;align-items:flex-start;gap:9px;padding:10px 0 0;color:#e9f2f8}
+.draw-form-section-title>span{color:#e0bd72;font-size:19px}
+.draw-form-section-title div{display:grid;gap:3px}.draw-form-section-title b{font-size:12px}.draw-form-section-title small{font-size:9px;line-height:1.5;color:#9bb1c1}
+.draw-tier-list{display:grid;gap:9px}
+.draw-tier{display:grid;gap:10px;padding:11px;border:1px solid #29475b;border-radius:12px;background:#071a29}
+.draw-tier.is-enabled{border-color:#397b79;background:#0a242f}
+.draw-tier-check{display:flex!important;align-items:center;gap:8px!important}
+.draw-tier-check input{width:17px;min-height:17px;accent-color:#21b7ac}
+.draw-tier-check b{font-size:11px;color:#dceaf3}
+.draw-tier-check span{margin-left:auto;font-size:8px;color:#7894a6}
+.draw-tier.is-enabled .draw-tier-check span{color:#72d9c9}
+.draw-prize-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.draw-prize-fields input{font-size:11px;min-height:37px}
+.draw-prize-fields input:disabled{opacity:.4}
+.draw-form-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;padding-top:5px}
+.draw-form-actions button{min-height:42px}
+.draw-manage-summary{display:grid;gap:7px;padding:11px;border:1px solid #29495d;border-radius:11px;background:#071a29}
+.draw-manage-summary div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px}
+.draw-manage-summary span{font-size:8px;letter-spacing:.6px;color:#8da8b8}.draw-manage-summary b{font-size:10px;color:#e7c982;text-align:right}
+.draw-action-heading{display:grid;gap:3px}.draw-action-heading b{font-size:13px}.draw-action-heading small{font-size:9px;color:#9bb1c1}
+.draw-modal-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.draw-modal-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:65px;padding:8px 4px;font-size:9px;line-height:1.2;text-align:center}
+.draw-modal-actions button span{font-size:17px;line-height:1}
+.draw-modal-actions .action-open{background:#105344;border-color:#278b70}.draw-modal-actions .action-hold{background:#554321;border-color:#9d7937;color:#ffe5a9}.draw-modal-actions .action-close-sales{background:#273e57;border-color:#527ba4}.draw-modal-actions .action-edit{background:#263b4b;border-color:#526879}.draw-modal-actions .action-duplicate{background:#263b4b;border-color:#526879}.draw-modal-actions .action-nextday{background:#254b58;border-color:#397f88}.draw-modal-actions .action-cancel{background:#4a252d;border-color:#98505b;color:#ffd5d8}
+.draw-winner-control{display:grid;gap:9px;padding:13px;border:1px solid #a17b38;border-radius:12px;background:#17283a}
+.draw-winner-control h3{margin:0;color:#f0d18c;font-size:13px}.draw-winner-control p{margin:0;font-size:10px;line-height:1.5;color:#b7c7d5}.draw-winner-control button{width:100%}
+.draw-eligibility{display:grid;gap:5px;padding:10px;border-radius:9px;background:#071a29;color:#d9e7f1}
+.draw-eligibility b{font-size:11px}.draw-eligibility small{font-size:10px;color:#9bb1c1}
+.draw-modal-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:5px;border-top:1px solid #29475b}
+.draw-modal-footer span{font-size:9px;line-height:1.5;color:#9bb1c1}
+.draw-modal-footer button{min-width:75px}
+@media(min-width:700px){.draw-admin{max-width:980px;margin:auto}.draw-board{padding:19px}.draw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.draw-modal{padding:20px}.draw-prize-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:420px){.draw-dashboard-head{align-items:flex-start;flex-direction:column}.draw-create-trigger{width:100%}.draw-modal-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.draw-modal-actions button{font-size:8px;min-height:61px}.draw-manage-summary div{align-items:flex-start;flex-direction:column;gap:3px}.draw-manage-summary b{text-align:left}}
