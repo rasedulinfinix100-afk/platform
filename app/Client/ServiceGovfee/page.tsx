@@ -1,0 +1,18 @@
+"use client";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {useRouter} from "next/navigation";
+import {AuthGate} from "@/components/AuthGate";
+import {SiteShell} from "@/components/SiteShell";
+import {serviceGovFeeRequest} from "@/lib/financialApi";
+import "./page.css";
+type Fee={key:string;label:string;percent:number;amount_bdt_atomic:number;status:string};
+type Data={required:boolean;complete:boolean;fees:Fee[];settings:Record<string,string>;total_bdt_atomic:number;rate_bdt_per_usdt:number};
+const METHODS=[["bank","Bank"],["bkash1","bKash 1"],["bkash2","bKash 2"],["bkash3","bKash 3"]];
+export default function ServiceGovFeePage(){
+ const router=useRouter();const [data,setData]=useState<Data|null>(null);const [busy,setBusy]=useState("");const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const load=useCallback(async()=>{try{const r=await serviceGovFeeRequest<{ok:boolean}&Data>({action:"status"});setData(r);if(!r.required||r.complete)router.replace("/Client/Wallets/Withdrawal/");}catch(e){setError(e instanceof Error?e.message:"Could not load fee details.");}},[router]);
+ useEffect(()=>{void load();},[load]);
+ async function submit(e:FormEvent<HTMLFormElement>,fee:Fee){e.preventDefault();if(busy)return;setBusy(fee.key);setError("");setNotice("");try{const form=new FormData(e.currentTarget);form.set("action","payment.submit");form.set("fee_key",fee.key);await serviceGovFeeRequest(form);setNotice(fee.label+" submitted for Admin review.");await load();}catch(err){setError(err instanceof Error?err.message:"Payment submission failed.");}finally{setBusy("");}}
+ const destination=(key:string)=>data?.settings?.[key+"_destination"]||"Not configured by Admin";
+ return <AuthGate><SiteShell><section className="sgf-wrap"><div className="sgf-head"><span className="sgf-eyebrow">ONE-TIME VERIFICATION</span><h1>Service Gov Fee</h1><p>Each fee is paid separately. Payments are reviewed by Admin.</p></div>{!data?<p>Loading fee details…</p>:<><div className="sgf-amount"><span>Combined BDT value (BDT + USDT at Admin rate)</span><strong>৳ {(data.total_bdt_atomic/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><small>Exchange rate: 1 USDT = ৳ {data.rate_bdt_per_usdt}</small></div><div className="sgf-fee-list">{data.fees.map(fee=><article className="sgf-fee-card" key={fee.key}><div className="sgf-fee-title"><div><h2>{fee.label}</h2><small>{fee.percent}% of combined BDT balance</small></div><strong>৳ {(fee.amount_bdt_atomic/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>{fee.status==="approved"?<p className="sgf-approved">✓ Approved</p>:fee.status==="pending"?<p className="sgf-pending">Submitted · Waiting for Admin approval</p>:<form onSubmit={e=>void submit(e,fee)} className="sgf-payment-form"><label>Payment method<select name="payment_method" required defaultValue=""><option value="" disabled>Select method</option>{METHODS.map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><div className="sgf-destinations">{METHODS.map(([v,l])=><p key={v}><b>{l}:</b> {destination(v)}</p>)}</div><label>Payment proof (JPG, PNG, WEBP or PDF; max 5 MB)<input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf" required/></label><button className="sgf-primary" disabled={!!busy}>{busy===fee.key?"Submitting…":"Submit "+fee.label}</button></form>}</article>)}</div></>}{error&&<p className="sgf-error">{error}</p>}{notice&&<p className="sgf-notice">{notice}</p>}<button className="sgf-secondary" onClick={()=>router.push("/Client/Wallets/Withdrawal/")}>Back to Withdrawal</button></section></SiteShell></AuthGate>;
+}
