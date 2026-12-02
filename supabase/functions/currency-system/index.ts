@@ -61,7 +61,8 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       return json({ ok: true, history: data ?? [] });
     }
-    if (action === "currency.rate.set") {
+    if (action === "currency.rate.set") { throw new Error("usdt_retired"); }
+    if (action === "currency.rate.set.disabled") {
       adminOnly();
       const rateText = String(body.rate_bdt_per_usdt ?? "").trim();
       if (!/^\d{1,7}(\.\d{1,6})?$/.test(rateText)) throw new Error("invalid_exchange_rate");
@@ -180,7 +181,7 @@ Deno.serve(async (req: Request) => {
       const price = Number(body.ticket_price_bdt_atomic);
       const numbers = body.numbers;
       const key = typeof body.idempotency_key === "string" ? body.idempotency_key : "";
-      if (!/^[0-9a-f-]{36}$/i.test(drawId) || !["BDT", "USDT"].includes(String(currency))) throw new Error("invalid_purchase_request");
+      if (!/^[0-9a-f-]{36}$/i.test(drawId) || currency !== "BDT") throw new Error("currency_not_supported");
       if (!Number.isSafeInteger(price) || price <= 0) throw new Error("invalid_ticket_price");
       if (!Array.isArray(numbers) || numbers.length !== 11 || !numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 72)) {
         throw new Error("invalid_ticket_numbers");
