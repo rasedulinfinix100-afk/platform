@@ -13,7 +13,7 @@ import { CurrencySelector } from "./CurrencySelector";
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
   const [balance, setBalance] = useState<number | null>(null);
-  const { currency } = useCurrency();
+  const currency = "BDT";
 
   const refreshBalance = useCallback(async (): Promise<number | null> => {
     try {
