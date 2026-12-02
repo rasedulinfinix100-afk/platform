@@ -1072,3 +1072,27 @@ Scope: Deposit and Withdrawal payment-method availability controls only.
 - [x] Admin Service Gov Fee review now displays the submitted Transaction ID alongside payment method, amount, status, and proof link.
 - [ ] Run Next.js production build and verify the live GitHub Pages redirect → terms → fee submission flow.
 - [ ] Run authenticated test-account payment submission and Admin review; do not use a real withdrawal or payout as a test.
+
+
+## 2026-12-03 — Service Gov Fee Currency Display & Payment Method Controls
+
+### Confirmed behavior
+- [x] Fee percentages continue to apply to the combined available BDT + (available USDT × current Admin rate) balance.
+- [x] The global Header currency selector controls the currency shown for every individual fee and the total payable amount; no duplicate wallet summary is shown on the Service Gov Fee page.
+- [x] Selecting BDT displays each fee and total in BDT; selecting USDT converts the same BDT-calculated fee values using the active Admin rate and displays them in USDT.
+- [x] Payment submission records the selected currency and payable atomic amount alongside the original BDT calculation snapshot.
+- [x] User sees Bank / bKash 1 / bKash 2 / bKash 3 as separate selectable methods; only the selected method's destination is expanded.
+- [x] Admin can independently enable or hide/disable each method; disabled methods are hidden from users and rejected server-side if a stale client attempts submission.
+- [x] Existing six fee percentages, terms acceptance, individual payment review, withdrawal guard, and Financial Edge Function are preserved.
+
+### Database changes
+- [x] Added payment_method_controls JSONB to service_gov_fee_settings via additive migration 20261203001000_service_gov_fee_method_controls_v1.sql; matching backup saved first and verified byte-for-byte (Git blob SHA 184a75d4495f77dfd8ab0c6719bc9fcc52a88649).
+- [x] Added payment_currency and payment_amount_atomic to service_gov_fee_payments via additive migration 20261203002000_service_gov_fee_payment_currency_v1.sql; matching backup saved first and verified byte-for-byte (Git blob SHA 9cced4b1b6a5c9494e5db97489c7a877c97380cf).
+- [x] Both migrations applied successfully. Existing rows remain preserved; legacy payment rows default to BDT currency and retain the original BDT fee amount.
+
+### Edge Function and UI
+- [x] Updated only the isolated service-gov-fee Edge Function; deployed ACTIVE version 3 with verify_jwt=false retained and explicit bearer-token validation retained.
+- [x] Updated Service Gov Fee customer page, Admin configuration/review page, and their separate CSS files.
+- [ ] GitHub Pages production build/deployment and authenticated browser checks remain pending.
+- [ ] Test BDT/USDT selector switching, exact conversion display, each payment-method visibility toggle, selected destination display, and test-account payment submission/Admin review.
+- [ ] No real fee payment, withdrawal, payout, or wallet mutation was performed as part of this update.
