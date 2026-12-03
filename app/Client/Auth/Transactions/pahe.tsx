@@ -5,6 +5,7 @@ import {AuthGate} from "@/components/AuthGate";
 import {PremiumIcon} from "@/components/PremiumIcon";
 import {financialRequest,fromAtomic,type FinancialRecord,type Currency} from "@/lib/financialApi";
 import {currencyRequest} from "@/lib/currencyApi";
+import {useLanguage} from "@/components/LanguageProvider";
 import "./pahe.css";
 
 type Tab="Deposit"|"Withdrawal"|"Ticket Transaction"|"USDT";
@@ -17,6 +18,7 @@ const tabs: {label:Tab;icon:"deposit"|"withdrawal"|"transactions"|"transactions"
  {label:"USDT",icon:"transactions"}
 ];
 export default function TransactionsContent(){
+ const {t}=useLanguage();
  const [activeTab,setActiveTab]=useState<Tab>("Deposit");
  const [records,setRecords]=useState<HistoryRecord[]>([]);
  const [tickets,setTickets]=useState<Purchase[]>([]);
@@ -47,19 +49,19 @@ export default function TransactionsContent(){
  useEffect(()=>{void loadHistory(activeTab);},[activeTab,loadHistory]);
  const isTicket=activeTab==="Ticket Transaction";
  return <AuthGate><SiteShell>
-  <nav className="transactions-quick-actions" aria-label="Transaction types">
+  <nav className="transactions-quick-actions" aria-label={t("transactionTypes")}>
    {tabs.map(tab=><button type="button" key={tab.label} className={activeTab===tab.label?"active":""} aria-pressed={activeTab===tab.label} onClick={()=>setActiveTab(tab.label)}>
-    {tab.label==="USDT"?<span className="transactions-usdt-symbol" aria-hidden="true">₮</span>:<PremiumIcon name={tab.icon} size={19}/>}<span>{tab.label}</span>
+    {tab.label==="USDT"?<span className="transactions-usdt-symbol" aria-hidden="true">₮</span>:<PremiumIcon name={tab.icon} size={19}/>}<span>{tab.label==="Deposit"?t("depositLabel"):tab.label==="Withdrawal"?t("withdrawalLabel"):tab.label==="Ticket Transaction"?t("ticketTransaction"):t("usdt")}</span>
    </button>)}
   </nav>
   <section className="usdt-history" aria-labelledby="transaction-history-title">
-   <header className="usdt-history-heading"><div><span className="usdt-history-eyebrow">{activeTab==="USDT"?"CRYPTO · USDT":activeTab==="Ticket Transaction"?"TICKET · PURCHASE RECORDS":"WALLET · "+activeTab.toUpperCase()}</span><h2 id="transaction-history-title">{activeTab==="USDT"?"USDT Transaction History":activeTab==="Ticket Transaction"?"Ticket Transaction History":activeTab+" History"}</h2><p>{activeTab==="USDT"?"USDT deposits and withdrawals":activeTab==="Ticket Transaction"?"Your confirmed ticket purchases":"Your "+activeTab.toLowerCase()+" records"}</p></div><button type="button" onClick={()=>void loadHistory(activeTab)} disabled={loading} aria-label="Refresh transaction history">↻</button></header>
-   {loading?<p className="usdt-history-message">Loading transaction history…</p>:error?<p className="usdt-history-message is-error" role="alert">{error}</p>:isTicket?
-    tickets.length===0?<p className="usdt-history-message">No ticket transaction records found.</p>:<div className="usdt-history-list">{tickets.map(ticket=><article className="usdt-history-item" key={ticket.id}>
-     <div className="usdt-history-item-top"><strong>{ticket.ticket_draws?.draw_name||"Ticket Purchase"}</strong><span className="usdt-history-status status-approved">Confirmed</span></div>
+   <header className="usdt-history-heading"><div><span className="usdt-history-eyebrow">{activeTab==="USDT"?"CRYPTO · USDT":activeTab==="Ticket Transaction"?"TICKET · PURCHASE RECORDS":"WALLET · "+activeTab.toUpperCase()}</span><h2 id="transaction-history-title">{activeTab==="USDT"?t("usdtHistory"):activeTab==="Ticket Transaction"?t("ticketTransactionHistory"):activeTab==="Deposit"?t("depositHistory"):t("withdrawalHistory")}</h2><p>{activeTab==="USDT"?t("usdtDepositsWithdrawals"):activeTab==="Ticket Transaction"?t("confirmedTicketPurchases"):t("yourRecords")}</p></div><button type="button" onClick={()=>void loadHistory(activeTab)} disabled={loading} aria-label={t("refreshHistory")}>↻</button></header>
+   {loading?<p className="usdt-history-message">{t("loadingHistory")}</p>:error?<p className="usdt-history-message is-error" role="alert">{error}</p>:isTicket?
+    tickets.length===0?<p className="usdt-history-message">{t("noTicketRecords")}</p>:<div className="usdt-history-list">{tickets.map(ticket=><article className="usdt-history-item" key={ticket.id}>
+     <div className="usdt-history-item-top"><strong>{ticket.ticket_draws?.draw_name||t("ticketPurchase")}</strong><span className="usdt-history-status status-approved">{t("confirmed")}</span></div>
      <div className="usdt-history-amount">{fromAtomic(ticket.charged_amount_atomic,ticket.charged_currency)} <span>{ticket.charged_currency}</span></div>
      <div className="usdt-history-meta"><span>Ref: {ticket.reference_no}</span><time>{new Date(ticket.created_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</time></div>
-     <div className="usdt-history-meta"><span>Ticket price: ৳{fromAtomic(ticket.ticket_price_bdt_atomic,"BDT")}</span><span>Numbers: {(ticket.ticket_purchase_numbers??[]).map(n=>n.number).join(", ")||"—"}</span></div>
+     <div className="usdt-history-meta"><span>{t("ticketPrice")}: ৳{fromAtomic(ticket.ticket_price_bdt_atomic,"BDT")}</span><span>{t("numbers")}: {(ticket.ticket_purchase_numbers??[]).map(n=>n.number).join(", ")||"—"}</span></div>
     </article>)}</div>:
     records.length===0?<p className="usdt-history-message">No {activeTab==="USDT"?"USDT ":activeTab.toLowerCase()+" "}transaction records found.</p>:<div className="usdt-history-list">{records.map(record=><article className="usdt-history-item" key={record.id}>
      <div className="usdt-history-item-top"><strong>{record.history_type}</strong><span className={"usdt-history-status status-"+record.status.toLowerCase().replace(/[^a-z0-9]+/g,"-")}>{record.status.replace(/_/g," ")}</span></div>
