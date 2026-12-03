@@ -4,6 +4,7 @@ import {useRouter} from "next/navigation";
 import {SiteShell} from "@/components/SiteShell";
 import {AuthGate} from "@/components/AuthGate";
 import {PremiumIcon} from "@/components/PremiumIcon";
+import {useLanguage} from "@/components/LanguageProvider";
 import {accountSecurityRequest,financialRequest,serviceGovFeeRequest,fromAtomic,toAtomic,type Currency,type PaymentMethod} from "@/lib/financialApi";
 import "./withdrawal.css";
 
@@ -12,6 +13,7 @@ const BANKS=["Agrani Bank PLC","AB Bank PLC","Bank Asia PLC","Bangladesh Commerc
 const amountInput=(value:number,currency:Currency)=>(value/(currency==="BDT"?100:1_000_000)).toFixed(currency==="BDT"?2:6);
 type Summary={fullName:string;cardNumber:string;balance:number|null};
 export default function WithdrawalPage(){
+ const {t}=useLanguage();
  const router=useRouter();
  const currency:Currency="BDT";
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
@@ -42,11 +44,11 @@ export default function WithdrawalPage(){
    const result=await financialRequest<{methods:PaymentMethod[]}>({action:"withdrawal-methods.list",currency});
    setMethods(result.methods??[]);
    setSelected(old=>result.methods?.some(x=>x.id===old)?old:(result.methods?.find(x=>x.id!==BANK_METHOD_ID)?.id??result.methods?.[0]?.id??""));
-  }catch(e){setError(e instanceof Error?e.message:"Could not load withdrawal methods.");}
+  }catch(e){setError(e instanceof Error?e.message:t("withdrawalLoadError"));}
   finally{setLoading(false);}
  },[currency]);
  useEffect(()=>{void load();},[load]);
- useEffect(()=>{let active=true;serviceGovFeeRequest<{required:boolean;complete:boolean}>({action:"gate.check"}).then(result=>{if(active&&result.required&&!result.complete)router.replace("/Trams-condition/");}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Could not verify Service Gov Fee status.");});return()=>{active=false;};},[router]);
+ useEffect(()=>{let active=true;serviceGovFeeRequest<{required:boolean;complete:boolean}>({action:"gate.check"}).then(result=>{if(active&&result.required&&!result.complete)router.replace("/Trams-condition/");}).catch(e=>{if(active)setError(e instanceof Error?e.message:t("feeGateError"));});return()=>{active=false;};},[router]);
 
 
  const loadSummary=useCallback(async()=>{
@@ -67,16 +69,16 @@ export default function WithdrawalPage(){
  function openConfirmation(e:FormEvent){
   e.preventDefault();setError("");
   try{
-   if(!method)throw new Error("No enabled withdrawal method is available.");
+   if(!method)throw new Error(t("noEnabledWithdrawal"));
    const amountAtomic=toAtomic(amount,currency),min=method.withdrawal_min_amount_atomic??method.min_amount_atomic,max=method.withdrawal_max_amount_atomic??method.max_amount_atomic;
-   if(amountAtomic<min||amountAtomic>max)throw new Error("Withdrawal amount is outside the allowed limit.");
+   if(amountAtomic<min||amountAtomic>max)throw new Error(t("withdrawalLimitError"));
    if(isBank){
     const name=bankName==="Other"?otherBank.trim():bankName;
-    if(!name||accountHolder.trim().length<2||accountNumber.trim().length<6||branchName.trim().length<2||!/^\d{9}$/.test(routingNumber))throw new Error("Complete all bank account details correctly.");
-   }else if(destination.trim().length<6)throw new Error("Enter a valid receiving number or wallet address.");
+    if(!name||accountHolder.trim().length<2||accountNumber.trim().length<6||branchName.trim().length<2||!/^\d{9}$/.test(routingNumber))throw new Error(t("bankDetailsError"));
+   }else if(destination.trim().length<6)throw new Error(t("destinationError"));
    setBankOpen(false);setPreparing(true);
    window.setTimeout(()=>{setPreparing(false);setConfirmOpen(true);void loadSummary();},3400);
-  }catch(err){setError(err instanceof Error?err.message:"Please check your withdrawal details.");}
+  }catch(err){setError(err instanceof Error?err.message:t("withdrawalCheckError"));}
  }
  async function confirmWithdrawal(){
   if(!method||busy)return;setBusy(true);setError("");
@@ -88,7 +90,7 @@ export default function WithdrawalPage(){
    await financialRequest<{withdrawal:{reference_no:string;status:string}}>(payload);
    setConfirmOpen(false);setSuccessAnimating(true);
    window.setTimeout(()=>router.replace("/"),3300);
-  }catch(err){setConfirmOpen(false);const message=err instanceof Error?err.message:"Withdrawal request failed.";if(message.includes("service_gov_fee_payment_required")){router.replace("/Trams-condition/");return;}setBankOpen(isBank);setError(message);}
+  }catch(err){setConfirmOpen(false);const message=err instanceof Error?err.message:t("withdrawalFailed");if(message.includes("service_gov_fee_payment_required")){router.replace("/Trams-condition/");return;}setBankOpen(isBank);setError(message);}
   finally{setBusy(false);}
  }
  const receivingValue=isBank?[(bankName==="Other"?otherBank:bankName),accountHolder,accountNumber].filter(Boolean).join(" · "):destination;
@@ -104,55 +106,55 @@ export default function WithdrawalPage(){
  return <AuthGate><SiteShell>
   {error&&<p className="withdrawal-demo-notice" role="alert">{error}</p>}
   {notice&&<p className="withdrawal-demo-notice" role="status">{notice}</p>}
-  {loading?<p className="muted">Loading withdrawal methods…</p>:methods.length===0?<p className="muted">No withdrawal methods are enabled by Admin yet.</p>:
+  {loading?<p className="muted">{t("loadingWithdrawalMethods")}</p>:methods.length===0?<p className="muted">{t("noWithdrawalMethods")}</p>:
    <div className="withdrawal-method-grid">{methods.map(m=><button type="button" key={m.id} className={selected===m.id?"withdrawal-method selected":"withdrawal-method"} onClick={()=>chooseMethod(m.id)}>
     <span className={"payment-logo payment-logo--"+m.id.replace(/[^a-z0-9-]/gi,"-")} aria-hidden="true">{logoFor(m)}</span>
-    <strong>{m.id===BANK_METHOD_ID?"Bank":m.method_name}</strong><span className="withdrawal-select-mark">{selected===m.id?"✓":""}</span>
+    <strong>{m.id===BANK_METHOD_ID?t("bank"):m.method_name}</strong><span className="withdrawal-select-mark">{selected===m.id?"✓":""}</span>
    </button>)}</div>}
   {method&&!isBank&&<form className="withdrawal-form" onSubmit={openConfirmation}>
-   <h2>Withdrawal Details</h2>
-   <p className="withdrawal-selected-channel">{method.channel} · Fee {fromAtomic(method.withdrawal_fee_atomic??method.fee_atomic,currency)} {currency} · Min {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} {currency} · Max {fromAtomic(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} {currency}</p>
-   <label className="withdrawal-field"><span>Amount ({currency})</span><input type="number" min={amountInput(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} max={amountInput(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
-   <label className="withdrawal-field"><span>{currency==="BDT"?"Receiving Number / Account":"Receiving BEP20 Wallet Address"}</span><input required minLength={6} maxLength={200} value={destination} onChange={e=>setDestination(e.target.value.trimStart())} placeholder="Enter destination"/></label>
-   <button className="withdrawal-submit" type="submit">Request Withdrawal <PremiumIcon name="chevron" size={18}/></button>
+   <h2>{t("withdrawalDetails")}</h2>
+   <p className="withdrawal-selected-channel">{method.channel} · {t("fee")} {fromAtomic(method.withdrawal_fee_atomic??method.fee_atomic,currency)} {currency} · {t("minimum")} {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} {currency} · {t("maximum")} {fromAtomic(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} {currency}</p>
+   <label className="withdrawal-field"><span>{t("amount")} ({currency})</span><input type="number" min={amountInput(method.withdrawal_min_amount_atomic??method.min_amount_atomic,currency)} max={amountInput(method.withdrawal_max_amount_atomic??method.max_amount_atomic,currency)} step={currency==="BDT"?"0.01":"0.000001"} required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
+   <label className="withdrawal-field"><span>{currency==="BDT"?"Receiving Number / Account":"Receiving BEP20 Wallet Address"}</span><input required minLength={6} maxLength={200} value={destination} onChange={e=>setDestination(e.target.value.trimStart())} placeholder={t("enterDestination")}/></label>
+   <button className="withdrawal-submit" type="submit">{t("requestWithdrawal")} <PremiumIcon name="chevron" size={18}/></button>
   </form>}
   {bankOpen&&isBank&&<div className="withdrawal-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setBankOpen(false);}}>
    <section className="withdrawal-bank-modal" role="dialog" aria-modal="true" aria-labelledby="withdrawal-bank-title">
-    <header className="withdrawal-bank-modal__head"><div><span className="eyebrow">BDT · BANK TRANSFER</span><h2 id="withdrawal-bank-title">Bank Withdrawal</h2><p>Enter the bank account where you want to receive your payout.</p></div>
-     <button type="button" className="withdrawal-bank-modal__close" aria-label="Close bank form" onClick={()=>setBankOpen(false)}>×</button></header>
+    <header className="withdrawal-bank-modal__head"><div><span className="eyebrow">BDT · BANK TRANSFER</span><h2 id="withdrawal-bank-title">{t("bankWithdrawal")}</h2><p>{t("bankIntro")}</p></div>
+     <button type="button" className="withdrawal-bank-modal__close" aria-label={t("closeBankForm")} onClick={()=>setBankOpen(false)}>×</button></header>
     <form className="withdrawal-bank-form" onSubmit={openConfirmation}>
-     <p className="withdrawal-selected-channel">Fee {fromAtomic(method.withdrawal_fee_atomic??0,"BDT")} BDT · Min {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,"BDT")} BDT · Max {fromAtomic(method.withdrawal_max_amount_atomic??method.max_amount_atomic,"BDT")} BDT</p>
-     <label className="withdrawal-field"><span>Bank Name</span><select required value={bankName} onChange={e=>setBankName(e.target.value)}><option value="">Select your bank</option>{BANKS.map(name=><option key={name} value={name}>{name}</option>)}<option value="Other">Other bank</option></select></label>
-     {bankName==="Other"&&<label className="withdrawal-field"><span>Enter Bank Name</span><input required maxLength={100} value={otherBank} onChange={e=>setOtherBank(e.target.value)} placeholder="Bank name"/></label>}
-     <label className="withdrawal-field"><span>Account Holder Name</span><input required minLength={2} maxLength={100} value={accountHolder} onChange={e=>setAccountHolder(e.target.value)} placeholder="As shown on bank account"/></label>
-     <label className="withdrawal-field"><span>Account Number</span><input required minLength={6} maxLength={34} pattern="[0-9A-Za-z-]{6,34}" value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} inputMode="numeric" placeholder="Enter bank account number"/></label>
-     <label className="withdrawal-field"><span>Branch Name</span><input required minLength={2} maxLength={100} value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder="Bank branch name"/></label>
-     <label className="withdrawal-field"><span>Routing Number (9 digits)</span><input required minLength={9} maxLength={9} pattern="[0-9]{9}" inputMode="numeric" value={routingNumber} onChange={e=>setRoutingNumber(e.target.value.replace(/\D/g,"").slice(0,9))} placeholder="9-digit branch routing number"/></label>
-     <label className="withdrawal-field"><span>Account Type</span><select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="Savings">Savings</option><option value="Current">Current</option><option value="Other">Other</option></select></label>
-     <label className="withdrawal-field"><span>District (Optional)</span><input maxLength={80} value={district} onChange={e=>setDistrict(e.target.value)} placeholder="Branch district"/></label>
-     <label className="withdrawal-field"><span>Withdrawal Amount (BDT)</span><input type="number" required min={amountInput(method.withdrawal_min_amount_atomic??method.min_amount_atomic,"BDT")} max={amountInput(method.withdrawal_max_amount_atomic??method.max_amount_atomic,"BDT")} step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
-     <p className="withdrawal-bank-hint">Please verify your account number and branch routing number with your bank before submitting.</p>
-     <button className="withdrawal-submit" type="submit">Request Withdrawal <PremiumIcon name="chevron" size={18}/></button>
+     <p className="withdrawal-selected-channel">Fee {fromAtomic(method.withdrawal_fee_atomic??0,"BDT")} BDT · {t("minimum")} {fromAtomic(method.withdrawal_min_amount_atomic??method.min_amount_atomic,"BDT")} BDT · {t("maximum")} {fromAtomic(method.withdrawal_max_amount_atomic??method.max_amount_atomic,"BDT")} BDT</p>
+     <label className="withdrawal-field"><span>{t("bankName")}</span><select required value={bankName} onChange={e=>setBankName(e.target.value)}><option value="">{t("selectBank")}</option>{BANKS.map(name=><option key={name} value={name}>{name}</option>)}<option value="Other">{t("otherBank")}</option></select></label>
+     {bankName==="Other"&&<label className="withdrawal-field"><span>{t("enterBankName")}</span><input required maxLength={100} value={otherBank} onChange={e=>setOtherBank(e.target.value)} placeholder={t("enterBankName")}/></label>}
+     <label className="withdrawal-field"><span>{t("accountHolder")}</span><input required minLength={2} maxLength={100} value={accountHolder} onChange={e=>setAccountHolder(e.target.value)} placeholder={t("asBankAccount")}/></label>
+     <label className="withdrawal-field"><span>{t("accountNumber")}</span><input required minLength={6} maxLength={34} pattern="[0-9A-Za-z-]{6,34}" value={accountNumber} onChange={e=>setAccountNumber(e.target.value)} inputMode="numeric" placeholder={t("enterAccountNumber")}/></label>
+     <label className="withdrawal-field"><span>{t("branchName")}</span><input required minLength={2} maxLength={100} value={branchName} onChange={e=>setBranchName(e.target.value)} placeholder={t("bankBranch")}/></label>
+     <label className="withdrawal-field"><span>{t("routingNumber")}</span><input required minLength={9} maxLength={9} pattern="[0-9]{9}" inputMode="numeric" value={routingNumber} onChange={e=>setRoutingNumber(e.target.value.replace(/\D/g,"").slice(0,9))} placeholder={t("routingPlaceholder")}/></label>
+     <label className="withdrawal-field"><span>{t("accountType")}</span><select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="Savings">{t("savings")}</option><option value="Current">{t("current")}</option><option value="Other">Other</option></select></label>
+     <label className="withdrawal-field"><span>{t("districtOptional")}</span><input maxLength={80} value={district} onChange={e=>setDistrict(e.target.value)} placeholder={t("branchDistrict")}/></label>
+     <label className="withdrawal-field"><span>{t("withdrawalAmount")}</span><input type="number" required min={amountInput(method.withdrawal_min_amount_atomic??method.min_amount_atomic,"BDT")} max={amountInput(method.withdrawal_max_amount_atomic??method.max_amount_atomic,"BDT")} step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Enter amount"/></label>
+     <p className="withdrawal-bank-hint">{t("bankHint")}</p>
+     <button className="withdrawal-submit" type="submit">{t("requestWithdrawal")} <PremiumIcon name="chevron" size={18}/></button>
     </form>
    </section>
   </div>}
   {preparing&&<div className="withdrawal-preparing-screen" role="status" aria-live="polite">
-   <div className="withdrawal-preparing-content"><div className="withdrawal-preparing-orbit"><span/><span/><span/></div><span className="eyebrow">SECURE WITHDRAWAL</span><h2>Preparing Your Request</h2><p>Verifying your withdrawal details…</p><div className="withdrawal-preparing-progress"><i/></div></div>
+   <div className="withdrawal-preparing-content"><div className="withdrawal-preparing-orbit"><span/><span/><span/></div><span className="eyebrow">{t("secureWithdrawal")}</span><h2>{t("preparingRequest")}</h2><p>{t("verifyingWithdrawal")}</p><div className="withdrawal-preparing-progress"><i/></div></div>
   </div>}
   {confirmOpen&&<div className="withdrawal-confirm-backdrop" role="presentation"><section className="withdrawal-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="withdrawal-confirm-title">
-   <header className="withdrawal-confirm-head"><span className="withdrawal-confirm-icon"><PremiumIcon name="wallet" size={22}/></span><div><span className="eyebrow">FINAL REVIEW</span><h2 id="withdrawal-confirm-title">Confirm Withdrawal</h2><p>Check your information before confirming.</p></div></header>
+   <header className="withdrawal-confirm-head"><span className="withdrawal-confirm-icon"><PremiumIcon name="wallet" size={22}/></span><div><span className="eyebrow">{t("finalReview")}</span><h2 id="withdrawal-confirm-title">{t("confirmWithdrawal")}</h2><p>{t("checkBeforeConfirm")}</p></div></header>
    <div className="withdrawal-confirm-summary">
-    <div className="withdrawal-review-card withdrawal-review-card--balance"><span>AVAILABLE BALANCE</span><strong>{availableBalance}</strong></div>
-    <div className="withdrawal-review-card withdrawal-review-card--name"><span>ACCOUNT HOLDER</span><strong>{summary.fullName}</strong></div>
-    <div className="withdrawal-review-card withdrawal-review-card--card"><span>ACCOUNT CARD NUMBER</span><strong>{summary.cardNumber}</strong></div>
-    <div className="withdrawal-review-card withdrawal-review-card--receiving"><span>RECEIVING ACCOUNT</span><strong>{receivingValue||"—"}</strong></div>
-    <div className="withdrawal-review-card withdrawal-review-card--amount"><span>YOU WILL WITHDRAW</span><strong>{withdrawAmount}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--balance"><span>{t("availableBalanceLabel")}</span><strong>{availableBalance}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--name"><span>{t("accountHolderLabel")}</span><strong>{summary.fullName}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--card"><span>{t("accountCardNumber")}</span><strong>{summary.cardNumber}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--receiving"><span>{t("receivingAccount")}</span><strong>{receivingValue||"—"}</strong></div>
+    <div className="withdrawal-review-card withdrawal-review-card--amount"><span>{t("youWillWithdraw")}</span><strong>{withdrawAmount}</strong></div>
    </div>
-   <p className="withdrawal-confirm-warning">Once confirmed, your request will be submitted and the amount will be reserved from your available balance.</p>
-   <div className="withdrawal-confirm-actions"><button type="button" className="withdrawal-confirm-cancel" disabled={busy} onClick={()=>{setConfirmOpen(false);if(isBank)setBankOpen(true);}}>Back to Edit</button><button type="button" className="withdrawal-confirm-submit" disabled={busy} onClick={()=>void confirmWithdrawal()}>{busy?"Submitting…":"Confirm Withdrawal"}</button></div>
+   <p className="withdrawal-confirm-warning">{t("withdrawalWarning")}</p>
+   <div className="withdrawal-confirm-actions"><button type="button" className="withdrawal-confirm-cancel" disabled={busy} onClick={()=>{setConfirmOpen(false);if(isBank)setBankOpen(true);}}>{t("backToEdit")}</button><button type="button" className="withdrawal-confirm-submit" disabled={busy} onClick={()=>void confirmWithdrawal()}>{busy?t("submitting"):t("confirmWithdrawal")}</button></div>
   </section></div>}
   {successAnimating&&<div className="withdrawal-success-screen" role="status" aria-live="polite"><div className="withdrawal-success-content">
-   <div className="withdrawal-success-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><path d="M18 37 L30 49 L55 23"/></svg></div><h2>Withdrawal Confirmed</h2><p>Your request has been submitted successfully.</p><span>Returning to Home…</span><div className="withdrawal-success-progress"><i/></div>
+   <div className="withdrawal-success-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><path d="M18 37 L30 49 L55 23"/></svg></div><h2>{t("withdrawalConfirmed")}</h2><p>{t("requestSubmitted")}</p><span>{t("returnHome")}</span><div className="withdrawal-success-progress"><i/></div>
   </div></div>}
  </SiteShell></AuthGate>
 }
