@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {useLanguage} from "@/components/LanguageProvider";
 import "./page.css";
 
 const SUPABASE_URL = "https://vdmvgafybznsdyfartfo.supabase.co";
@@ -18,9 +19,9 @@ const TICKET_PRICES = [
 ] as const;
 
 const RANKS = [
-  { label: "1st Winner", value: "first" },
-  { label: "2nd Winner", value: "second" },
-  { label: "3rd Winner", value: "third" },
+  { label: t("winner1"), value: "first" },
+  { label: t("winner2"), value: "second" },
+  { label: t("winner3"), value: "third" },
 ] as const;
 
 type WinnerRecord = {
@@ -45,7 +46,7 @@ const money = (atomic: number | null | undefined, currency: "BDT" | "USDT" = "BD
 
 const dateLabel = (value: string) => {
   const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "Date unavailable";
+  if (!Number.isFinite(date.getTime())) return t("dateUnavailable");
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka",
@@ -53,6 +54,7 @@ const dateLabel = (value: string) => {
 };
 
 export default function WinnerResultPage() {
+  const {t}=useLanguage();
   const [price, setPrice] = useState<number | null>(null);
   const [rank, setRank] = useState<string | null>(null);
   const [winners, setWinners] = useState<WinnerRecord[]>([]);
@@ -88,7 +90,7 @@ export default function WinnerResultPage() {
     })
       .then(async (response) => {
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "Unable to load winner results.");
+        if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : t("winnerLoadError"));
         return result as { winners?: WinnerRecord[]; has_more?: boolean };
       })
       .then((result) => {
@@ -98,7 +100,7 @@ export default function WinnerResultPage() {
         setNextPage(1);
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Unable to load winner results.");
+        if (active) setError(reason instanceof Error ? reason.message : t("winnerLoadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -121,12 +123,12 @@ export default function WinnerResultPage() {
         cache: "no-store",
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "Unable to load more results.");
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : t("winnerMoreError"));
       setWinners((current) => [...current, ...(Array.isArray(result.winners) ? result.winners : [])]);
       setHasMore(Boolean(result.has_more));
       setNextPage((current) => current + 1);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to load more results.");
+      setError(reason instanceof Error ? reason.message : t("winnerMoreError"));
     } finally {
       setLoadingMore(false);
     }
@@ -135,13 +137,13 @@ export default function WinnerResultPage() {
   return (
     <main className="winner-results-page">
       <header className="winner-results-heading">
-        <span className="winner-results-eyebrow">LOTTO · OFFICIAL RESULTS</span>
-        <h1>Winner Results</h1>
-        <p>Browse winners from every draw by ticket price and prize rank.</p>
+        <span className="winner-results-eyebrow">{t("winnerResultsEyebrow")}</span>
+        <h1>{t("winnerResults")}</h1>
+        <p>{t("winnerResultsHelp")}</p>
       </header>
 
-      <section className="winner-filter-panel" aria-label="Choose ticket price">
-        <div className="winner-section-title"><span>01</span><h2>Select Ticket Price</h2></div>
+      <section className="winner-filter-panel" aria-label={t("chooseTicketPrice")}>
+        <div className="winner-section-title"><span>01</span><h2>{t("selectTicketPrice")}</h2></div>
         <div className="winner-price-grid">
           {TICKET_PRICES.map((item) => (
             <button key={item.atomic} type="button"
@@ -155,8 +157,8 @@ export default function WinnerResultPage() {
       </section>
 
       {price !== null && (
-        <section className="winner-filter-panel" aria-label="Choose winner rank">
-          <div className="winner-section-title"><span>02</span><h2>Select Winner Rank</h2></div>
+        <section className="winner-filter-panel" aria-label={t("chooseWinnerRank")}>
+          <div className="winner-section-title"><span>02</span><h2>{t("selectWinnerRank")}</h2></div>
           <div className="winner-rank-grid">
             {RANKS.map((item) => (
               <button key={item.value} type="button"
@@ -170,15 +172,15 @@ export default function WinnerResultPage() {
         </section>
       )}
 
-      {price === null && <div className="winner-empty-state">Select a ticket price to view its winners.</div>}
-      {price !== null && rank === null && <div className="winner-empty-state">Now select 1st, 2nd or 3rd Winner.</div>}
-      {loading && <div className="winner-status"><span className="winner-spinner" />Loading winner results…</div>}
+      {price === null && <div className="winner-empty-state">{t("selectPriceHint")}</div>}
+      {price !== null && rank === null && <div className="winner-empty-state">{t("selectRankHint")}</div>}
+      {loading && <div className="winner-status"><span className="winner-spinner" />{t("loadingWinnerResults")}</div>}
       {error && <div className="winner-status winner-error" role="alert">{error}</div>}
 
       {price !== null && rank !== null && !loading && !error && (
         <section className="winner-list-section" aria-live="polite">
           {winners.length === 0 ? (
-            <div className="winner-empty-state winner-no-results">No Winner Found</div>
+            <div className="winner-empty-state winner-no-results">{t("noWinnerFound")}</div>
           ) : (
             <div className="winner-record-list">
               {winners.map((winner, index) => (
@@ -188,18 +190,18 @@ export default function WinnerResultPage() {
                   </div>
                   <h3>{winner.winner_name}</h3>
                   <div className="winner-record-grid">
-                    <div><span>{winner.generated_reference ? "Generated Archive Numbers" : "Ticket Number"}</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? "Not recorded (historical)" : "—"}</strong></div>
-                    <div><span>{winner.generated_reference ? "Archive Reference ID" : "Ticket ID"}</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? "Not available (historical)" : "—")}</strong></div>
-                    <div><span>Ticket Price</span><strong>{money(winner.ticket_price_bdt_atomic)}</strong></div>
-                    <div><span>Draw</span><strong>{winner.draw_name}</strong></div>
+                    <div><span>{winner.generated_reference ? t("generatedArchiveNumbers") : t("ticketNumber")}</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? t("notRecordedHistorical") : "—"}</strong></div>
+                    <div><span>{winner.generated_reference ? t("archiveReferenceId") : t("ticketId")}</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? t("notAvailableHistorical") : "—")}</strong></div>
+                    <div><span>{t("ticketPriceLabel")}</span><strong>{money(winner.ticket_price_bdt_atomic)}</strong></div>
+                    <div><span>{t("drawLabel")}</span><strong>{winner.draw_name}</strong></div>
                   </div>
-                  <div className="winner-draw-date"><span>{winner.historical ? "Winner Date" : "Draw Date"}</span><strong>{dateLabel(winner.draw_at)}</strong></div>
+                  <div className="winner-draw-date"><span>{winner.historical ? t("winnerDate") : t("drawDateLabel")}</span><strong>{dateLabel(winner.draw_at)}</strong></div>
                 </article>
               ))}
             </div>
           )}
           {hasMore && <button type="button" className="winner-load-more" onClick={loadMore} disabled={loadingMore}>
-            {loadingMore ? "Loading…" : "Load more..."}
+            {loadingMore ? t("loadingMore") : t("loadMore")}
           </button>}
         </section>
       )}
