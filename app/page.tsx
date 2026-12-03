@@ -122,7 +122,7 @@ export default function HomePage() {
         </section>
 
         <section className="home-section draw-section">
-          <div className="home-section-heading"><div><span className="home-section-kicker">DON'T MISS THE NEXT DRAW</span><h2>Upcoming draw</h2></div><Link href="/Ticket/Chart/">All tickets <PremiumIcon name="chevron" size={15} /></Link></div>
+          <div className="home-section-heading"><div><span className="home-section-kicker">DO NOT MISS THE NEXT DRAW</span><h2>Upcoming draw</h2></div><Link href="/Ticket/Chart/">All tickets <PremiumIcon name="chevron" size={15} /></Link></div>
           {!isReady || loading ? (
             <div className="home-state-card"><span className="home-loader" />Loading live draw information…</div>
           ) : !isAuthenticated ? (
