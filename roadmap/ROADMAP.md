@@ -655,3 +655,11 @@ Use this structure:
 - **Frontend fix:** Added explicit guidance on the Ticket Purchase page that numbers may repeat across different tickets while each individual ticket must contain 11 unique numbers. Updated the associated CSS.
 - **Preservation:** No Ticket ID/Code generation, unique ticket-code constraints, per-ticket duplicate protection, wallet logic, existing purchase RPC, draw data, customer ticket rows, or balances were changed. No SQL migration was needed or applied in this hotfix.
 - **Pending verification:** Confirm GitHub Pages build/deployment for the latest commit, then use a controlled authenticated test account to purchase two separate tickets reusing one number and confirm the same number remains selectable. Do not use a real wallet-funded test purchase without a controlled test balance/account.
+
+
+### 2026-12-03 — Resolve static build failure caused by archived frontend snapshots
+
+- **Finding:** The GitHub Actions production build reached TypeScript validation, then failed because `tsconfig.json` included every `**/*.tsx` file, including archived backup snapshots. The first reported missing import was `backups/frontend/20261202-ticket-purchase-wallet-refresh/SiteShell.tsx` importing a sibling `MenuDrawer` that is intentionally not part of that archive.
+- **Backup gate:** Saved the exact pre-change `tsconfig.json` to `backups/config/20261203-tsconfig-before-backup-exclude.json` before editing.
+- **Fix:** Added `backups` to `tsconfig.json` `exclude`. Archived backup source files remain preserved in GitHub but are no longer treated as active application source during TypeScript compilation. Existing `node_modules` and `supabase/functions` exclusions remain unchanged.
+- **Pending verification:** Re-run GitHub Actions production build and Pages deployment for the new commit. If another independent compile error appears, inspect it before making further changes.
