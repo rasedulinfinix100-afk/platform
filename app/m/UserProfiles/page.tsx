@@ -4,6 +4,8 @@ import "./page.css";
 import Link from "next/link";
 import {useCallback,useEffect,useState,type FormEvent,type ChangeEvent} from "react";
 import {AuthGate} from "@/components/AuthGate";
+import {useLanguage} from "@/components/LanguageProvider";
+import {LanguageSwitcher} from "@/components/LanguageSwitcher";
 import {useAuth} from "@/components/AuthProvider";
 
 const SUPABASE_URL="https://vdmvgafybznsdyfartfo.supabase.co";
@@ -46,6 +48,7 @@ function maskContactEmail(value:string){
   return visible+"*".repeat(Math.max(3,local.length-visible.length-tail.length))+tail+"@"+domain;
 }
 function ProfileContent(){
+  const {t}=useLanguage();
   const {user,isReady}=useAuth();
   const [token,setToken]=useState<string|null>(null);
   const [profile,setProfile]=useState<ProfileData|null>(null);
@@ -78,23 +81,23 @@ function ProfileContent(){
       setProfile(row??null);setEmail(row?.email?maskContactEmail(row.email):"");
       setVerification((verificationResult as {verification:VerificationData|null}).verification??null);
       setCard((cardResult as {card:CardData}).card??null);
-    }catch(e){setError(e instanceof Error?e.message:"Could not load profile.");}
+    }catch(e){setError(e instanceof Error?e.message:t("profileLoadError"));}
   },[token,user?.id]);
   useEffect(()=>{void load();},[load]);
   async function saveProfile(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!token||!user?.id)return;setSaving(true);setError("");setMessage("");
-    try{await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"profile.email.update",email:email.trim()})});setMessage("Profile updated successfully.");await load();}
-    catch(e){setError(e instanceof Error?e.message:"Could not save profile.");}finally{setSaving(false);}
+    try{await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"profile.email.update",email:email.trim()})});setMessage(t("profileUpdated"));await load();}
+    catch(e){setError(e instanceof Error?e.message:t("saveProfileError"));}finally{setSaving(false);}
   }
   function chooseFile(event:ChangeEvent<HTMLInputElement>){
     const selected=event.target.files?.[0]??null;setError("");setMessage("");
     if(!selected){setFile(null);return;}
-    if(!["image/jpeg","image/png","application/pdf"].includes(selected.type)){setFile(null);event.target.value="";setError("Only JPG, PNG, or PDF files are accepted.");return;}
-    if(selected.size>MAX_NID_BYTES){setFile(null);event.target.value="";setError("NID file must be 400 KB or smaller.");return;}setFile(selected);
+    if(!["image/jpeg","image/png","application/pdf"].includes(selected.type)){setFile(null);event.target.value="";setError(t("onlyNidFiles"));return;}
+    if(selected.size>MAX_NID_BYTES){setFile(null);event.target.value="";setError(t("nidMaxSize"));return;}setFile(selected);
   }
   async function submitNid(){
     if(!token||!user?.id||!file)return;
-    if(file.size>MAX_NID_BYTES){setError("NID file must be 400 KB or smaller.");return;}
+    if(file.size>MAX_NID_BYTES){setError(t("nidMaxSize"));return;}
     setUploading(true);setError("");setMessage("");
     const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"pdf";
     const objectPath=user.id+"/"+crypto.randomUUID()+"."+extension;let uploaded=false;
@@ -103,67 +106,67 @@ function ProfileContent(){
       await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"nid.submit",...nidFields,document_path:objectPath})});
       setFile(null);setNidFields({full_name:"",father_name:"",mother_name:"",date_of_birth:"",district:"",full_address:""});
       const input=document.getElementById("nid-file") as HTMLInputElement|null;if(input)input.value="";
-      setMessage("NID submitted securely. Your verification is pending review.");await load();
+      setMessage(t("nidSubmitted"));await load();
     }catch(e){
       if(uploaded){try{await api("/storage/v1/object/"+BUCKET,token,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({prefixes:[objectPath]})});}catch{/* Private orphan cleanup may be required. */}}
-      setError(e instanceof Error?e.message:"NID upload failed. Please try again.");
+      setError(e instanceof Error?e.message:t("nidUploadFailed"));
     }finally{setUploading(false);}
   }
   async function createCard(){
     setError("");setMessage("");
-    if(!token){setError("Your login session is not ready. Please refresh the page or sign in again.");return;}
-    if(!/^\d{4}$/.test(cardPinInput)){setError("Enter a four-digit card PIN.");return;}
+    if(!token){setError(t("sessionNotReady"));return;}
+    if(!/^\d{4}$/.test(cardPinInput)){setError(t("fourDigitPinError"));return;}
     setCardBusy(true);
     try{
       const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.create",pin:cardPinInput})}) as {card?:CardData;message?:string};
       if(!result.card)throw new Error("The server did not confirm card creation. Please try again.");
-      setCard(result.card);setCardPinInput("");setMessage(result.message||"Your account card is ready.");
-    }catch(e){setError(e instanceof Error?e.message:"Could not create card. Please try again.");}
+      setCard(result.card);setCardPinInput("");setMessage(result.message||t("cardReady"));
+    }catch(e){setError(e instanceof Error?e.message:t("cardCreateError"));}
     finally{setCardBusy(false);}
   }
   async function revealCard(){
     if(!token)return;
-    if(!cardReauthPassword){setError("Enter your account password to reveal card details.");return;}
+    if(!cardReauthPassword){setError(t("passwordToReveal"));return;}
     setCardBusy(true);setError("");setMessage("");
     try{const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.reveal",password:cardReauthPassword})});setCardNumber((result as {card_number:string}).card_number);setCardPin((result as {pin:string}).pin);setCardReauthPassword("");}
-    catch(e){setError(e instanceof Error?e.message:"Could not reveal card details.");}finally{setCardBusy(false);}
+    catch(e){setError(e instanceof Error?e.message:t("cardRevealError"));}finally{setCardBusy(false);}
   }
-  if(!isReady||!user)return <main className="profile-page"><p className="profile-muted">Loading your profile…</p></main>;
+  if(!isReady||!user)return <main className="profile-page"><p className="profile-muted">{t("loadingProfile")}</p></main>;
   const holder=profile?.full_name||user.fullName||"LOTTO MEMBER";
   const mobile=profile?.mobile||user.mobile||"";
   return <main className="profile-page">
     <header className="profile-topbar">
       <Link className="profile-brand" href="/" aria-label="Lotto BD home"><span className="profile-brand-mark">L</span><span>LOTTO<span>BD</span></span></Link>
-      <button className="profile-settings-trigger" type="button" aria-label="Open settings" aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(true)}><Icon name="settings"/></button>
+      <LanguageSwitcher/><button className="profile-settings-trigger" type="button" aria-label={t("openSettings")} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(true)}><Icon name="settings"/></button>
     </header>
     <section className="profile-card-stage" aria-label="Demo account card">
       <div className="profile-account-card">
         <div className="profile-card-shine"/>
         <div className="profile-card-top"><span className="profile-card-chip"><Icon name="chip"/></span></div>
         <div className="profile-card-number">{cardNumber?cardNumber.replace(/(.{4})/g,"$1 ").trim():card?.masked_number??"•••• •••• •••• ••••"}</div>
-        <div className="profile-card-bottom"><div><span className="profile-card-caption">CARD HOLDER</span><strong>{holder.toUpperCase()}</strong></div><div className="profile-card-pin"><span className="profile-card-caption">PIN CODE</span><strong>{cardPin??"••••"}</strong></div></div>
-        <div className="profile-card-controls">{card?(cardNumber?<button type="button" disabled={cardBusy} onClick={()=>{setCardNumber(null);setCardPin(null);setCardReauthPassword("");}}>Hide details</button>:<div className="profile-card-create"><input aria-label="Confirm account password to reveal card" type="password" autoComplete="current-password" value={cardReauthPassword} onChange={e=>setCardReauthPassword(e.target.value)} placeholder="Account password"/><button type="button" disabled={cardBusy||!cardReauthPassword} onClick={()=>void revealCard()}>{cardBusy?"Verifying…":"Verify & reveal"}</button></div>):<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="Set 4-digit PIN"/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?"Creating…":"Create card"}</button></div>}</div>
+        <div className="profile-card-bottom"><div><span className="profile-card-caption">{t("accountHolderLabel")}</span><strong>{holder.toUpperCase()}</strong></div><div className="profile-card-pin"><span className="profile-card-caption">PIN</span><strong>{cardPin??"••••"}</strong></div></div>
+        <div className="profile-card-controls">{card?(cardNumber?<button type="button" disabled={cardBusy} onClick={()=>{setCardNumber(null);setCardPin(null);setCardReauthPassword("");}}>{t("hideDetails")}</button>:<div className="profile-card-create"><input aria-label="Confirm account password to reveal card" type="password" autoComplete="current-password" value={cardReauthPassword} onChange={e=>setCardReauthPassword(e.target.value)} placeholder={t("accountPassword")}/><button type="button" disabled={cardBusy||!cardReauthPassword} onClick={()=>void revealCard()}>{cardBusy?t("verifying"):t("verifyReveal")}</button></div>):<div className="profile-card-create"><input aria-label="Choose four digit card PIN" inputMode="numeric" autoComplete="off" maxLength={4} value={cardPinInput} onChange={e=>setCardPinInput(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder={t("fourDigitPin")}/><button type="button" disabled={cardBusy||cardPinInput.length!==4} onClick={()=>void createCard()}>{cardBusy?t("creating"):t("createCard")}</button></div>}</div>
       </div>
     </section>
     {!section&&message&&<p className="profile-success" role="status">{message}</p>}
     {!section&&error&&<p className="profile-error" role="alert">{error}</p>}
     {settingsOpen&&<div className="profile-drawer-backdrop" role="presentation" onClick={()=>setSettingsOpen(false)}>
       <aside className="profile-drawer" role="dialog" aria-modal="true" aria-labelledby="profile-drawer-title" onClick={e=>e.stopPropagation()}>
-        <div className="profile-drawer-heading"><div><span className="profile-eyebrow">LOTTO BD</span><h2 id="profile-drawer-title">Settings</h2></div><button type="button" className="profile-settings-close" aria-label="Close settings" onClick={()=>setSettingsOpen(false)}><Icon name="close"/></button></div>
-        <nav className="profile-settings-nav" aria-label="Profile sections">
-          <button type="button" onClick={()=>{setSection("account");setSettingsOpen(false);setMessage("");setError("");}}><Icon name="user"/><span><strong>Account Info</strong></span><Icon name="chevron"/></button>
-          <button type="button" onClick={()=>{setSection("verification");setSettingsOpen(false);setMessage("");setError("");}}><Icon name="shield"/><span><strong>Verification</strong></span><Icon name="chevron"/></button>
-          <button type="button" onClick={()=>{setSection("login");setSettingsOpen(false);setMessage("");setError("");}}><Icon name="clock"/><span><strong>Last Login</strong></span><Icon name="chevron"/></button>
+        <div className="profile-drawer-heading"><div><span className="profile-eyebrow">LOTTO BD</span><h2 id="profile-drawer-title">{t("settings")}</h2></div><button type="button" className="profile-settings-close" aria-label={t("closeSettings")} onClick={()=>setSettingsOpen(false)}><Icon name="close"/></button></div>
+        <nav className="profile-settings-nav" aria-label={t("profileSections")}>
+          <button type="button" onClick={()=>{setSection("account");setSettingsOpen(false);setMessage("");setError("");}}><Icon name="user"/><span><strong>{t("accountInfo")}</strong></span><Icon name="chevron"/></button>
+          <button type="button" onClick={()=>{setSection("verification");setSettingsOpen(false);setMessage("");setError("");}}><Icon name="shield"/><span><strong>{t("verification")}</strong></span><Icon name="chevron"/></button>
+          <button type="button" onClick={()=>{setSection("login");setSettingsOpen(false);setMessage("");setError("");}}><Icon name="clock"/><span><strong>{t("lastLogin")}</strong></span><Icon name="chevron"/></button>
         </nav>
       </aside>
     </div>}
     {section&&<div className="profile-fullscreen-modal" role="presentation">
       <section className="profile-fullscreen-content" role="dialog" aria-modal="true" aria-labelledby="profile-section-title">
-        <header className="profile-fullscreen-header"><button type="button" className="profile-back-button" onClick={()=>{setSection(null);setSettingsOpen(true);}}>‹ Settings</button><h2 id="profile-section-title">{section==="account"?"Account Info":section==="verification"?"Verification":"Last Login"}</h2><button type="button" className="profile-settings-close" aria-label="Close section" onClick={()=>setSection(null)}><Icon name="close"/></button></header>
+        <header className="profile-fullscreen-header"><button type="button" className="profile-back-button" onClick={()=>{setSection(null);setSettingsOpen(true);}}>{t("backSettings")}</button><h2 id="profile-section-title">{section==="account"?t("accountInfo"):section==="verification"?t("verification"):t("lastLogin")}</h2><button type="button" className="profile-settings-close" aria-label="Close section" onClick={()=>setSection(null)}><Icon name="close"/></button></header>
         <div className="profile-fullscreen-body">
-          {section==="account"&&<section className="profile-info-section"><span className="profile-kicker">PERSONAL INFORMATION</span><h3>Account details</h3><div className="profile-detail"><span>Customer ID</span><strong>{profile?.customer_id??"—"}</strong></div><div className="profile-detail"><span>Full name</span><strong>{holder}</strong></div><div className="profile-detail"><span>Mobile number</span><strong>{mobile||"—"}</strong></div><div className="profile-detail"><span>Account status</span><strong>{profile?.account_status??"—"}</strong></div><form onSubmit={saveProfile} className="profile-form"><label htmlFor="contact-email">Contact email <small>Optional</small></label><input id="contact-email" type={profile?.email?"text":"email"} maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" disabled={Boolean(profile?.email)}/><p className="profile-hint">{profile?.email?"This contact email is locked. Only an administrator can change it.":"Enter your contact email carefully. After saving, it will be locked and only an administrator can change it."} Email verification is not enabled yet.</p>{!profile?.email&&<button type="submit" disabled={saving||!email.trim()}>{saving?"Saving…":"Save email"}</button>}</form></section>}
-          {section==="verification"&&<section className="profile-info-section"><span className="profile-kicker">IDENTITY CHECK</span><h3>NID verification</h3><div className="profile-verification-badge">{verification?.status??"Not submitted"}</div>{verification?<div className="profile-verification-state"><p>Submitted {new Date(verification.submitted_at).toLocaleString()}</p>{verification.rejection_reason&&<p className="profile-error">{verification.rejection_reason}</p>}{verification.status==="pending"&&<p>Your document is waiting for an administrator review.</p>}{verification.status==="approved"&&verification.nid_details&&<div className="profile-approved-record"><div className="profile-locked-heading"><Icon name="lock"/><strong>Verified identity · Locked</strong><span>Read only</span></div><p className="profile-locked-note">Your approved NID information is securely locked and cannot be edited.</p><div className="profile-approved-fields">{([{key:"full_name",label:"Full name as on NID"},{key:"father_name",label:"Father's name"},{key:"mother_name",label:"Mother's name"},{key:"date_of_birth",label:"Date of birth"},{key:"district",label:"District"},{key:"full_address",label:"Full address"}] as const).map(field=><div className="profile-approved-field" key={field.key}><span>{field.label}</span><strong>{verification.nid_details?.[field.key]||"—"}</strong><Icon name="lock"/></div>)}</div><div className="profile-approved-document"><div className="profile-locked-heading"><Icon name="lock"/><strong>Approved NID document</strong><span>Locked</span></div><p className="profile-locked-note">Your approved document is securely stored. It cannot be replaced from this section.</p></div></div>}</div>:<p className="profile-hint">Upload a clear photo or PDF of your Bangladesh NID. The document is stored privately and can only be accessed by you and authorized administrators.</p>}{(!verification||verification.status==="rejected"||verification.status==="needs_resubmission")&&<><div className="profile-nid-fields">{([{key:"full_name",label:"Full name as on NID",type:"text"},{key:"father_name",label:"Father's name",type:"text"},{key:"mother_name",label:"Mother's name",type:"text"},{key:"date_of_birth",label:"Date of birth",type:"date"},{key:"district",label:"District",type:"text"},{key:"full_address",label:"Full address",type:"text"}] as const).map(field=><label key={field.key}>{field.label}<input type={field.type} maxLength={field.key==="full_address"?500:120} value={nidFields[field.key]} onChange={e=>setNidFields(current=>({...current,[field.key]:e.target.value}))} /></label>)}</div><label className="profile-upload-label" htmlFor="nid-file">Choose NID file</label><input id="nid-file" className="profile-file" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" onChange={chooseFile}/><p className="profile-hint">JPG, PNG, or PDF · Maximum 400 KB</p>{file&&<p className="profile-file-name">{file.name} · {(file.size/1024).toFixed(1)} KB</p>}<button className="profile-primary" type="button" disabled={!file||uploading||Object.values(nidFields).some(value=>!value.trim())} onClick={()=>void submitNid()}>{uploading?"Uploading securely…":"Submit for verification"}</button></>}</section>}
-          {section==="login"&&<section className="profile-info-section"><span className="profile-kicker">SECURITY INFORMATION</span><h3>Last login</h3><div className="profile-detail"><span>Time</span><strong>{profile?.last_login_at?new Date(profile.last_login_at).toLocaleString():"Not available"}</strong></div><p className="profile-hint">Browser, device and IP metadata are retained for security review and are not exposed through the public profile API.</p></section>}
+          {section==="account"&&<section className="profile-info-section"><span className="profile-kicker">{t("personalInformation")}</span><h3>{t("accountDetails")}</h3><div className="profile-detail"><span>{t("customerId")}</span><strong>{profile?.customer_id??"—"}</strong></div><div className="profile-detail"><span>{t("fullNameLabel")}</span><strong>{holder}</strong></div><div className="profile-detail"><span>{t("mobileNumber")}</span><strong>{mobile||"—"}</strong></div><div className="profile-detail"><span>{t("accountStatus")}</span><strong>{profile?.account_status??"—"}</strong></div><form onSubmit={saveProfile} className="profile-form"><label htmlFor="contact-email">{t("contactEmail")} <small>{t("optional")}</small></label><input id="contact-email" type={profile?.email?"text":"email"} maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" disabled={Boolean(profile?.email)}/><p className="profile-hint">{profile?.email?"{t("lockedEmail")}":"{t("enterEmail")}"} {t("emailVerificationDisabled")}</p>{!profile?.email&&<button type="submit" disabled={saving||!email.trim()}>{saving?t("saving"):t("saveEmail")}</button>}</form></section>}
+          {section==="verification"&&<section className="profile-info-section"><span className="profile-kicker">{t("identityCheck")}</span><h3>{t("nidVerification")}</h3><div className="profile-verification-badge">{verification?.status??t("notSubmitted")}</div>{verification?<div className="profile-verification-state"><p>Submitted {new Date(verification.submitted_at).toLocaleString()}</p>{verification.rejection_reason&&<p className="profile-error">{verification.rejection_reason}</p>}{verification.status==="pending"&&<p>{t("pendingReview")}</p>}{verification.status==="approved"&&verification.nid_details&&<div className="profile-approved-record"><div className="profile-locked-heading"><Icon name="lock"/><strong>{t("verifiedLocked")}</strong><span>{t("readOnly")}</span></div><p className="profile-locked-note">{t("lockedNid")}</p><div className="profile-approved-fields">{([{key:"full_name",label:"{t("fullNameNid")}"},{key:"father_name",label:"{t("fatherName")}"},{key:"mother_name",label:"{t("motherName")}"},{key:"date_of_birth",label:"{t("dateOfBirth")}"},{key:"district",label:"District"},{key:"full_address",label:"{t("fullAddress")}"}] as const).map(field=><div className="profile-approved-field" key={field.key}><span>{field.label}</span><strong>{verification.nid_details?.[field.key]||"—"}</strong><Icon name="lock"/></div>)}</div><div className="profile-approved-document"><div className="profile-locked-heading"><Icon name="lock"/><strong>{t("approvedDocument")}</strong><span>Locked</span></div><p className="profile-locked-note">{t("lockedDocument")}</p></div></div>}</div>:<p className="profile-hint">{t("uploadNidHelp")}</p>}{(!verification||verification.status==="rejected"||verification.status==="needs_resubmission")&&<><div className="profile-nid-fields">{([{key:"full_name",label:"{t("fullNameNid")}",type:"text"},{key:"father_name",label:"{t("fatherName")}",type:"text"},{key:"mother_name",label:"{t("motherName")}",type:"text"},{key:"date_of_birth",label:"{t("dateOfBirth")}",type:"date"},{key:"district",label:"District",type:"text"},{key:"full_address",label:"{t("fullAddress")}",type:"text"}] as const).map(field=><label key={field.key}>{field.label}<input type={field.type} maxLength={field.key==="full_address"?500:120} value={nidFields[field.key]} onChange={e=>setNidFields(current=>({...current,[field.key]:e.target.value}))} /></label>)}</div><label className="profile-upload-label" htmlFor="nid-file">{t("chooseNidFile")}</label><input id="nid-file" className="profile-file" type="file" accept="image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf" onChange={chooseFile}/><p className="profile-hint">{t("nidFileLimit")}</p>{file&&<p className="profile-file-name">{file.name} · {(file.size/1024).toFixed(1)} KB</p>}<button className="profile-primary" type="button" disabled={!file||uploading||Object.values(nidFields).some(value=>!value.trim())} onClick={()=>void submitNid()}>{uploading?t("uploadingSecurely"):t("submitVerification")}</button></>}</section>}
+          {section==="login"&&<section className="profile-info-section"><span className="profile-kicker">{t("securityInformation")}</span><h3>{t("lastLogin")}</h3><div className="profile-detail"><span>{t("time")}</span><strong>{profile?.last_login_at?new Date(profile.last_login_at).toLocaleString():t("notAvailable")}</strong></div><p className="profile-hint">{t("loginMetadata")}</p></section>}
           {message&&<p className="profile-success" role="status">{message}</p>}{error&&<p className="profile-error" role="alert">{error}</p>}
         </div>
       </section>
