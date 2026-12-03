@@ -99,7 +99,7 @@ export default function ForgotPasswordPage() {
               <div className="forgot-step-title"><h2>{t("step1Title")}</h2><p>{t("step1Help")}</p></div>
               <label className="forgot-field">
                 <span>{t("registeredName")}</span>
-                <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" placeholder="{t("enterFullName")}" required minLength={2} maxLength={80} />
+                <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" placeholder={t("enterFullName")} required minLength={2} maxLength={80} />
               </label>
               <label className="forgot-field">
                 <span>{t("registeredMobile")}</span>
