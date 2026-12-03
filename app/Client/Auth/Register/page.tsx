@@ -48,8 +48,8 @@ export default function RegisterPage(){
         sitekey:TURNSTILE_SITE_KEY,
         action:"register",
         callback:(token)=>{setCaptchaToken(token);setMessage("");},
-        "expired-callback":()=>{setCaptchaToken("");setMessage("Security check expired. Please verify again.");},
-        "error-callback":()=>{setCaptchaToken("");setCaptchaReady(false);setMessage("Security verification could not load. Please refresh and try again.");}
+        "expired-callback":()=>{setCaptchaToken("");setMessage(t("securityExpired"));},
+        "error-callback":()=>{setCaptchaToken("");setCaptchaReady(false);setMessage(t("securityLoadError"));}
       });
       setCaptchaReady(true);
     };
@@ -82,13 +82,13 @@ export default function RegisterPage(){
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!captchaToken){
-      setMessage("Please complete the security verification first.");
+      setMessage(t("completeSecurity"));
       return;
     }
     const form=event.currentTarget;
     const data=new FormData(form);
     if(data.get("password")!==data.get("confirmPassword")){
-      setMessage("Passwords do not match. Please check again.");
+      setMessage(t("passwordMismatch"));
       return;
     }
 
@@ -154,7 +154,7 @@ export default function RegisterPage(){
           <div ref={widgetRef} className="turnstile-widget" aria-label="Cloudflare security verification"/>
           {!captchaReady&&<span className="turnstile-hint">Loading security verification…</span>}
         </div>
-        <button className="auth-submit" type="submit" disabled={submitting||!captchaToken}>{submitting?"Creating account…":<>{t("createAccount")} <PremiumIcon name="chevron" size={18}/></>}</button>
+        <button className="auth-submit" type="submit" disabled={submitting||!captchaToken}>{submitting?t("creatingAccount"):<>{t("createAccount")} <PremiumIcon name="chevron" size={18}/></>}</button>
         {message&&<p className="auth-message" role="status" aria-live="polite">{message}</p>}
       </form>
       <div className="auth-switch"><span>{t("alreadyAccountShort")}</span><Link href="/Client/Auth/Login/">{t("signIn")}</Link></div>

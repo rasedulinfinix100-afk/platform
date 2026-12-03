@@ -63,17 +63,17 @@ export default function LoginPage(){
       </header>
       <form className="auth-form" onSubmit={submit}>
         <label className="auth-field">
-          <span>Mobile number or Customer ID</span>
-          <input name="identifier" type="text" inputMode="numeric" autoComplete="username" placeholder="01XXXXXXXXX or 8-digit Customer ID" required maxLength={11} pattern="(?:01[3-9][0-9]{8}|[1-9][0-9]{7})" onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^0-9]/g,"").slice(0,11);}}/>
+          <span>{t("mobileOrCustomer")}</span>
+          <input name="identifier" type="text" inputMode="numeric" autoComplete="username" placeholder={t("loginIdPlaceholder")} required maxLength={11} pattern="(?:01[3-9][0-9]{8}|[1-9][0-9]{7})" onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^0-9]/g,"").slice(0,11);}}/>
         </label>
         <label className="auth-field">
           <span>{t("password")}</span>
           <input name="password" type="password" autoComplete="current-password" placeholder={t("loginPasswordPlaceholder")} required minLength={8} maxLength={72} onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^\x20-\x7E]/g,"");}}/>
         </label>
-        <button className="auth-submit" type="submit" disabled={submitting}>{submitting?"Signing in…":<>{t("signIn")} <PremiumIcon name="chevron" size={18}/></>}</button>
+        <button className="auth-submit" type="submit" disabled={submitting}>{submitting?t("signingIn"):<>{t("signIn")} <PremiumIcon name="chevron" size={18}/></>}</button>
         {message&&<p className="auth-message" role="status" aria-live="polite">{message}</p>}
       </form>
-      <div className="auth-switch"><Link href="/Client/Auth/Forgot-Password/">Forgot password?</Link></div>\n      <div className="auth-switch"><span>{t("dontHaveAccount")}</span><Link href="/Client/Auth/Register/">{t("register")}</Link></div>
+      <div className="auth-switch"><Link href="/Client/Auth/Forgot-Password/">{t("forgotPassword")}</Link></div>\n      <div className="auth-switch"><span>{t("dontHaveAccount")}</span><Link href="/Client/Auth/Register/">{t("register")}</Link></div>
     </section>
   </SiteShell>;
 }
