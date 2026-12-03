@@ -6,6 +6,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { PremiumIcon } from "@/components/PremiumIcon";
 import { useAuth } from "@/components/AuthProvider";
 import { useCurrency } from "@/components/CurrencyProvider";
+import { useLanguage } from "@/components/LanguageProvider";
 import { currencyRequest, convertBdtAtomicToDisplay, formatCurrencyAmount, type CurrencyRate } from "@/lib/currencyApi";
 import type { Currency } from "@/lib/financialApi";
 import "./home.css";
@@ -47,6 +48,7 @@ function countdown(target: string, now: number) {
 
 export default function HomePage() {
   const { isAuthenticated, isReady } = useAuth();
+  const { t, language } = useLanguage();
   const { currency } = useCurrency();
   const [draws, setDraws] = useState<DrawView[]>([]);
   const [rate, setRate] = useState<CurrencyRate>(null);
@@ -70,7 +72,7 @@ export default function HomePage() {
       const rateResult = await currencyRequest<{ rate: CurrencyRate }>({ action: "currency.rate.get" });
       setRate(rateResult.rate);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Draw information could not be loaded.");
+      setError(err instanceof Error ? err.message : t("homeDrawError"));
     } finally {
       setLoading(false);
     }
@@ -97,14 +99,14 @@ export default function HomePage() {
         <section className="home-hero">
           <div className="home-hero-glow" />
           <div className="hero-copy">
-            <span className="home-kicker"><i /> LOTTO · OFFICIAL LOTTERY</span>
-            <h1>Make your next<br /><em>moment count.</em></h1>
-            <p>Choose your ticket, join an upcoming draw, and check official results in one place.</p>
+            <span className="home-kicker"><i /> {t("homeHeroEyebrow")}</span>
+            <h1>{t("homeHeadline")}</h1>
+            <p>{t("homeIntro")}</p>
             <div className="hero-actions">
               <Link className="home-primary-button" href={isAuthenticated ? "/Ticket/Chart/" : "/Client/Auth/Login/"}>
-                {isAuthenticated ? "Explore tickets" : "Sign in to play"} <PremiumIcon name="chevron" size={17} />
+                {isAuthenticated ? t("exploreTickets") : t("signInToPlay")} <PremiumIcon name="chevron" size={17} />
               </Link>
-              <Link className="home-secondary-button" href="/Ticket/WinnerResult/">View results</Link>
+              <Link className="home-secondary-button" href="/Ticket/WinnerResult/">{t("viewResults")}</Link>
             </div>
           </div>
           <div className="hero-art" aria-hidden="true">
@@ -115,32 +117,32 @@ export default function HomePage() {
           <div className="hero-bottom-line"><span>TRUSTED PLAY · CLEAR RESULTS</span><span>01 / 01</span></div>
         </section>
 
-        <section className="home-quick-links" aria-label="Quick links">
-          <Link href="/Ticket/Chart/"><span className="quick-icon"><PremiumIcon name="lottery" size={21} /></span><span><strong>Buy Tickets</strong><small>Choose a draw</small></span><PremiumIcon name="chevron" size={16} /></Link>
-          <Link href="/Ticket/Chack/"><span className="quick-icon"><PremiumIcon name="ticket" size={21} /></span><span><strong>Check Ticket</strong><small>Find your ticket</small></span><PremiumIcon name="chevron" size={16} /></Link>
-          <Link href="/Ticket/WinnerResult/"><span className="quick-icon"><PremiumIcon name="results" size={21} /></span><span><strong>Results</strong><small>Official winners</small></span><PremiumIcon name="chevron" size={16} /></Link>
+        <section className="home-quick-links" aria-label={t("quickLinks")}>
+          <Link href="/Ticket/Chart/"><span className="quick-icon"><PremiumIcon name="lottery" size={21} /></span><span><strong>{t("buyTickets")}</strong><small>{t("chooseDraw")}</small></span><PremiumIcon name="chevron" size={16} /></Link>
+          <Link href="/Ticket/Chack/"><span className="quick-icon"><PremiumIcon name="ticket" size={21} /></span><span><strong>{t("checkTicket")}</strong><small>{t("findTicket")}</small></span><PremiumIcon name="chevron" size={16} /></Link>
+          <Link href="/Ticket/WinnerResult/"><span className="quick-icon"><PremiumIcon name="results" size={21} /></span><span><strong>Results</strong><small>{t("officialWinners")}</small></span><PremiumIcon name="chevron" size={16} /></Link>
         </section>
 
         <section className="home-section draw-section">
-          <div className="home-section-heading"><div><span className="home-section-kicker">DO NOT MISS THE NEXT DRAW</span><h2>Upcoming draw</h2></div><Link href="/Ticket/Chart/">All tickets <PremiumIcon name="chevron" size={15} /></Link></div>
+          <div className="home-section-heading"><div><span className="home-section-kicker">{t("dontMissDraw")}</span><h2>{t("upcomingDraw")}</h2></div><Link href="/Ticket/Chart/">{t("allTickets")} <PremiumIcon name="chevron" size={15} /></Link></div>
           {!isReady || loading ? (
-            <div className="home-state-card"><span className="home-loader" />Loading live draw information…</div>
+            <div className="home-state-card"><span className="home-loader" />{t("loadingLiveDraw")}</div>
           ) : !isAuthenticated ? (
-            <div className="home-state-card"><div className="state-symbol"><PremiumIcon name="policy" size={22} /></div><div><strong>Sign in to see live draws</strong><p>Upcoming draw times, prize pools and ticket availability are loaded from the official system after sign-in.</p></div><Link href="/Client/Auth/Login/">Sign in <PremiumIcon name="chevron" size={14} /></Link></div>
+            <div className="home-state-card"><div className="state-symbol"><PremiumIcon name="policy" size={22} /></div><div><strong>{t("signInLiveDraw")}</strong><p>{t("upcomingDraw")} times, prize pools and ticket availability are loaded from the official system after sign-in.</p></div><Link href="/Client/Auth/Login/">Sign in <PremiumIcon name="chevron" size={14} /></Link></div>
           ) : error ? (
-            <div className="home-state-card"><div><strong>Draw information unavailable</strong><p>{error}</p></div><button type="button" onClick={() => void loadDraws()}>Try again</button></div>
+            <div className="home-state-card"><div><strong>{t("drawUnavailable")}</strong><p>{error}</p></div><button type="button" onClick={() => void loadDraws()}>{t("tryAgain")}</button></div>
           ) : activeDraw ? (
             <div className="live-draw-card">
-              <div className="live-draw-main"><span className="live-pill"><i /> {activeDraw.status === "open" ? "SALES OPEN" : "UPCOMING"}</span><h3>{activeDraw.draw_name}</h3><p>Top prize pool · <strong>{displayAmount(totalPrizePool, currency, rate)}</strong></p><div className="draw-countdown">{countdown(activeDraw.draw_at, now).map((part, index) => <span key={index}><strong>{part}</strong><small>{["DAYS", "HOURS", "MINS", "SECS"][index]}</small></span>)}</div></div>
-              <div className="live-draw-side"><span>DRAW DATE</span><strong>{new Date(activeDraw.draw_at).toLocaleString("en-BD", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</strong><Link href="/Ticket/Chart/">View ticket options <PremiumIcon name="chevron" size={15} /></Link></div>
+              <div className="live-draw-main"><span className="live-pill"><i /> {activeDraw.status === "open" ? t("salesOpen") : t("upcoming")}</span><h3>{activeDraw.draw_name}</h3><p>{t("topPrizePool")} · <strong>{displayAmount(totalPrizePool, currency, rate)}</strong></p><div className="draw-countdown">{countdown(activeDraw.draw_at, now).map((part, index) => <span key={index}><strong>{part}</strong><small>{["DAYS", "HOURS", "MINS", "SECS"][index]}</small></span>)}</div></div>
+              <div className="live-draw-side"><span>{t("drawDate")}</span><strong>{new Date(activeDraw.draw_at).toLocaleString(language === "bn" ? "bn-BD" : "en-BD", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</strong><Link href="/Ticket/Chart/">{t("viewTicketOptions")} <PremiumIcon name="chevron" size={15} /></Link></div>
             </div>
           ) : (
-            <div className="home-state-card"><div><strong>No upcoming draws available</strong><p>New draws will appear here when they are published by the lottery administrator.</p></div><Link href="/Ticket/Chart/">View ticket page <PremiumIcon name="chevron" size={14} /></Link></div>
+            <div className="home-state-card"><div><strong>{t("noUpcomingDrawsHome")}</strong><p>{t("newDrawsPublished")}</p></div><Link href="/Ticket/Chart/">{t("viewTicketPage")} <PremiumIcon name="chevron" size={14} /></Link></div>
           )}
         </section>
 
         <section className="home-section tickets-section">
-          <div className="home-section-heading"><div><span className="home-section-kicker">FIND YOUR ENTRY</span><h2>Choose your ticket</h2></div><Link href="/Ticket/Chart/">View all <PremiumIcon name="chevron" size={15} /></Link></div>
+          <div className="home-section-heading"><div><span className="home-section-kicker">{t("findEntry")}</span><h2>{t("chooseYourTicket")}</h2></div><Link href="/Ticket/Chart/">{t("viewAll")} <PremiumIcon name="chevron" size={15} /></Link></div>
           {isAuthenticated && activeDraw ? (
             <div className="home-ticket-grid">
               {activeDraw.tiers.slice().sort((a, b) => a.price_bdt_atomic - b.price_bdt_atomic).map(tier => {
@@ -148,32 +150,32 @@ export default function HomePage() {
                 const canBuy = activeDraw.status === "open" && new Date(activeDraw.draw_at).getTime() > Date.now();
                 return <Link className={"home-ticket-card" + (canBuy ? "" : " is-closed")} href={canBuy ? "/Ticket/Purchase/?price=" + price + "&draw=" + activeDraw.id : "/Ticket/Chart/"} key={tier.price_bdt_atomic}>
                   <img src={ticketImages[price] || ticketImages[10]} alt="" loading="lazy" />
-                  <span className="ticket-card-label">LOTTO TICKET</span><strong>{displayAmount(tier.price_bdt_atomic, currency, rate)}</strong><small>Prize pool {displayAmount(tier.prize_pool_bdt_atomic, currency, rate)}</small>
-                  <span className="ticket-card-link">{canBuy ? "Buy ticket" : "View details"} <PremiumIcon name="chevron" size={13} /></span>
+                  <span className="ticket-card-label">{t("ticketLabel")}</span><strong>{displayAmount(tier.price_bdt_atomic, currency, rate)}</strong><small>{t("prizePool")} {displayAmount(tier.prize_pool_bdt_atomic, currency, rate)}</small>
+                  <span className="ticket-card-link">{canBuy ? t("buyTicket") : t("viewDetails")} <PremiumIcon name="chevron" size={13} /></span>
                 </Link>;
               })}
             </div>
           ) : (
-            <div className="ticket-preview-panel"><div className="ticket-preview-icon"><PremiumIcon name="lottery" size={25} /></div><div><strong>Seven ticket categories</strong><p>Explore the available ticket prices and prize details on the Ticket Chart.</p></div><Link href="/Ticket/Chart/">Explore tickets <PremiumIcon name="chevron" size={14} /></Link></div>
+            <div className="ticket-preview-panel"><div className="ticket-preview-icon"><PremiumIcon name="lottery" size={25} /></div><div><strong>{t("sevenTicketCategories")}</strong><p>{t("explorePrices")}</p></div><Link href="/Ticket/Chart/">{t("exploreTicketsAction")} <PremiumIcon name="chevron" size={14} /></Link></div>
           )}
         </section>
 
         <section className="home-results-banner">
           <div className="results-mark"><PremiumIcon name="results" size={27} /></div>
-          <div><span className="home-section-kicker">TRANSPARENT & OFFICIAL</span><h2>Every result matters.</h2><p>Check published winners and draw history on the official results page.</p></div>
-          <Link href="/Ticket/WinnerResult/">Check results <PremiumIcon name="chevron" size={15} /></Link>
+          <div><span className="home-section-kicker">{t("transparentOfficial")}</span><h2>{t("everyResultMatters")}</h2><p>{t("checkPublishedWinners")}</p></div>
+          <Link href="/Ticket/WinnerResult/">{t("checkResults")} <PremiumIcon name="chevron" size={15} /></Link>
         </section>
 
         <section className="home-how-section">
-          <div className="home-section-heading"><div><span className="home-section-kicker">SIMPLE & CLEAR</span><h2>How it works</h2></div></div>
+          <div className="home-section-heading"><div><span className="home-section-kicker">{t("simpleClear")}</span><h2>{t("howItWorks")}</h2></div></div>
           <div className="home-steps">
-            <div><span>01</span><strong>Choose a ticket</strong><p>Pick an available draw and ticket category.</p></div>
-            <div><span>02</span><strong>Complete purchase</strong><p>Confirm your selection and payment.</p></div>
-            <div><span>03</span><strong>Check the result</strong><p>Visit official results after the draw.</p></div>
+            <div><span>01</span><strong>{t("chooseTicketStep")}</strong><p>{t("chooseTicketHelp")}</p></div>
+            <div><span>02</span><strong>{t("completePurchase")}</strong><p>{t("completePurchaseHelp")}</p></div>
+            <div><span>03</span><strong>{t("checkResultStep")}</strong><p>{t("checkResultHelp")}</p></div>
           </div>
         </section>
 
-        <footer className="home-footer"><span>LOTTO · PLAY WITH CLARITY</span><div><Link href="/Policies/">Policies</Link><Link href="/Trams-condition/">Terms</Link><Link href="/Suppor-Trick/">Support</Link></div></footer>
+        <footer className="home-footer"><span>{t("playWithClarity")}</span><div><Link href="/Policies/">Policies</Link><Link href="/Trams-condition/">{t("terms")}</Link><Link href="/Suppor-Trick/">Support</Link></div></footer>
       </div>
     </SiteShell>
   );

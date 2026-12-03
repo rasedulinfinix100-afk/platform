@@ -729,3 +729,11 @@ Use this structure:
 - **Fix:** Corrected the malformed placeholder/button expressions and translated profile conditional labels and form field labels as executable expressions.
 - **Scope:** Only presentation markup in the two user-facing pages and this roadmap. No request payloads, event handlers, API calls, validations, auth/session flows, financial logic, or Admin Panel files changed.
 - **Verification:** A new GitHub Actions build is required; do not treat the fix as deployed until the build and deploy jobs succeed.
+
+
+### 2026-12-03 — Home and Service Gov Fee localization
+
+- **Change:** Added English/Bengali translation keys for the homepage and Service Gov Fee user screens; connected these pages to the existing language provider.
+- **Formatting:** The homepage draw date and Service Gov Fee amount now use the selected language locale for presentation only.
+- **Scope:** No API payloads, request actions, state transitions, payment validation, financial calculations, backend functions, or Admin Panel files were changed.
+- **Verification:** Awaiting GitHub Actions production build after this batch.
