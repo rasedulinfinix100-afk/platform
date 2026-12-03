@@ -215,3 +215,7 @@
 .number-cell.sold{position:relative;border:1px dashed #a9bac4!important;background:repeating-linear-gradient(135deg,#263b49 0 5px,#1b2d3a 5px 10px)!important;color:#d7e1e7!important;text-decoration:line-through;text-decoration-color:#f0b6b6;text-decoration-thickness:1.5px;opacity:1!important;box-shadow:inset 0 0 0 1px #ffffff0a,0 2px 5px #0003!important;cursor:not-allowed!important}
 .number-cell.sold:disabled{filter:none!important}
 .sold-dot{background:#526c7b;border:1px solid #b4c4cd;box-shadow:0 0 0 1px #526c7b}
+
+
+/* Clarify the draw-level number reuse rule. */
+.number-reuse-note{margin:7px 0 10px;color:#9db9c7;font-size:9px;line-height:1.45}
