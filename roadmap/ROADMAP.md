@@ -737,3 +737,11 @@ Use this structure:
 - **Formatting:** The homepage draw date and Service Gov Fee amount now use the selected language locale for presentation only.
 - **Scope:** No API payloads, request actions, state transitions, payment validation, financial calculations, backend functions, or Admin Panel files were changed.
 - **Verification:** Awaiting GitHub Actions production build after this batch.
+
+
+### 2026-12-03 — Repair Service Gov Fee translation JSX
+
+- **Finding:** The next production build exposed three remaining quoted translation expressions in Service Gov Fee (rejected-payment text, transaction placeholder, and submit button label).
+- **Fix:** Converted them to JSX expressions so the selected language renders correctly.
+- **Scope:** UI text only; payment submission function, form fields, payload, fee calculations, destinations, and service calls remain unchanged.
+- **Verification:** Re-run GitHub Actions build after this correction.
