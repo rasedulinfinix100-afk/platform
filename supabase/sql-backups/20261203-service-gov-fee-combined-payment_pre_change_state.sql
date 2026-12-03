@@ -1,0 +1,13 @@
+-- Pre-change backup note: 20261203-service-gov-fee-combined-payment
+-- Production project: vdmvgafybznsdyfartfo
+-- Captured 2026-12-03 before schema change.
+-- Existing tables: public.service_gov_fee_settings, public.service_gov_fee_acceptances,
+-- public.service_gov_fee_payments.
+-- Current service_gov_fee_payments row count: 0
+-- Current service_gov_fee_acceptances row count: 1
+-- Existing UNIQUE constraint: (user_id, fee_key)
+-- Existing check constraints and full column definitions were captured in the
+-- accompanying GitHub roadmap/inspection record and in the Supabase live schema.
+-- No pre-existing payment rows existed to export.
+-- This file is a state/rollback reference; it intentionally does not DROP or
+-- recreate existing tables or constraints.
