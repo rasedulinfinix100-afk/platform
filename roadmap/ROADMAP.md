@@ -721,3 +721,11 @@ Use this structure:
 - **Backups:** Exact pre-change copies are stored under `backups/frontend/20261203-global-language-fix/`.
 - **Preservation:** No Admin Panel source files or backend/financial/ticket logic were modified.
 - **Remaining work:** Continue page-by-page translation coverage for authentication, profile, wallet, transaction, ticket, results, policy, terms, support and Service Gov Fee screens; then run production build and deployment verification. Do not mark complete until those checks pass.
+
+
+### 2026-12-03 — Repair language JSX build errors
+
+- **Finding:** GitHub Actions production build failed because translation expressions in Forgot Password and User Profile JSX were accidentally quoted as plain string literals, breaking JSX parsing.
+- **Fix:** Corrected the malformed placeholder/button expressions and translated profile conditional labels and form field labels as executable expressions.
+- **Scope:** Only presentation markup in the two user-facing pages and this roadmap. No request payloads, event handlers, API calls, validations, auth/session flows, financial logic, or Admin Panel files changed.
+- **Verification:** A new GitHub Actions build is required; do not treat the fix as deployed until the build and deploy jobs succeed.

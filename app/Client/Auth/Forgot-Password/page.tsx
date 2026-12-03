@@ -118,7 +118,7 @@ export default function ForgotPasswordPage() {
               </label>
               <label className="forgot-field">
                 <span>{t("customerIdLabel")}</span>
-                <input value={customerId} onChange={(e) => setCustomerId(e.target.value.replace(/[^0-9]/g, "").slice(0, 8))} inputMode="numeric" placeholder="{t("enterCustomerId")}" required minLength={8} maxLength={8} pattern="[1-9][0-9]{7}" />
+                <input value={customerId} onChange={(e) => setCustomerId(e.target.value.replace(/[^0-9]/g, "").slice(0, 8))} inputMode="numeric" placeholder={t("enterCustomerId")} required minLength={8} maxLength={8} pattern="[1-9][0-9]{7}" />
               </label>
             </>
           )}
@@ -128,11 +128,11 @@ export default function ForgotPasswordPage() {
               <div className="forgot-step-title"><h2>{t("step3Title")}</h2><p>{t("step3Help")}</p></div>
               <label className="forgot-field">
                 <span>{t("newPassword")}</span>
-                <input value={newPassword} onChange={(e) => setNewPassword(e.target.value.replace(/[^\x20-\x7E]/g, ""))} type="password" autoComplete="new-password" placeholder="{t("enterNewPassword")}" required minLength={8} maxLength={72} />
+                <input value={newPassword} onChange={(e) => setNewPassword(e.target.value.replace(/[^\x20-\x7E]/g, ""))} type="password" autoComplete="new-password" placeholder={t("enterNewPassword")} required minLength={8} maxLength={72} />
               </label>
               <label className="forgot-field">
                 <span>{t("confirmNewPassword")}</span>
-                <input value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value.replace(/[^\x20-\x7E]/g, ""))} type="password" autoComplete="new-password" placeholder="{t("reenterPassword")}" required minLength={8} maxLength={72} />
+                <input value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value.replace(/[^\x20-\x7E]/g, ""))} type="password" autoComplete="new-password" placeholder={t("reenterPassword")} required minLength={8} maxLength={72} />
               </label>
             </>
           )}
@@ -141,7 +141,7 @@ export default function ForgotPasswordPage() {
 
           {!success && (
             <button className="forgot-submit" type="submit" disabled={submitting}>
-              {submitting ? "{t("pleaseWait")}" : step === 3 ? "{t("updatePassword")}" : "{t("continue")}"}
+              {submitting ? t("pleaseWait") : step === 3 ? t("updatePassword") : t("continue")}
               {!submitting && <PremiumIcon name="chevron" size={18} />}
             </button>
           )}
