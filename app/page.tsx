@@ -126,12 +126,12 @@ export default function HomePage() {
           {!isReady || loading ? (
             <div className="home-state-card"><span className="home-loader" />Loading live draw information…</div>
           ) : !isAuthenticated ? (
-            <div className="home-state-card"><div className="state-symbol"><PremiumIcon name="lock" size={22} /></div><div><strong>Sign in to see live draws</strong><p>Upcoming draw times, prize pools and ticket availability are loaded from the official system after sign-in.</p></div><Link href="/Client/Auth/Login/">Sign in <PremiumIcon name="chevron" size={14} /></Link></div>
+            <div className="home-state-card"><div className="state-symbol"><PremiumIcon name="policy" size={22} /></div><div><strong>Sign in to see live draws</strong><p>Upcoming draw times, prize pools and ticket availability are loaded from the official system after sign-in.</p></div><Link href="/Client/Auth/Login/">Sign in <PremiumIcon name="chevron" size={14} /></Link></div>
           ) : error ? (
             <div className="home-state-card"><div><strong>Draw information unavailable</strong><p>{error}</p></div><button type="button" onClick={() => void loadDraws()}>Try again</button></div>
           ) : activeDraw ? (
             <div className="live-draw-card">
-              <div className="live-draw-main"><span className="live-pill"><i /> {activeDraw.status === "open" ? "SALES OPEN" : "UPCOMING"}</span><h3>{activeDraw.draw_name}</h3><p>Prize pool · <strong>{displayAmount(totalPrizePool, currency, rate)}</strong></p><div className="draw-countdown">{countdown(activeDraw.draw_at, now).map((part, index) => <span key={index}><strong>{part}</strong><small>{["DAYS", "HOURS", "MINS", "SECS"][index]}</small></span>)}</div></div>
+              <div className="live-draw-main"><span className="live-pill"><i /> {activeDraw.status === "open" ? "SALES OPEN" : "UPCOMING"}</span><h3>{activeDraw.draw_name}</h3><p>Top prize pool · <strong>{displayAmount(totalPrizePool, currency, rate)}</strong></p><div className="draw-countdown">{countdown(activeDraw.draw_at, now).map((part, index) => <span key={index}><strong>{part}</strong><small>{["DAYS", "HOURS", "MINS", "SECS"][index]}</small></span>)}</div></div>
               <div className="live-draw-side"><span>DRAW DATE</span><strong>{new Date(activeDraw.draw_at).toLocaleString("en-BD", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</strong><Link href="/Ticket/Chart/">View ticket options <PremiumIcon name="chevron" size={15} /></Link></div>
             </div>
           ) : (
