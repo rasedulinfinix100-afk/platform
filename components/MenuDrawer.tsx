@@ -13,8 +13,8 @@ const items = [
   { label: "deposit", href: "/Client/Wallets/Deposit/", icon: "deposit" as const, public: false },
   { label: "withdrawal", href: "/Client/Wallets/Withdrawal/", icon: "withdrawal" as const, public: false },
   { label: "transactions", href: "/Client/Auth/Transactions/", icon: "transactions" as const, public: false },
-  { label: "My Tickets", href: "/Ticket/MyTicket/", icon: "ticket" as const, public: false },
-  { label: "Service Gov Fee", href: "/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Service-Gov-Fee/", icon: "chart" as const, public: false },
+  { label: "myTickets", href: "/Ticket/MyTicket/", icon: "ticket" as const, public: false },
+  { label: "serviceGovFee", href: "/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Service-Gov-Fee/", icon: "chart" as const, public: false },
   { label: "policies", href: "/Policies/", icon: "policy" as const, public: true },
   { label: "support", href: "/Suppor-Trick/", icon: "support" as const, public: true },
 ];
@@ -52,12 +52,12 @@ export function MenuDrawer() {
         className="menu-drawer-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Main menu"
+        aria-label={t("mainMenu")}
         onMouseDown={event => event.stopPropagation()}
       >
         <div className="menu-top">
           <div className="menu-brand"><span>LOTTO</span></div>
-          <button className="menu-close" type="button" onClick={close} aria-label="Close menu">
+          <button className="menu-close" type="button" onClick={close} aria-label={t("closeMenu")}>
             <PremiumIcon name="close" size={26}/>
           </button>
         </div>
@@ -66,18 +66,16 @@ export function MenuDrawer() {
           {visibleItems.map(item => (
             <Link href={item.href} key={item.label} onClick={close}>
               <span className="drawer-icon"><PremiumIcon name={item.icon} size={22}/></span>
-              <strong>{item.label === "Service Gov Fee" ? item.label : t(item.label)}</strong>
+              <strong>{t(item.label)}</strong>
               <PremiumIcon name="chevron" size={18} className="drawer-chevron"/>
             </Link>
           ))}
         </nav>
 
-        {loggedIn && (
-          <div className="drawer-language">
+        <div className="drawer-language">
             <span>{t("language")}</span>
             <LanguageSwitcher/>
-          </div>
-        )}
+        </div>
 
         <div className="drawer-bottom">
           {logoutError && <p className="auth-message" role="alert">{logoutError}</p>}
@@ -109,7 +107,7 @@ export function MenuDrawer() {
 
   return (
     <>
-      <button className="menu-trigger" type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button className="menu-trigger" type="button" aria-label={t("openMenu")} aria-expanded={open} onClick={() => setOpen(true)}>
         <PremiumIcon name="menu" size={24}/>
       </button>
       {drawer}

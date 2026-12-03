@@ -711,3 +711,13 @@ Use this structure:
 - **Verification:** First GitHub Actions build exposed one JSX lint error caused by an unescaped apostrophe in the homepage kicker text. Replaced the contraction with plain wording; no other homepage compile/type errors were reported in that run. Follow-up build triggered. Authenticated browser-level visual verification remains outstanding.
 - **Backup / commit / deployment reference:** Backup files are included in the same commit; deployment is triggered automatically by the approved push to `main`.
 - **Remaining risks:** Draw panel and tier cards require a valid signed-in session because the existing draw API requires authentication. Verify the deployed page on desktop/mobile and with both signed-out and signed-in sessions.
+
+
+### 2026-12-03 — Frontend global language consistency (in progress)
+
+- **Scope approved:** User-facing Frontend only. Admin Panel files and behavior are explicitly excluded. No Supabase, SQL, Edge Functions, authentication, wallet, payment, ticket, draw, or winner business logic changes are included.
+- **Initial audit:** The LanguageProvider stores `lotto-language` in localStorage and exposes a translation helper, but translation coverage is incomplete across user pages. SiteShell navigation was hardcoded in English, and the language selector was only visible inside the authenticated drawer.
+- **Changes in this phase:** Added shared navigation translation keys, translated SiteShell bottom navigation and wallet-balance accessibility label, exposed the language selector in the shared header for signed-out and signed-in users, and translated shared menu labels/accessibility names.
+- **Backups:** Exact pre-change copies are stored under `backups/frontend/20261203-global-language-fix/`.
+- **Preservation:** No Admin Panel source files or backend/financial/ticket logic were modified.
+- **Remaining work:** Continue page-by-page translation coverage for authentication, profile, wallet, transaction, ticket, results, policy, terms, support and Service Gov Fee screens; then run production build and deployment verification. Do not mark complete until those checks pass.

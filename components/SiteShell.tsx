@@ -8,9 +8,12 @@ import { useAuth } from "./AuthProvider";
 import { useCallback, useEffect, useState } from "react";
 import { financialRequest, fromAtomic } from "@/lib/financialApi";
 import { CurrencySelector } from "./CurrencySelector";
+import { useLanguage } from "./LanguageProvider";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
+  const { t } = useLanguage();
   const [balance, setBalance] = useState<number | null>(null);
   const currency = "BDT";
 
@@ -63,8 +66,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="brand">Lotto</Link>
         <div className="header-actions">
           <CurrencySelector compact />
+          <LanguageSwitcher />
           {isReady && isAuthenticated && (
-            <span className="header-balance" title={`Available ${currency} wallet balance`} aria-label={`Available ${currency} wallet balance`}>
+            <span className="header-balance" title={t("availableWalletTitle")} aria-label={t("availableWalletTitle")}>
               <PremiumIcon name="wallet" size={17} />
               <strong>{balance === null ? "BDT —" : "৳ " + fromAtomic(balance, "BDT")}</strong>
             </span>
@@ -73,11 +77,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="page-wrap">{children}</main>
-      <nav className="bottom-nav" aria-label="Main navigation">
-        <Link href="/"><PremiumIcon name="home" size={25}/><span>Home</span></Link>
-        <Link href="/Ticket/Chart/"><PremiumIcon name="lottery" size={25}/><span>Ticket</span></Link>
-        <Link href="/Ticket/Chack/"><PremiumIcon name="ticket" size={25}/><span>Chack</span></Link>
-        <Link href="/Ticket/WinnerResult/"><PremiumIcon name="results" size={25}/><span>Results</span></Link>
+      <nav className="bottom-nav" aria-label={t("mainNavigation")}>
+        <Link href="/"><PremiumIcon name="home" size={25}/><span>{t("home")}</span></Link>
+        <Link href="/Ticket/Chart/"><PremiumIcon name="lottery" size={25}/><span>{t("ticket")}</span></Link>
+        <Link href="/Ticket/Chack/"><PremiumIcon name="ticket" size={25}/><span>{t("check")}</span></Link>
+        <Link href="/Ticket/WinnerResult/"><PremiumIcon name="results" size={25}/><span>{t("resultsNav")}</span></Link>
         <ProfileFooterLink />
       </nav>
     </div>
