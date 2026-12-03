@@ -698,3 +698,16 @@ Use this structure:
 - **Removed from display:** The eyebrow/title/description block (“LOTTO · TICKET PRICES”, “Choose Your Ticket”, and the BDT explanatory sentence), ticket-price badge, prize-pool badge, and Sales Open/Scheduled status badge.
 - **Preserved:** Ticket price and prize-pool data loading, currency conversion helpers, draw availability checks, purchase-link gating, draw name/serial, countdown timer, winner payout data and all backend/API logic. Only the specified visible elements were removed; the purchase logic still checks draw status and draw time.
 - **Verification:** Source updated on the default branch. GitHub Actions build/deployment check is pending; no live purchase was performed.
+
+
+### 2026-12-03 — Premium homepage landing page redesign
+
+- **Area:** Main landing page (/).
+- **Files changed:** `app/page.tsx`, `app/home.css`, and this roadmap.
+- **Backup:** Exact pre-change copies of `app/page.tsx` and `app/home.css` saved under `backups/frontend/20261203-homepage-premium-redesign/`.
+- **What changed:** Replaced the old generic Lottery Guide hero and static draw-guide cards with a premium navy/teal/gold landing page, quick navigation, live upcoming-draw panel, configured ticket-tier cards, official-results callout, and a concise How it Works section. Added responsive desktop/mobile styling.
+- **Data integrity:** Removed the hardcoded draw-guide dates/balls and fabricated sample result numbers. Live draw and ticket-tier information is loaded from the existing authenticated currency-system API only for signed-in users. Signed-out visitors see a sign-in prompt instead of invented draw data. Official results link to the existing verified results page; no sample winners are shown.
+- **Preservation:** Reused the existing SiteShell, AuthProvider, CurrencyProvider, ticket purchase route, Ticket Chart, Ticket Check, Results, Policies, Terms, and Support routes. No Supabase schema, Edge Function, SQL, wallet, purchase, draw, or winner logic was changed.
+- **Verification:** Source and CSS committed to `main`; GitHub Actions build and GitHub Pages deployment status are being checked. Authenticated browser-level visual verification remains outstanding.
+- **Backup / commit / deployment reference:** Backup files are included in the same commit; deployment is triggered automatically by the approved push to `main`.
+- **Remaining risks:** Draw panel and tier cards require a valid signed-in session because the existing draw API requires authentication. Verify the deployed page on desktop/mobile and with both signed-out and signed-in sessions.
