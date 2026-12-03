@@ -1,0 +1,166 @@
+.ticket-chart-page {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0 24px;
+}
+
+.ticket-chart-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ticket-chart-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 3 / 1;
+  border-radius: 10px;
+  background: #06172d;
+  isolation: isolate;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ticket-chart-card:focus-visible {
+  outline: 2px solid #f5c75e;
+  outline-offset: 3px;
+}
+
+.ticket-chart-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.ticket-countdown {
+  position: absolute;
+  right: 2.2%;
+  bottom: 8%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.7vw, 8px);
+  min-width: 31%;
+  padding: clamp(3px, 0.7vw, 7px) clamp(5px, 1vw, 12px);
+  border: 1px solid rgba(255, 213, 105, 0.9);
+  border-radius: 8px;
+  background: rgba(3, 16, 32, 0.82);
+  box-shadow: 0 0 10px rgba(255, 190, 64, 0.22), inset 0 0 8px rgba(255, 255, 255, 0.05);
+  color: #fff7df;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket-countdown-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.ticket-countdown-unit strong {
+  font-size: clamp(9px, 1.8vw, 17px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.ticket-countdown-unit small {
+  margin-top: 2px;
+  color: #f5d98c;
+  font-size: clamp(6px, 1vw, 9px);
+  font-weight: 600;
+}
+
+.ticket-countdown-separator {
+  align-self: flex-start;
+  padding-top: 1px;
+  color: #f6ca66;
+  font-size: clamp(9px, 1.7vw, 15px);
+  font-weight: 800;
+}
+
+@media (max-width: 480px) {
+  .ticket-chart-list {
+    gap: 18px;
+  }
+
+  .ticket-chart-card {
+    border-radius: 7px;
+  }
+
+  .ticket-countdown {
+    right: 2%;
+    bottom: 7%;
+    min-width: 33%;
+    border-radius: 5px;
+  }
+}
+
+
+.ticket-chart-heading{margin:4px 0 14px}.ticket-chart-heading h1{margin:5px 0;font-size:19px}.ticket-chart-heading p{margin:0;color:#9bb1c1;font-size:10px;line-height:1.5}.ticket-draw-banner{display:grid;gap:4px;margin:0 0 14px;padding:12px;border:1px solid #27616b;border-radius:11px;background:#0b2b3d;color:#effaff}.ticket-draw-banner strong{font-size:13px}.ticket-draw-banner span,.ticket-draw-banner small{color:#9cc8cf;font-size:10px}.ticket-chart-price,.ticket-chart-prize{position:absolute;z-index:2;left:4%;padding:4px 7px;border-radius:6px;background:#031626d9;color:#fff4d2;font-size:clamp(9px,2vw,15px);font-weight:850}.ticket-chart-price{top:8%}.ticket-chart-prize{top:30%;font-size:clamp(7px,1.5vw,11px);color:#d9f7f1}.ticket-chart-card>small{position:absolute;z-index:2;right:3%;top:8%;padding:4px 7px;border-radius:6px;background:#472f16e8;color:#ffe1a0;font-size:8px;font-weight:800}.ticket-chart-empty,.ticket-chart-error{padding:13px;border:1px solid #34576b;border-radius:10px;background:#0b2234;color:#c6dce8;font-size:11px}.ticket-chart-empty p{color:#91aaba}
+
+.ticket-chart-card>.ticket-chart-ranks{top:auto;right:3%;bottom:8%;left:3%;display:block;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;background:#041a27e8;color:#f5d98c;font-size:clamp(6px,1.35vw,10px);font-weight:750}
+
+
+/* Serial Draw list, individual countdown banner, and compact ticket cards */
+.ticket-draw-list{display:grid;gap:20px}
+.ticket-draw-section{display:grid;gap:10px;min-width:0}
+.ticket-draw-banner{position:relative;display:grid;gap:4px;min-height:112px;margin:0;padding:12px 13px 56px;border:1px solid #27616b;border-radius:12px;background:linear-gradient(125deg,#0d3448,#092537 65%,#102f3b);color:#effaff;overflow:hidden}
+.ticket-draw-banner>strong{font-size:14px;line-height:1.25}
+.ticket-draw-banner>span:not(.ticket-draw-serial):not(.ticket-countdown){color:#a7c7d0;font-size:10px}
+.ticket-draw-serial{width:max-content;padding:3px 7px;border:1px solid #39747a;border-radius:5px;background:#123e4a;color:#f5d98c;font-size:8px;font-weight:900;letter-spacing:.12em}
+.ticket-draw-banner .ticket-countdown{right:10px;bottom:9px;min-width:0;gap:7px;padding:5px 8px;border-color:#b88c3e;border-radius:7px;background:#031725eF}
+.ticket-draw-banner .ticket-countdown-unit strong{font-size:12px}
+.ticket-draw-banner .ticket-countdown-unit small{font-size:6px;letter-spacing:.04em}
+.ticket-draw-banner .ticket-countdown-separator{font-size:10px}
+.ticket-chart-list{gap:14px}
+.ticket-chart-card.is-locked{cursor:not-allowed;filter:saturate(.88)}
+.ticket-chart-status{top:8%;right:3%;left:auto;padding:4px 7px;border-radius:6px;background:#472f16e8;color:#ffe1a0;font-size:8px;font-weight:800}
+.ticket-chart-ranks{right:35%!important;bottom:8%!important;left:3%!important;max-width:60%!important;text-align:left!important}
+@media(max-width:380px){
+ .ticket-draw-banner{min-height:108px;padding-bottom:54px}
+ .ticket-draw-banner .ticket-countdown{right:7px;gap:4px;padding:4px 6px}
+ .ticket-draw-banner .ticket-countdown-unit strong{font-size:10px}
+ .ticket-draw-banner .ticket-countdown-unit small{font-size:5px}
+ .ticket-chart-ranks{max-width:56%!important;font-size:6px!important}
+}
+
+/* Four-cell grid countdown */
+.ticket-draw-banner .ticket-countdown{display:grid;grid-template-columns:repeat(4,minmax(24px,1fr));align-items:center;justify-items:center;min-width:150px;gap:3px}
+.ticket-draw-banner .ticket-countdown-unit{min-width:0}
+@media(max-width:380px){.ticket-draw-banner .ticket-countdown{grid-template-columns:repeat(4,minmax(19px,1fr));min-width:126px;gap:2px}}
+
+
+/* Final layout: Draw information and timer live on each ticket artwork.
+   There is no separate Draw banner card. */
+.ticket-draw-section{display:contents}
+.ticket-draw-list{display:grid;gap:14px}
+.ticket-draw-banner{display:none!important}
+.ticket-chart-card{margin:0}
+.ticket-chart-draw-serial{position:absolute;z-index:3;top:49%;right:3%;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;border:1px solid #c5a04e;border-radius:5px;background:#041a27df;color:#f8e5ad;font-size:clamp(6px,1.25vw,9px);font-weight:850;letter-spacing:.04em}
+.ticket-chart-card>.ticket-countdown{right:3%;bottom:5%;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(18px,1fr));justify-items:center;align-items:center;gap:2px;width:38%;min-width:0;padding:4px 5px;border:1px solid rgba(255,213,105,.95);border-radius:6px;background:rgba(3,16,32,.88);box-shadow:0 0 8px rgba(255,190,64,.2);color:#fff7df}
+.ticket-chart-card>.ticket-countdown .ticket-countdown-unit strong{font-size:clamp(8px,1.7vw,13px)}
+.ticket-chart-card>.ticket-countdown .ticket-countdown-unit small{font-size:clamp(5px,.9vw,7px)}
+.ticket-chart-card>.ticket-chart-ranks{right:42%!important;bottom:5%!important;left:3%!important;max-width:53%!important;font-size:clamp(5px,1.1vw,8px)!important}
+.ticket-chart-card>.ticket-chart-status{top:8%;right:3%;left:auto}
+@media(max-width:380px){
+ .ticket-chart-card>.ticket-countdown{width:41%;gap:1px;padding:3px}
+ .ticket-chart-card>.ticket-countdown .ticket-countdown-unit strong{font-size:8px}
+ .ticket-chart-card>.ticket-countdown .ticket-countdown-unit small{font-size:5px}
+ .ticket-chart-card>.ticket-chart-ranks{max-width:50%!important;font-size:5px!important}
+ .ticket-chart-draw-serial{max-width:45%;font-size:5px}
+}
