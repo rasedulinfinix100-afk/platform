@@ -688,3 +688,13 @@ Use this structure:
 - **Preservation:** No payment calculations, fee percentages, API calls, database schema, Edge Function, or payment-review behavior changed.
 - **Verification:** Source markup and CSS updated; automated build and deployed mobile visual check remain pending.
 - **Next action:** Check GitHub Actions build/deployment, then visually verify the published page on a narrow mobile viewport.
+
+
+### 2026-12-03 — Ticket Chart visual cleanup
+
+- **Area:** Ticket Chart page (/Ticket/Chart/).
+- **Files changed:** app/Ticket/Chart/page.tsx.
+- **Backups:** Exact pre-change page and CSS saved under backups/20261203-ticket-chart-cleanup/.
+- **Removed from display:** The eyebrow/title/description block (“LOTTO · TICKET PRICES”, “Choose Your Ticket”, and the BDT explanatory sentence), ticket-price badge, prize-pool badge, and Sales Open/Scheduled status badge.
+- **Preserved:** Ticket price and prize-pool data loading, currency conversion helpers, draw availability checks, purchase-link gating, draw name/serial, countdown timer, winner payout data and all backend/API logic. Only the specified visible elements were removed; the purchase logic still checks draw status and draw time.
+- **Verification:** Source updated on the default branch. GitHub Actions build/deployment check is pending; no live purchase was performed.
