@@ -203,10 +203,9 @@ Deno.serve(async (req: Request) => {
     if (action === "ticket.sold-numbers") {
       const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
       if (!/^[0-9a-f-]{36}$/i.test(drawId)) throw new Error("invalid_draw_id");
-      const { data, error } = await db.from("ticket_purchase_numbers")
-        .select("number").eq("draw_id", drawId).order("number");
-      if (error) throw error;
-      return json({ ok: true, sold_numbers: (data ?? []).map(row => row.number) });
+      // Draw numbers are reusable across separate tickets. Keep this legacy
+      // action for cached clients, but never mark a number globally sold.
+      return json({ ok: true, sold_numbers: [], numbers_reusable: true });
     }
     if (action === "ticket.purchase") {
       const drawId = typeof body.draw_id === "string" ? body.draw_id : "";
