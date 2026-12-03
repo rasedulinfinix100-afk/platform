@@ -2,7 +2,7 @@
 
 > Living project record for the Lotto website. Update this file whenever a task is started, completed, revised, reopened, or blocked.
 >
-> **Last updated:** 2026-11-29  
+> **Last updated:** 2026-12-03  
 > **Repository:** `rasedulinfinix100-afk/platform`  
 > **Deployment model:** Next.js static export on GitHub Pages; Supabase Edge Functions for trusted backend operations.
 
@@ -642,3 +642,16 @@ Use this structure:
 - **Database migration 020:** Updated financial_review_withdrawal so Rejected from Pending, Approved, or Hold (regardless of whether the hold originated from Pending or Approved) releases the reserved amount and fee exactly once. Failed remains restricted to Approved or Hold-from-Approved. Hold and Release Hold preserve the existing reservation; Paid settles it. Row locking, reserved-balance checks, unique ledger idempotency keys, terminal-state transition checks, and Admin audit insertion remain in the same database transaction.
 - **SQL backup gate 020:** Saved supabase/sql-backups/020-release-pending-withdrawal-reservations/020-release-pending-withdrawal-reservations.sql and migration mirror supabase/migrations/20261129200000_release_pending_withdrawal_reservations.sql. Both were fetched back and verified byte-for-byte identical (5,989 characters; blob SHA e803a5e18a05ae8c76319f8b7faf2be5d0f68811) before applying. Migration applied successfully.
 - **Verification boundary:** The deployed function definition and database constraints will be re-read to confirm the new release branch. No live customer withdrawal, wallet balance, or ledger entry was changed for testing. A real authenticated workflow test remains required before claiming end-to-end verification.
+
+
+### 2026-12-03 — Ticket Number Reuse Hotfix for legacy/cached clients
+
+- **Area:** Ticket Purchase number availability, legacy Edge Function action, and user-facing guidance.
+- **Verified production state:** Supabase `currency-system` was ACTIVE at v12. The two Draw-wide unique constraints had already been removed by the approved `ticket_capacity_reusable_numbers_v1` migration. The per-ticket `ticket_purchase_number_once` constraint remains, as do globally unique `ticket_issues.ticket_code` and `ticket_registry.ticket_code` constraints. The purchase RPC validates exactly 11 distinct numbers per ticket.
+- **Root cause found:** The pre-change `ticket.sold-numbers` Edge Function action returned every number used in a Draw. The older Ticket Purchase frontend snapshot consumed that response and disabled those numbers globally, even though the database now allows the same number on separate tickets. This made legacy/cached clients behave as if all previously used numbers were permanently unavailable.
+- **Live draw audit:** MEGA DHAKA 10 has 6 purchases, 66 number rows and 66 distinct values; the Draw limit is 5,000. The other recent draws were also below their 5,000 limits. No purchase or wallet record was changed by this audit.
+- **Backups before hotfix:** Saved the exact pre-change Ticket Purchase page and CSS under `backups/frontend/20261203-ticket-number-reuse-hotfix/`; saved the exact deployed `currency-system` v12 source and metadata in `supabase/function-backups/20261203_currency-system_v12_pre_reuse_hotfix.json`.
+- **Edge Function fix:** Kept the legacy `ticket.sold-numbers` action for cached clients, but it now returns an empty `sold_numbers` array plus `numbers_reusable: true`. This prevents old cached pages from globally disabling a number that can be selected on another ticket. Deployed `currency-system` ACTIVE v13.
+- **Frontend fix:** Added explicit guidance on the Ticket Purchase page that numbers may repeat across different tickets while each individual ticket must contain 11 unique numbers. Updated the associated CSS.
+- **Preservation:** No Ticket ID/Code generation, unique ticket-code constraints, per-ticket duplicate protection, wallet logic, existing purchase RPC, draw data, customer ticket rows, or balances were changed. No SQL migration was needed or applied in this hotfix.
+- **Pending verification:** Confirm GitHub Pages build/deployment for the latest commit, then use a controlled authenticated test account to purchase two separate tickets reusing one number and confirm the same number remains selectable. Do not use a real wallet-funded test purchase without a controlled test balance/account.
