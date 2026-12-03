@@ -745,3 +745,10 @@ Use this structure:
 - **Fix:** Converted them to JSX expressions so the selected language renders correctly.
 - **Scope:** UI text only; payment submission function, form fields, payload, fee calculations, destinations, and service calls remain unchanged.
 - **Verification:** Re-run GitHub Actions build after this correction.
+
+
+### 2026-12-03 — Ticket purchase screen localization
+
+- **Change:** Added bilingual labels for ticket purchase selection, ticket ID, confirmation, and checkout status.
+- **Preservation:** Ticket selection rules, 11-number validation, purchase locking/idempotency, API request payloads, wallet charging, balance refresh, and draw capacity checks remain unchanged. Only UI text and locale formatting were adjusted.
+- **Verification:** GitHub Actions build and deploy checks are pending.
