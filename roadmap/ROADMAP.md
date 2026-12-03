@@ -676,3 +676,15 @@ Use this structure:
 - **Security verification:** Confirmed batch table exists, RLS is enabled, service_role can execute the review RPC, authenticated cannot execute it, and batch table has no public policies. Supabase security advisors still report pre-existing project-wide findings including RLS-enabled tables without policies, existing public SECURITY DEFINER functions, and leaked-password protection disabled. No unrelated function was modified.
 - **Live data:** No payment or wallet rows were created, and no user payment was submitted during this work.
 - **Remaining verification:** GitHub Pages build/deployment and authenticated end-to-end user/Admin browser testing remain pending. In particular, test one combined submission with a real authorized test payment only when separately approved; then verify Admin approval marks all six legacy fee rows approved and the Withdrawal gate unlocks.
+
+
+### 2026-12-03 — Service Gov Fee unified fee grid visual refinement
+
+- **Area:** Customer Service Gov Fee mobile layout.
+- **Files changed:** `app/Client/ServiceGovfee/page.tsx`, `app/Client/ServiceGovfee/page.css`, and this roadmap.
+- **Backup:** Exact pre-refinement page and CSS saved under `backups/20261203-service-gov-fee-unified-grid/` before editing.
+- **What changed:** Replaced six individually boxed fee cards with one unified fee breakdown panel. Each fee now appears as a compact aligned row with a subtle divider, index, fee label/rate, and gold amount. The total payable remains a clear summary above the panel. The single combined payment form and one-proof workflow are unchanged.
+- **Why:** User requested a more cohesive, polished presentation to improve clarity and customer trust.
+- **Preservation:** No payment calculations, fee percentages, API calls, database schema, Edge Function, or payment-review behavior changed.
+- **Verification:** Source markup and CSS updated; automated build and deployed mobile visual check remain pending.
+- **Next action:** Check GitHub Actions build/deployment, then visually verify the published page on a narrow mobile viewport.
