@@ -103,7 +103,7 @@ export default function WinnerResultPage() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [price, rank]);
+  }, [price, rank, t]);
 
   const loadMore = async () => {
     if (price === null || rank === null || loadingMore || !hasMore) return;
