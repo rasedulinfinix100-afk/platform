@@ -43,7 +43,7 @@ export default function TransactionsContent(){
     ].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
     setRecords(combined);
    }
-  }catch(e){setError(e instanceof Error?e.message:"Could not load transaction history.");}
+  }catch(e){setError(e instanceof Error?e.message:t("transactionLoadError"));}
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{void loadHistory(activeTab);},[activeTab,loadHistory]);
@@ -55,18 +55,18 @@ export default function TransactionsContent(){
    </button>)}
   </nav>
   <section className="usdt-history" aria-labelledby="transaction-history-title">
-   <header className="usdt-history-heading"><div><span className="usdt-history-eyebrow">{activeTab==="USDT"?"CRYPTO · USDT":activeTab==="Ticket Transaction"?"TICKET · PURCHASE RECORDS":"WALLET · "+activeTab.toUpperCase()}</span><h2 id="transaction-history-title">{activeTab==="USDT"?t("usdtHistory"):activeTab==="Ticket Transaction"?t("ticketTransactionHistory"):activeTab==="Deposit"?t("depositHistory"):t("withdrawalHistory")}</h2><p>{activeTab==="USDT"?t("usdtDepositsWithdrawals"):activeTab==="Ticket Transaction"?t("confirmedTicketPurchases"):t("yourRecords")}</p></div><button type="button" onClick={()=>void loadHistory(activeTab)} disabled={loading} aria-label={t("refreshHistory")}>↻</button></header>
+   <header className="usdt-history-heading"><div><span className="usdt-history-eyebrow">{activeTab==="USDT"?t("cryptoUsdt"):activeTab==="Ticket Transaction"?t("ticketPurchaseRecords"):t("walletHistory").replace("{type}",activeTab==="Deposit"?t("depositLabel"):t("withdrawalLabel"))}</span><h2 id="transaction-history-title">{activeTab==="USDT"?t("usdtHistory"):activeTab==="Ticket Transaction"?t("ticketTransactionHistory"):activeTab==="Deposit"?t("depositHistory"):t("withdrawalHistory")}</h2><p>{activeTab==="USDT"?t("usdtDepositsWithdrawals"):activeTab==="Ticket Transaction"?t("confirmedTicketPurchases"):t("yourRecords")}</p></div><button type="button" onClick={()=>void loadHistory(activeTab)} disabled={loading} aria-label={t("refreshHistory")}>↻</button></header>
    {loading?<p className="usdt-history-message">{t("loadingHistory")}</p>:error?<p className="usdt-history-message is-error" role="alert">{error}</p>:isTicket?
     tickets.length===0?<p className="usdt-history-message">{t("noTicketRecords")}</p>:<div className="usdt-history-list">{tickets.map(ticket=><article className="usdt-history-item" key={ticket.id}>
      <div className="usdt-history-item-top"><strong>{ticket.ticket_draws?.draw_name||t("ticketPurchase")}</strong><span className="usdt-history-status status-approved">{t("confirmed")}</span></div>
      <div className="usdt-history-amount">{fromAtomic(ticket.charged_amount_atomic,ticket.charged_currency)} <span>{ticket.charged_currency}</span></div>
-     <div className="usdt-history-meta"><span>Ref: {ticket.reference_no}</span><time>{new Date(ticket.created_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</time></div>
+     <div className="usdt-history-meta"><span>{t("referenceShort")} {ticket.reference_no}</span><time>{new Date(ticket.created_at).toLocaleString("bn-BD",{timeZone:"Asia/Dhaka"})}</time></div>
      <div className="usdt-history-meta"><span>{t("ticketPrice")}: ৳{fromAtomic(ticket.ticket_price_bdt_atomic,"BDT")}</span><span>{t("numbers")}: {(ticket.ticket_purchase_numbers??[]).map(n=>n.number).join(", ")||"—"}</span></div>
     </article>)}</div>:
-    records.length===0?<p className="usdt-history-message">No {activeTab==="USDT"?"USDT ":activeTab.toLowerCase()+" "}transaction records found.</p>:<div className="usdt-history-list">{records.map(record=><article className="usdt-history-item" key={record.id}>
-     <div className="usdt-history-item-top"><strong>{record.history_type}</strong><span className={"usdt-history-status status-"+record.status.toLowerCase().replace(/[^a-z0-9]+/g,"-")}>{record.status.replace(/_/g," ")}</span></div>
+    records.length===0?<p className="usdt-history-message">{t("noTransactionRecordsFor").replace("{type}",activeTab==="USDT"?"USDT":activeTab==="Deposit"?t("depositLabel").toLowerCase():t("withdrawalLabel").toLowerCase())}</p>:<div className="usdt-history-list">{records.map(record=><article className="usdt-history-item" key={record.id}>
+     <div className="usdt-history-item-top"><strong>{record.history_type==="Deposit"?t("depositLabel"):t("withdrawalLabel")}</strong><span className={"usdt-history-status status-"+record.status.toLowerCase().replace(/[^a-z0-9]+/g,"-")}>{record.status.replace(/_/g," ")}</span></div>
      <div className="usdt-history-amount">{record.history_type==="Deposit"?"+":"−"}{fromAtomic(record.amount_atomic,record.currency)} <span>{record.currency}</span></div>
-     <div className="usdt-history-meta"><span>Ref: {record.reference_no}</span><time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"})}</time></div>
+     <div className="usdt-history-meta"><span>{t("referenceShort")} {record.reference_no}</span><time dateTime={record.created_at}>{new Date(record.created_at).toLocaleString("bn-BD",{timeZone:"Asia/Dhaka"})}</time></div>
      <div className="usdt-history-meta"><span>{record.payment_method}{record.payment_channel?" · "+record.payment_channel:""}{record.network?" · "+record.network:""}</span></div>
     </article>)}</div>}
   </section>
