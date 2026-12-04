@@ -781,3 +781,17 @@ Use this structure:
 
 - **Fix:** Removed the remaining literal escape characters accidentally inserted into the component declaration and passed the selected language into the winner amount formatter.
 - **Scope:** Display-only correction; winner data, request body, filtering and pagination remain unchanged.
+
+
+### 2026-12-04 — Global English/Bengali Frontend language consistency
+
+- **Status:** User-facing Frontend localization implementation completed; final source build and GitHub Pages deployment succeeded for commit `ec03d6df0e7f7def8b967500fdb4364677fd0588` (workflow run `47379275732`).
+- **Language controls:** The English/Bengali switch is available in the shared header for signed-in and signed-out visitors and remains available in the menu. Selection continues to persist using the existing `lotto-language` localStorage setting.
+- **Coverage:** Shared navigation/menu, homepage, login, registration, forgot password, profile and NID/card UI, deposit, withdrawal, Service Gov Fee, transaction history, Ticket Chart, Ticket Check, Ticket Purchase, My Tickets, Winner Results, Policies, Support and Terms page chrome.
+- **Consistency fixes:** Removed duplicate dictionary properties, verified matching English/Bengali dictionary keys, added missing labels and validation/status translations, localized date/number formatting in affected pages, and corrected stale callback dependencies so newly selected language is used by asynchronous UI messages.
+- **Build fixes:** Corrected JSX translation-expression errors, localized amount formatter scope, Winner Results rank labels, and marked the shared FeaturePage as a Client Component so Policies/Support prerender correctly. Final GitHub Actions build and deploy both succeeded.
+- **Backups:** Exact pre-change source copies are stored under `backups/frontend/20261203-global-language-fix/` for changed Frontend files.
+- **Admin exclusion:** No file under `app/Admim-Rasedul/.../Admin-Panel/` was edited. Admin Panel remains unchanged; verified Admin Panel pages do not import the modified SiteShell.
+- **Backend/logic preservation:** No Supabase SQL, Edge Function, database schema, API request payload, auth/session flow, wallet, deposit/withdrawal accounting, ticket purchase/draw/winner logic was changed.
+- **Translation boundary:** Dynamic user data, ticket/reference IDs, payment identifiers, bank names, and admin-authored `terms_content` remain as stored. Raw server-returned error text may also remain in its original language; translating those requires a separate agreed mapping or bilingual content source and was not implemented by changing backend behavior.
+- **Verification boundary:** Production static build and GitHub Pages deployment passed. Authenticated end-to-end visual testing across every route still requires a manual browser check on the live site.
