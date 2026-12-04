@@ -13,7 +13,7 @@ const METHODS:{key:MethodKey;label:string}[]=[{key:"bank",label:"Bank"},{key:"bk
 function money(atomic:number,language:"en"|"bn"){return "৳ "+(atomic/100).toLocaleString(language==="bn"?"bn-BD":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 export default function ServiceGovFeePage(){
  const {t,language}=useLanguage();const router=useRouter();const [data,setData]=useState<Data|null>(null);const [method,setMethod]=useState<MethodKey|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
- const load=useCallback(async()=>{try{const r=await serviceGovFeeRequest<{ok:boolean}&Data>({action:"status"});setData(r);if(!r.required||r.complete)router.replace("/Client/Wallets/Withdrawal/");}catch(e){setError(e instanceof Error?e.message:t("feeLoadError"));}},[router]);
+ const load=useCallback(async()=>{try{const r=await serviceGovFeeRequest<{ok:boolean}&Data>({action:"status"});setData(r);if(!r.required||r.complete)router.replace("/Client/Wallets/Withdrawal/");}catch(e){setError(e instanceof Error?e.message:t("feeLoadError"));}},[router,t]);
  useEffect(()=>{void load();},[load]);
  const enabledMethods=useMemo(()=>METHODS.filter(m=>data?.settings?.payment_method_controls?.[m.key]!==false),[data]);
  const destination=(key:MethodKey)=>String(data?.settings?.[key+"_destination"]??t("notConfiguredAdmin"));
