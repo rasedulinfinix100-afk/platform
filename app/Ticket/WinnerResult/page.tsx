@@ -46,7 +46,7 @@ const dateLabel = (value: string, language: "en" | "bn", t: (key:string)=>string
   return new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka",
-  }).format(date) + " (BDT)";
+  }).format(date) + (language === "bn" ? " (বাংলাদেশ সময়)" : " (Bangladesh time)");
 };
 
 export default function WinnerResultPage() {
