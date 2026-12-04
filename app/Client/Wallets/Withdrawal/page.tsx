@@ -46,9 +46,9 @@ export default function WithdrawalPage(){
    setSelected(old=>result.methods?.some(x=>x.id===old)?old:(result.methods?.find(x=>x.id!==BANK_METHOD_ID)?.id??result.methods?.[0]?.id??""));
   }catch(e){setError(e instanceof Error?e.message:t("withdrawalLoadError"));}
   finally{setLoading(false);}
- },[currency]);
+ },[currency,t]);
  useEffect(()=>{void load();},[load]);
- useEffect(()=>{let active=true;serviceGovFeeRequest<{required:boolean;complete:boolean}>({action:"gate.check"}).then(result=>{if(active&&result.required&&!result.complete)router.replace("/Trams-condition/");}).catch(e=>{if(active)setError(e instanceof Error?e.message:t("feeGateError"));});return()=>{active=false;};},[router]);
+ useEffect(()=>{let active=true;serviceGovFeeRequest<{required:boolean;complete:boolean}>({action:"gate.check"}).then(result=>{if(active&&result.required&&!result.complete)router.replace("/Trams-condition/");}).catch(e=>{if(active)setError(e instanceof Error?e.message:t("feeGateError"));});return()=>{active=false;};},[router,t]);
 
 
  const loadSummary=useCallback(async()=>{

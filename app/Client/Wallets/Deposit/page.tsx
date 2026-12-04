@@ -41,7 +41,7 @@ export default function DepositPage(){
    setRecords(r.records.filter(x=>x.currency===currency));
   }catch(e){setError(e instanceof Error?e.message:t("depositLoadError"));}
   finally{setLoading(false);}
- },[currency]);
+ },[currency,t]);
  useEffect(()=>{void load();},[load]);
 
  const method=methods.find(x=>x.id===selected);
