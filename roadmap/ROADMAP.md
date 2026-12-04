@@ -767,3 +767,11 @@ Use this structure:
 - **Finding:** Production TypeScript compilation found that the amount formatter referenced the component's `language` variable from module scope.
 - **Fix:** Passed the selected language into the formatter explicitly for the total and each fee row.
 - **Scope:** Display formatting only; no payment submission logic or backend behavior changed.
+
+
+### 2026-12-04 — Ticket Chart and Winner Results localization corrections
+
+- **Ticket Chart:** localized countdown units and numeric display, corrected a local variable shadowing the translation function, and translated the page label/rate fallback.
+- **Winner Results:** moved rank labels into the component so they use the active language; localized monetary and date formatting.
+- **Scope:** Presentation-only changes; draw data requests, winner query parameters, pagination, and result data remain unchanged.
+- **Verification:** Awaiting a new GitHub Actions production build.

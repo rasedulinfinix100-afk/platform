@@ -44,17 +44,17 @@ type WinnerRecord = {
 const money = (atomic: number | null | undefined, currency: "BDT" | "USDT" = "BDT") =>
   (currency === "BDT" ? "৳" : "₮") + new Intl.NumberFormat(currency === "BDT" ? "en-BD" : "en-US", { maximumFractionDigits: currency === "BDT" ? 2 : 6 }).format((atomic ?? 0) / (currency === "BDT" ? 100 : 1000000));
 
-const dateLabel = (value: string) => {
+const dateLabel = (value: string, language: "en" | "bn", t: (key:string)=>string) => {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return t("dateUnavailable");
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka",
   }).format(date) + " (BDT)";
 };
 
 export default function WinnerResultPage() {
-  const {t}=useLanguage();
+  const {t,language}=useLanguage();\n  const RANKS = [{label:t("winner1"),value:"first"},{label:t("winner2"),value:"second"},{label:t("winner3"),value:"third"}] as const;
   const [price, setPrice] = useState<number | null>(null);
   const [rank, setRank] = useState<string | null>(null);
   const [winners, setWinners] = useState<WinnerRecord[]>([]);
@@ -186,16 +186,16 @@ export default function WinnerResultPage() {
               {winners.map((winner, index) => (
                 <article className="winner-record-card" key={winner.ticket_id || index}>
                   <div className="winner-record-top">
-                    <span className="winner-prize">{money(winner.prize_amount_atomic ?? winner.prize_amount_bdt_atomic, winner.prize_currency ?? "BDT")}</span>
+                    <span className="winner-prize">{money(winner.prize_amount_atomic ?? winner.prize_amount_bdt_atomic, winner.prize_currency ?? "BDT", language)}</span>
                   </div>
                   <h3>{winner.winner_name}</h3>
                   <div className="winner-record-grid">
                     <div><span>{winner.generated_reference ? t("generatedArchiveNumbers") : t("ticketNumber")}</span><strong>{winner.ticket_numbers.length ? winner.ticket_numbers.join(" · ") : winner.historical ? t("notRecordedHistorical") : "—"}</strong></div>
                     <div><span>{winner.generated_reference ? t("archiveReferenceId") : t("ticketId")}</span><strong className="winner-ticket-id">{winner.ticket_id || (winner.historical ? t("notAvailableHistorical") : "—")}</strong></div>
-                    <div><span>{t("ticketPriceLabel")}</span><strong>{money(winner.ticket_price_bdt_atomic)}</strong></div>
+                    <div><span>{t("ticketPriceLabel")}</span><strong>{money(winner.ticket_price_bdt_atomic,"BDT",language)}</strong></div>
                     <div><span>{t("drawLabel")}</span><strong>{winner.draw_name}</strong></div>
                   </div>
-                  <div className="winner-draw-date"><span>{winner.historical ? t("winnerDate") : t("drawDateLabel")}</span><strong>{dateLabel(winner.draw_at)}</strong></div>
+                  <div className="winner-draw-date"><span>{winner.historical ? t("winnerDate") : t("drawDateLabel")}</span><strong>{dateLabel(winner.draw_at,language,t)}</strong></div>
                 </article>
               ))}
             </div>
