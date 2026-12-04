@@ -45,7 +45,7 @@ export default function TransactionsContent(){
    }
   }catch(e){setError(e instanceof Error?e.message:t("transactionLoadError"));}
   finally{setLoading(false);}
- },[]);
+ },[t]);
  useEffect(()=>{void loadHistory(activeTab);},[activeTab,loadHistory]);
  const isTicket=activeTab==="Ticket Transaction";
  return <AuthGate><SiteShell>
