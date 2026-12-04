@@ -6,9 +6,9 @@ import "./page.css";
 const SUPABASE_URL="https://vdmvgafybznsdyfartfo.supabase.co";
 const PUBLISHABLE_KEY="sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
 type VerifyResult={verified:boolean;reason?:string;ticket_code?:string;ticket_numbers?:number[];ticket_price_bdt_atomic?:number;ticket_source?:string;reference_source?:string;original_ticket_data_recovered?:boolean;historical?:boolean;winner_name?:string;draw_id?:string;draw_name?:string;draw_at?:string;draw_status?:string;winner?:boolean;winner_rank?:string|null;prize_amount_bdt_atomic?:number|null;result_at?:string|null};
-const money=(v:number)=>"৳"+(v/100).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(v:number,locale:string)=>"৳"+(v/100).toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2});
 export default function TicketCheckPage(){
- const {t}=useLanguage();
+ const {t,language}=useLanguage();const locale=language==="bn"?"bn-BD":"en-BD";
  const [drawId,setDrawId]=useState("");const [ticketCode,setTicketCode]=useState("");const [result,setResult]=useState<VerifyResult|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  useEffect(()=>{const params=new URLSearchParams(window.location.search);setDrawId(params.get("draw")||"");setTicketCode((params.get("ticket")||"").toUpperCase());},[]);
  async function verify(e:FormEvent){e.preventDefault();setBusy(true);setError("");setResult(null);try{
@@ -33,12 +33,12 @@ export default function TicketCheckPage(){
    {result.verified?<><h2>{result.draw_name}</h2><div className="ticket-verify-grid">
     <div><small>{t("ticketId")}</small><strong>{result.ticket_code}</strong></div>
     <div className="ticket-verify-numbers"><small>{t("selectedNumbers")}</small><strong>{(result.ticket_numbers||[]).join(" · ")}</strong></div>
-    <div><small>{t("ticketPriceLabel")}</small><strong>{result.ticket_price_bdt_atomic?money(result.ticket_price_bdt_atomic):"—"}</strong></div>
+    <div><small>{t("ticketPriceLabel")}</small><strong>{result.ticket_price_bdt_atomic?money(result.ticket_price_bdt_atomic,locale):"—"}</strong></div>
     <div><small>{t("ticketSource")}</small><strong>{result.historical?"Generated Historical Archive Reference":result.ticket_source==="manual"?"Manual":"Purchased"}</strong></div>
-    <div><small>{t("drawDateLabel")}</small><strong>{result.draw_at?new Date(result.draw_at).toLocaleString("en-BD",{timeZone:"Asia/Dhaka"}):"—"}</strong></div>
+    <div><small>{t("drawDateLabel")}</small><strong>{result.draw_at?new Date(result.draw_at).toLocaleString(locale,{timeZone:"Asia/Dhaka"}):"—"}</strong></div>
     <div><small>{t("drawStatus")}</small><strong>{result.draw_status?.toUpperCase()}</strong></div>
    </div>
-   <div className={"ticket-verify-prize "+(result.winner?"is-winner":"")}>{result.winner?<><small>{t("winner")} · {result.winner_rank==="first"?t("firstPrize"):result.winner_rank==="second"?t("secondPrize"):t("thirdPrize")}</small><strong>{result.prize_amount_bdt_atomic?money(result.prize_amount_bdt_atomic):t("prizeConfirmed")}</strong></>:<><small>{t("winnerStatus")}</small><strong>{result.draw_status==="drawn"?t("notWinner"):t("resultPending")}</strong></>}</div>
+   <div className={"ticket-verify-prize "+(result.winner?"is-winner":"")}>{result.winner?<><small>{t("winner")} · {result.winner_rank==="first"?t("firstPrize"):result.winner_rank==="second"?t("secondPrize"):t("thirdPrize")}</small><strong>{result.prize_amount_bdt_atomic?money(result.prize_amount_bdt_atomic,locale):t("prizeConfirmed")}</strong></>:<><small>{t("winnerStatus")}</small><strong>{result.draw_status==="drawn"?t("notWinner"):t("resultPending")}</strong></>}</div>
   </>:<p>{t("checkReferences")}</p>}
   </section>}
   {result?.historical&&<p className="ticket-verify-note">This is a system-generated archive reference. Its Ticket ID and numbers were not recovered from an original historical ticket or notebook.</p>}

@@ -18,7 +18,8 @@ const tabs: {label:Tab;icon:"deposit"|"withdrawal"|"transactions"|"transactions"
  {label:"USDT",icon:"transactions"}
 ];
 export default function TransactionsContent(){
- const {t,language}=useLanguage();\n const locale=language==="bn"?"bn-BD":"en-BD";
+ const {t,language}=useLanguage();
+ const locale=language==="bn"?"bn-BD":"en-BD";
  const [activeTab,setActiveTab]=useState<Tab>("Deposit");
  const [records,setRecords]=useState<HistoryRecord[]>([]);
  const [tickets,setTickets]=useState<Purchase[]>([]);
