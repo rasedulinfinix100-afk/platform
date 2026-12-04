@@ -752,3 +752,11 @@ Use this structure:
 - **Change:** Added bilingual labels for ticket purchase selection, ticket ID, confirmation, and checkout status.
 - **Preservation:** Ticket selection rules, 11-number validation, purchase locking/idempotency, API request payloads, wallet charging, balance refresh, and draw capacity checks remain unchanged. Only UI text and locale formatting were adjusted.
 - **Verification:** GitHub Actions build and deploy checks are pending.
+
+
+### 2026-12-04 — Repair Ticket Purchase JSX build error
+
+- **Finding:** The latest GitHub Actions build pinpointed one malformed closing quote in the localized checkout button expression.
+- **Fix:** Corrected the JSX expression only.
+- **Scope:** No ticket purchase logic, payment request, wallet calculation, or Admin Panel code changed.
+- **Verification:** A fresh production build is required after this commit.
