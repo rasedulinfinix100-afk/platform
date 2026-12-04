@@ -13,7 +13,7 @@ type DepositDraft={amount_atomic:number;amount:string;currency:Currency;method:P
 const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export default function DepositPage(){
- const {t}=useLanguage();
+ const {t,language}=useLanguage();const locale=language==="bn"?"bn-BD":"en-BD";
  const router=useRouter();
  const currency:Currency="BDT";
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
@@ -45,6 +45,7 @@ export default function DepositPage(){
  useEffect(()=>{void load();},[load]);
 
  const method=methods.find(x=>x.id===selected);
+ const statusLabel=(status:string)=>{const map:Record<string,string>={pending:"statusPending",approved:"statusApproved",rejected:"statusRejected",paid:"statusPaid",failed:"statusFailed",hold:"statusHold",completed:"statusCompleted",cancelled:"statusCancelled"};const key=map[status.toLowerCase().replace(/_/g," ")];return key?t(key):status.replace(/_/g," ");};
  async function submit(e:FormEvent){
   e.preventDefault();setError("");setNotice("");
   try{
@@ -112,6 +113,6 @@ export default function DepositPage(){
   </section></div>}
 
   <h2 className="section-title">{t("recentDepositRequests")}</h2>
-  {records.length===0?<p className="muted">{t("noDepositRequests")}</p>:<div className="admin-method-list">{records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>{r.payment_method} · {r.status}</span><small>{new Date(r.created_at).toLocaleString()}</small></article>)}</div>}
+  {records.length===0?<p className="muted">{t("noDepositRequests")}</p>:<div className="admin-method-list">{records.map(r=><article className="admin-method" key={r.id}><strong>{r.reference_no} · {fromAtomic(r.amount_atomic,r.currency)} {r.currency}</strong><span>{r.payment_method} · {statusLabel(r.status)}</span><small>{new Date(r.created_at).toLocaleString(locale)}</small></article>)}</div>}
  </SiteShell></AuthGate>
 }
