@@ -18,11 +18,7 @@ const TICKET_PRICES = [
   { label: "৳1000", atomic: 100000 },
 ] as const;
 
-const RANKS = [
-  { label: t("winner1"), value: "first" },
-  { label: t("winner2"), value: "second" },
-  { label: t("winner3"), value: "third" },
-] as const;
+
 
 type WinnerRecord = {
   winner_name: string;
