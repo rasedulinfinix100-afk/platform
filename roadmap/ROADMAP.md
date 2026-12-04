@@ -775,3 +775,9 @@ Use this structure:
 - **Winner Results:** moved rank labels into the component so they use the active language; localized monetary and date formatting.
 - **Scope:** Presentation-only changes; draw data requests, winner query parameters, pagination, and result data remain unchanged.
 - **Verification:** Awaiting a new GitHub Actions production build.
+
+
+### 2026-12-04 — Correct Winner Results localization JSX
+
+- **Fix:** Removed the remaining literal escape characters accidentally inserted into the component declaration and passed the selected language into the winner amount formatter.
+- **Scope:** Display-only correction; winner data, request body, filtering and pagination remain unchanged.

@@ -41,8 +41,8 @@ type WinnerRecord = {
   reference_source?: string | null;
 };
 
-const money = (atomic: number | null | undefined, currency: "BDT" | "USDT" = "BDT") =>
-  (currency === "BDT" ? "৳" : "₮") + new Intl.NumberFormat(currency === "BDT" ? "en-BD" : "en-US", { maximumFractionDigits: currency === "BDT" ? 2 : 6 }).format((atomic ?? 0) / (currency === "BDT" ? 100 : 1000000));
+const money = (atomic: number | null | undefined, currency: "BDT" | "USDT" = "BDT", language: "en" | "bn" = "en") =>
+  (currency === "BDT" ? "৳" : "₮") + new Intl.NumberFormat(language === "bn" ? "bn-BD" : currency === "BDT" ? "en-BD" : "en-US", { maximumFractionDigits: currency === "BDT" ? 2 : 6 }).format((atomic ?? 0) / (currency === "BDT" ? 100 : 1000000));
 
 const dateLabel = (value: string, language: "en" | "bn", t: (key:string)=>string) => {
   const date = new Date(value);
@@ -54,7 +54,8 @@ const dateLabel = (value: string, language: "en" | "bn", t: (key:string)=>string
 };
 
 export default function WinnerResultPage() {
-  const {t,language}=useLanguage();\n  const RANKS = [{label:t("winner1"),value:"first"},{label:t("winner2"),value:"second"},{label:t("winner3"),value:"third"}] as const;
+  const {t,language}=useLanguage();
+  const RANKS = [{label:t("winner1"),value:"first"},{label:t("winner2"),value:"second"},{label:t("winner3"),value:"third"}] as const;
   const [price, setPrice] = useState<number | null>(null);
   const [rank, setRank] = useState<string | null>(null);
   const [winners, setWinners] = useState<WinnerRecord[]>([]);
