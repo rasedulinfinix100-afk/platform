@@ -54,7 +54,7 @@ export default function DepositPage(){
    const numericAmount=Number(amount);
    const min=method.min_amount_atomic/(currency==="BDT"?100:1_000_000);
    const max=method.max_amount_atomic/(currency==="BDT"?100:1_000_000);
-   if(numericAmount<min||numericAmount>max)throw new Error(`Amount must be between ${min} and ${max} ${currency}.`);
+   if(numericAmount<min||numericAmount>max)throw new Error(t("depositAmountLimitError").replace("{min}",String(min)).replace("{max}",String(max)).replace("{currency}",currency));
    if(!sender.trim()||!reference.trim())throw new Error(t("completeSenderTransaction"));
    setDraft({amount_atomic,amount,currency,method,sender:sender.trim(),reference:reference.trim()});
    setFlow("processing");
