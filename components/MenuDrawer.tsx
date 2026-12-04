@@ -98,7 +98,7 @@ export function MenuDrawer() {
               {t("logout")}
             </button>
           )}
-          <small className="drawer-version">LOTTO · ACCOUNT MENU</small>
+          <small className="drawer-version">{t("mainMenu")}</small>
         </div>
       </section>
     </div>,
