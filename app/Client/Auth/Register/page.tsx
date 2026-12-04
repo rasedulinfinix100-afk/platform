@@ -77,7 +77,7 @@ export default function RegisterPage(){
         widgetIdRef.current=undefined;
       }
     };
-  },[]);
+  },[t]);
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -150,9 +150,9 @@ export default function RegisterPage(){
         <label className="auth-field"><span>{t("password")}</span><input name="password" type="password" autoComplete="new-password" placeholder={t("createPasswordPlaceholder")} required minLength={8} maxLength={72} onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^\x20-\x7E]/g,"");}}/></label>
         <label className="auth-field"><span>{t("confirmPassword")}</span><input name="confirmPassword" type="password" autoComplete="new-password" placeholder={t("confirmPasswordPlaceholder")} required minLength={8} maxLength={72} onChange={(event)=>{event.currentTarget.value=event.currentTarget.value.replace(/[^\x20-\x7E]/g,"");}}/></label>
         <div className="turnstile-area">
-          <span className="turnstile-label">SECURITY VERIFICATION</span>
+          <span className="turnstile-label">{t("securityVerification")}</span>
           <div ref={widgetRef} className="turnstile-widget" aria-label="Cloudflare security verification"/>
-          {!captchaReady&&<span className="turnstile-hint">Loading security verification…</span>}
+          {!captchaReady&&<span className="turnstile-hint">{t("loadingSecurityVerification")}</span>}
         </div>
         <button className="auth-submit" type="submit" disabled={submitting||!captchaToken}>{submitting?t("creatingAccount"):<>{t("createAccount")} <PremiumIcon name="chevron" size={18}/></>}</button>
         {message&&<p className="auth-message" role="status" aria-live="polite">{message}</p>}
