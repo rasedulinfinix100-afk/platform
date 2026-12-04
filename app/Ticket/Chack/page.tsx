@@ -9,6 +9,7 @@ type VerifyResult={verified:boolean;reason?:string;ticket_code?:string;ticket_nu
 const money=(v:number,locale:string)=>"৳"+(v/100).toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2});
 export default function TicketCheckPage(){
  const {t,language}=useLanguage();const locale=language==="bn"?"bn-BD":"en-BD";
+ const drawStatusLabel=(status?:string)=>{const map:Record<string,string>={open:"drawOpen",closed:"drawClosed",drawn:"drawDrawn",cancelled:"drawCancelled"};const key=map[(status||"").toLowerCase().replace(/_/g," ")];return key?t(key):(status||"—").replace(/_/g," ").toUpperCase();};
  const [drawId,setDrawId]=useState("");const [ticketCode,setTicketCode]=useState("");const [result,setResult]=useState<VerifyResult|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  useEffect(()=>{const params=new URLSearchParams(window.location.search);setDrawId(params.get("draw")||"");setTicketCode((params.get("ticket")||"").toUpperCase());},[]);
  async function verify(e:FormEvent){e.preventDefault();setBusy(true);setError("");setResult(null);try{
@@ -16,7 +17,7 @@ export default function TicketCheckPage(){
   const rpc=historicalCode?"historical_ticket_verify_public_v1":"ticket_verify_public";
   const payload=historicalCode?{p_ticket_code:ticketCode.trim().toUpperCase()}:{p_draw_id:drawId.trim(),p_ticket_code:ticketCode.trim().toUpperCase()};
   const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
-  const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(typeof data?.message==="string"?data.message:"Ticket verification service is unavailable.");
+  const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(typeof data?.message==="string"?data.message:t("ticketVerifyServiceUnavailable"));
   if(historicalCode&&data?.verified){setResult({...data,draw_at:data.winner_at,draw_status:"historical",winner:true,ticket_source:"historical"} as VerifyResult);}
   else setResult(data as VerifyResult);
  }catch(e){setError(e instanceof Error?e.message:t("ticketVerifyError"));}finally{setBusy(false);}}
@@ -36,7 +37,7 @@ export default function TicketCheckPage(){
     <div><small>{t("ticketPriceLabel")}</small><strong>{result.ticket_price_bdt_atomic?money(result.ticket_price_bdt_atomic,locale):"—"}</strong></div>
     <div><small>{t("ticketSource")}</small><strong>{result.historical?"Generated Historical Archive Reference":result.ticket_source==="manual"?"Manual":"Purchased"}</strong></div>
     <div><small>{t("drawDateLabel")}</small><strong>{result.draw_at?new Date(result.draw_at).toLocaleString(locale,{timeZone:"Asia/Dhaka"}):"—"}</strong></div>
-    <div><small>{t("drawStatus")}</small><strong>{result.draw_status?.toUpperCase()}</strong></div>
+    <div><small>{t("drawStatus")}</small><strong>{drawStatusLabel(result.draw_status)}</strong></div>
    </div>
    <div className={"ticket-verify-prize "+(result.winner?"is-winner":"")}>{result.winner?<><small>{t("winner")} · {result.winner_rank==="first"?t("firstPrize"):result.winner_rank==="second"?t("secondPrize"):t("thirdPrize")}</small><strong>{result.prize_amount_bdt_atomic?money(result.prize_amount_bdt_atomic,locale):t("prizeConfirmed")}</strong></>:<><small>{t("winnerStatus")}</small><strong>{result.draw_status==="drawn"?t("notWinner"):t("resultPending")}</strong></>}</div>
   </>:<p>{t("checkReferences")}</p>}
