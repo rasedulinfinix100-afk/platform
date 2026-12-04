@@ -119,7 +119,7 @@ function ProfileContent(){
     setCardBusy(true);
     try{
       const result=await api("/functions/v1/account-security",token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"card.create",pin:cardPinInput})}) as {card?:CardData;message?:string};
-      if(!result.card)throw new Error("The server did not confirm card creation. Please try again.");
+      if(!result.card)throw new Error(t("cardCreateError"));
       setCard(result.card);setCardPinInput("");setMessage(result.message||t("cardReady"));
     }catch(e){setError(e instanceof Error?e.message:t("cardCreateError"));}
     finally{setCardBusy(false);}
