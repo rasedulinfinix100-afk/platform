@@ -760,3 +760,10 @@ Use this structure:
 - **Fix:** Corrected the JSX expression only.
 - **Scope:** No ticket purchase logic, payment request, wallet calculation, or Admin Panel code changed.
 - **Verification:** A fresh production build is required after this commit.
+
+
+### 2026-12-04 — Repair Service Gov Fee language locale build error
+
+- **Finding:** Production TypeScript compilation found that the amount formatter referenced the component's `language` variable from module scope.
+- **Fix:** Passed the selected language into the formatter explicitly for the total and each fee row.
+- **Scope:** Display formatting only; no payment submission logic or backend behavior changed.
