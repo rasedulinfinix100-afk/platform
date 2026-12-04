@@ -111,10 +111,10 @@ export default function HomePage() {
           </div>
           <div className="hero-art" aria-hidden="true">
             <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-            <div className="hero-ticket"><span>LOTTO</span><strong>LUCK<br />IS IN</strong><i>★</i><small>YOUR HANDS</small></div>
+            <div className="hero-ticket"><span>LOTTO</span><strong>{t("heroLuck")}</strong><i>★</i></div>
             <div className="hero-ball ball-gold">7</div><div className="hero-ball ball-teal">21</div><div className="hero-ball ball-blue">36</div>
           </div>
-          <div className="hero-bottom-line"><span>TRUSTED PLAY · CLEAR RESULTS</span><span>01 / 01</span></div>
+          <div className="hero-bottom-line"><span>{t("trustedPlay")}</span><span>01 / 01</span></div>
         </section>
 
         <section className="home-quick-links" aria-label={t("quickLinks")}>
@@ -128,7 +128,7 @@ export default function HomePage() {
           {!isReady || loading ? (
             <div className="home-state-card"><span className="home-loader" />{t("loadingLiveDraw")}</div>
           ) : !isAuthenticated ? (
-            <div className="home-state-card"><div className="state-symbol"><PremiumIcon name="policy" size={22} /></div><div><strong>{t("signInLiveDraw")}</strong><p>{t("upcomingDraw")} times, prize pools and ticket availability are loaded from the official system after sign-in.</p></div><Link href="/Client/Auth/Login/">Sign in <PremiumIcon name="chevron" size={14} /></Link></div>
+            <div className="home-state-card"><div className="state-symbol"><PremiumIcon name="policy" size={22} /></div><div><strong>{t("signInLiveDraw")}</strong><p>{t("liveDrawSignInHelp")}</p></div><Link href="/Client/Auth/Login/">{t("signIn")} <PremiumIcon name="chevron" size={14} /></Link></div>
           ) : error ? (
             <div className="home-state-card"><div><strong>{t("drawUnavailable")}</strong><p>{error}</p></div><button type="button" onClick={() => void loadDraws()}>{t("tryAgain")}</button></div>
           ) : activeDraw ? (
@@ -175,7 +175,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <footer className="home-footer"><span>{t("playWithClarity")}</span><div><Link href="/Policies/">Policies</Link><Link href="/Trams-condition/">{t("terms")}</Link><Link href="/Suppor-Trick/">Support</Link></div></footer>
+        <footer className="home-footer"><span>{t("playWithClarity")}</span><div><Link href="/Policies/">{t("policies")}</Link><Link href="/Trams-condition/">{t("terms")}</Link><Link href="/Suppor-Trick/">{t("support")}</Link></div></footer>
       </div>
     </SiteShell>
   );
