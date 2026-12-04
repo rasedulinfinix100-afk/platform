@@ -30,7 +30,7 @@ export default function TicketPurchasePage(){
   const tierResult=foundDraw?await currencyRequest<{tiers:Tier[];rate:CurrencyRate}>({action:"ticket.tiers.list",draw_id:foundDraw.id}):{tiers:[],rate:null};
   if(!active)return;const foundTier=tierResult.tiers.find(x=>x.price_bdt_atomic===pAtomic(price));setTier(foundTier||null);setRate(tierResult.rate||rateResult.rate);
   setBalance(walletResult.wallet?.find(w=>w.currency===currency)?.available_atomic??0);
- }catch(e){if(active)setMessage(e instanceof Error?e.message:t("ticketLoadError"));setMessageType("error");}})();return()=>{active=false;};},[isAuthenticated,currency,price]);
+ }catch(e){if(active)setMessage(e instanceof Error?e.message:t("ticketLoadError"));setMessageType("error");}})();return()=>{active=false;};},[isAuthenticated,currency,price,t]);
  function pAtomic(p:number){return Math.round(p*100);}
  const selectedSet=useMemo(()=>new Set(numbers),[numbers]);
  const prize= tier?.prize_pool_bdt_atomic??0;const priceAtomic=tier?.price_bdt_atomic??0;

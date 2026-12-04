@@ -10,7 +10,7 @@ type Purchase={id:string;reference_no:string;draw_id:string;ticket_price_bdt_ato
 export default function MyTicketPage(){
  const {t}=useLanguage();
  const [items,setItems]=useState<Purchase[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
- const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await currencyRequest<{purchases:Purchase[]}>({action:"ticket.purchases.mine"});setItems(r.purchases||[]);}catch(e){setError(e instanceof Error?e.message:t("ticketHistoryError"));}finally{setLoading(false);}},[]);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await currencyRequest<{purchases:Purchase[]}>({action:"ticket.purchases.mine"});setItems(r.purchases||[]);}catch(e){setError(e instanceof Error?e.message:t("ticketHistoryError"));}finally{setLoading(false);}},[t]);
  useEffect(()=>{void load();},[load]);
  return <AuthGate><SiteShell><main className="my-ticket-page"><header className="my-ticket-heading"><span className="eyebrow">{t("ticketRecords")}</span><h1>{t("myTicketsTitle")}</h1><p>{t("ticketHistoryHelp")}</p></header>
  {error&&<p className="my-ticket-error" role="alert">{error}</p>}
