@@ -84,11 +84,6 @@ $$;
 revoke all on function public.notification_emit_v1(uuid,text,text,text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.notification_emit_v1(uuid,text,text,text,text,jsonb) to service_role;
 
--- Trigger-only handlers: prevent direct invocation by API roles.
-revoke all on function public.notification_on_deposit_status_v1() from public, anon, authenticated;
-revoke all on function public.notification_on_withdrawal_status_v1() from public, anon, authenticated;
-revoke all on function public.notification_on_ticket_purchase_v1() from public, anon, authenticated;
-revoke all on function public.notification_on_winner_insert_v1() from public, anon, authenticated;
 
 create or replace function public.notification_on_deposit_status_v1()
 returns trigger
@@ -190,6 +185,12 @@ exception when others then
   return new;
 end;
 $$;
+
+-- Trigger-only handlers: prevent direct invocation by API roles.
+revoke all on function public.notification_on_deposit_status_v1() from public, anon, authenticated;
+revoke all on function public.notification_on_withdrawal_status_v1() from public, anon, authenticated;
+revoke all on function public.notification_on_ticket_purchase_v1() from public, anon, authenticated;
+revoke all on function public.notification_on_winner_insert_v1() from public, anon, authenticated;
 
 drop trigger if exists trg_notification_deposit_status_v1 on public.deposit_requests;
 create trigger trg_notification_deposit_status_v1
