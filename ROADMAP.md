@@ -1335,3 +1335,12 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - [x] Kept image artwork fully visible inside each uniform frame using `object-fit: contain`; no crop.
 - [x] Added selected/tap/focus teal border glow to game thumbnails.
 - [ ] Verify GitHub Pages build and mobile visual behavior after deployment.
+
+
+## 2026-12-06 — Restore compact Game Lobby card dimensions and navy glow
+- [x] Backed up current `app/home.css` before the correction.
+- [x] Reverted the oversized 1:1 square card frame to the previous compact 1.18:1 card proportion.
+- [x] Kept a consistent frame height across all cards at the same responsive width.
+- [x] Kept full artwork visible with `object-fit: contain`; no image crop.
+- [x] Replaced teal glow with a subtle dark navy/blue border glow on selected, active, and focused cards.
+- [ ] Verify production build and mobile appearance after deployment.
