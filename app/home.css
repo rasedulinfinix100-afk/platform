@@ -44,59 +44,21 @@
 .home-lobby-banner-dots button{width:7px;height:7px;padding:0;border:0;border-radius:20px;background:#d7e9e888;cursor:pointer}
 .home-lobby-banner-dots button.is-active{width:21px;background:#f0c66f}
 
-/* Free-size Game Lobby thumbnails: preserve each uploaded image's native ratio. */
-.home-game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
-.home-game-thumbnail{display:block;min-width:0;align-self:start;overflow:hidden;border:1px solid #294b5d;border-radius:12px;background:transparent;box-shadow:0 7px 18px #0002;text-decoration:none;cursor:pointer}
-.home-game-thumbnail img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
-a.home-game-thumbnail:focus-visible{outline:2px solid #79ded2;outline-offset:3px}
-@media(max-width:650px){.home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-game-thumbnail{border-radius:10px}}
-
-/* Final override: never crop Game Lobby thumbnail artwork. */
-.home-game-grid{align-items:start}
-.home-game-thumbnail{height:auto;aspect-ratio:auto;overflow:visible;align-self:start}
-.home-game-thumbnail img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:top center}
-
-/* Uniform, softly rounded Game Lobby cards with selected glow. */
-.home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
-.home-game-thumbnail{
-  display:flex;align-items:center;justify-content:center;
-  width:100%;aspect-ratio:1/1;height:auto;min-width:0;align-self:start;
-  overflow:hidden;border:1px solid #31576a;border-radius:14px;
-  background:linear-gradient(145deg,#102e43,#071c2d);
-  box-shadow:0 6px 18px #0003;text-decoration:none;cursor:pointer;
-  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
-  -webkit-tap-highlight-color:transparent
-}
-.home-game-thumbnail img{
-  display:block;width:100%;height:100%;max-width:100%;max-height:100%;
-  object-fit:contain;object-position:center
-}
-.home-game-thumbnail.is-selected,
-.home-game-thumbnail:active,
-.home-game-thumbnail:focus-visible{
-  border-color:#69e6d6;
-  box-shadow:0 0 0 2px #55d8cc66,0 0 13px 3px #38d9c599,0 0 27px 5px #20a9bd55;
-  outline:none
-}
-@media(max-width:650px){
- .home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
- .home-game-thumbnail{border-radius:13px}
-}
-
-/* Final Game Lobby card proportions: restore the previous compact width/height ratio,
-   while keeping one consistent card height and showing the full artwork. */
+/* Game Lobby cards — restore the previously approved portrait thumbnail size.
+   All cards share the same frame height; artwork remains fully visible. */
 .home-game-grid{
+  display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   align-items:start;
   gap:10px;
 }
 .home-game-thumbnail{
   display:flex;
+  position:relative;
   width:100%;
   min-width:0;
+  aspect-ratio:0.8 / 1;
   height:auto;
-  aspect-ratio:1.18 / 1;
-  align-self:start;
   align-items:center;
   justify-content:center;
   overflow:hidden;
@@ -104,27 +66,32 @@ a.home-game-thumbnail:focus-visible{outline:2px solid #79ded2;outline-offset:3px
   border-radius:13px;
   background:linear-gradient(145deg,#102a43,#071a30);
   box-shadow:0 5px 14px #0004;
-  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  text-decoration:none;
+  cursor:pointer;
+  transition:border-color .18s ease,box-shadow .18s ease;
   -webkit-tap-highlight-color:transparent;
 }
 .home-game-thumbnail img{
   display:block;
+  flex:0 0 100%;
   width:100%;
   height:100%;
+  min-width:0;
   max-width:100%;
   max-height:100%;
   object-fit:contain;
   object-position:center;
+  opacity:1;
+  visibility:visible;
 }
-/* Deep navy-blue selection glow — no teal/green glow. */
 .home-game-thumbnail.is-selected,
 .home-game-thumbnail:active,
 .home-game-thumbnail:focus-visible{
-  border-color:#5279b8;
-  box-shadow:0 0 0 1px #355b91,0 0 10px 2px #183f78,0 0 20px 4px #102c59;
+  border-color:#456a9d;
+  box-shadow:0 0 0 1px #294c7b,0 0 9px 2px #142f5d,0 0 18px 4px #0b2045;
   outline:none;
 }
 @media(max-width:650px){
   .home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .home-game-thumbnail{aspect-ratio:1.18 / 1;border-radius:12px}
+  .home-game-thumbnail{aspect-ratio:0.8 / 1;border-radius:12px}
 }
