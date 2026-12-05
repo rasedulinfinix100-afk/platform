@@ -864,3 +864,18 @@ Use this structure:
 - [x] All notification tables have RLS enabled and direct PUBLIC/anon/authenticated table privileges revoked; service_role access is intended through a separately authenticated Edge Function.
 - [ ] Migration is a draft only. It has NOT been applied to Supabase; no database object or production row has changed.
 - [ ] Backend, header UI, Admin UI and regression checks remain in progress.
+
+
+### Notification System implementation progress — 2026-12-05
+- [x] Added isolated Supabase Edge Function source at supabase/functions/notification-center/index.ts. It authenticates every request, checks app_metadata.role=admin for management actions, and supports user list/read plus admin list/create/update/delete.
+- [x] Added customer NotificationBell component and CSS; header now shows a bell, unread badge, notification dropdown and read receipts.
+- [x] Added Admin Panel Notifications page with manual create, targeted/all audience, scheduled publish, draft/hidden status, edit, hide/unhide, delete and history.
+- [x] Added Notifications entry to Admin dashboard and Admin navigation.
+- [x] Created exact pre-change backup for components/AdminShell.tsx before modifying Admin navigation.
+- [x] Rechecked live database columns: deposit_requests.reference_no/user_id/status; withdrawal_requests.reference_no/user_id/status; ticket_purchases.reference_no/user_id/draw_id/charged_currency; ticket_winners.profile_id/winner_rank/prize_amount_bdt_atomic. Draft trigger column references align with these observed columns.
+- [ ] Automatic events are NOT active yet: migration remains unapplied and notification-center Edge Function source is NOT deployed.
+- [ ] Frontend build/deployment is NOT verified. GitHub Actions run 47469536373 (run #1090) was pending at the last check for commit b18c60c7d5bc9b06d42a6d75628523adca388ed4.
+- [ ] Need review build result and resolve any compilation issues before requesting separate deployment authorization.
+- [ ] Need SQL security review of the additive migration, then ask separately before applying it.
+- [ ] After SQL Apply and Edge Function deployment, test automatic events with safe non-financial events and user/admin access checks.
+- **Important boundary:** No SQL has been applied, no Supabase Edge Function deployed, no live financial/ticket/winner operation performed, and no production data changed.
