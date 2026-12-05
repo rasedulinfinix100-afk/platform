@@ -13,6 +13,7 @@ export type GameLobbyGame = {
   category_id: string;
   admin_title: string;
   thumbnail_url: string;
+  click_url?: string | null;
   sort_order: number;
   is_active?: boolean;
 };
