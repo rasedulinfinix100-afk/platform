@@ -69,7 +69,7 @@ Deno.serve(async(req:Request)=>{
    if(audience==="user"&&!/^[0-9a-f-]{36}$/i.test(target))return reply({error:"valid_target_user_required"},400,origin);
    const publishTime=Date.parse(publishAt),expiryTime=expiresAt?Date.parse(expiresAt):null;
    if(!Number.isFinite(publishTime)||(expiryTime!==null&&(!Number.isFinite(expiryTime)||expiryTime<=publishTime)))return reply({error:"invalid_notification_schedule"},400,origin);
-   const status=body.status==="draft"?"draft":publishTime>Date.now()?"scheduled":"published";
+   const status=body.status==="draft"?"draft":body.status==="hidden"?"hidden":publishTime>Date.now()?"scheduled":"published";
    const {data,error}=await db.from("notifications").insert({source:"manual",category,title,message,audience,target_user_id:audience==="all"?null:target,status,publish_at:new Date(publishTime).toISOString(),expires_at:expiryTime===null?null:new Date(expiryTime).toISOString(),created_by:user.id})
     .select("id,source,category,title,message,audience,target_user_id,status,publish_at,expires_at,created_at").single();
    if(error)throw error;
@@ -85,6 +85,7 @@ Deno.serve(async(req:Request)=>{
    if(body.title!==undefined){const v=clean(body.title,160);if(!v) return reply({error:"title_required"},400,origin);patch.title=v;}
    if(body.message!==undefined){const v=clean(body.message,2000);if(!v)return reply({error:"message_required"},400,origin);patch.message=v;}
    if(body.status!==undefined){if(!["draft","scheduled","published","hidden"].includes(String(body.status)))return reply({error:"invalid_status"},400,origin);patch.status=body.status;}
+   if(body.audience!==undefined){if(body.audience!=="all"&&body.audience!=="user")return reply({error:"invalid_audience"},400,origin);patch.audience=body.audience;if(body.audience==="all")patch.target_user_id=null;else{const target=clean(body.target_user_id,36);if(!/^[0-9a-f-]{36}$/i.test(target))return reply({error:"valid_target_user_required"},400,origin);patch.target_user_id=target;}}
    if(body.publish_at!==undefined){const v=Date.parse(String(body.publish_at));if(!Number.isFinite(v))return reply({error:"invalid_publish_at"},400,origin);patch.publish_at=new Date(v).toISOString();}
    if(body.expires_at!==undefined){if(body.expires_at===null||body.expires_at==="")patch.expires_at=null;else{const v=Date.parse(String(body.expires_at));if(!Number.isFinite(v))return reply({error:"invalid_expires_at"},400,origin);patch.expires_at=new Date(v).toISOString();}}
    const {data,error}=await db.from("notifications").update(patch).eq("id",id).select("id,source,category,title,message,audience,target_user_id,status,publish_at,expires_at,created_at,updated_at").single();
