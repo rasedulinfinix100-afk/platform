@@ -32,6 +32,26 @@ const ticketImages: Record<number, string> = {
   1000: "/platform/images/tickets/ticket-1000.webp",
 };
 
+type LobbyCategory = { id: string; label: string };
+type LobbyGame = { id: string; categoryId: string; image: string; alt: string };
+
+// Temporary preview data only. No game routes or backend connections are defined here.
+const lobbyCategories: LobbyCategory[] = [
+  { id: "all", label: "All Games" },
+  { id: "lottery", label: "Lottery" },
+  { id: "number", label: "Number Games" },
+  { id: "special", label: "Special Games" },
+];
+const lobbyGames: LobbyGame[] = [
+  { id: "lottery-10", categoryId: "lottery", image: ticketImages[10], alt: "Lottery game thumbnail" },
+  { id: "lottery-20", categoryId: "lottery", image: ticketImages[20], alt: "Lottery game thumbnail" },
+  { id: "lottery-50", categoryId: "lottery", image: ticketImages[50], alt: "Lottery game thumbnail" },
+  { id: "number-100", categoryId: "number", image: ticketImages[100], alt: "Number game thumbnail" },
+  { id: "number-200", categoryId: "number", image: ticketImages[200], alt: "Number game thumbnail" },
+  { id: "special-500", categoryId: "special", image: ticketImages[500], alt: "Special game thumbnail" },
+  { id: "special-1000", categoryId: "special", image: ticketImages[1000], alt: "Special game thumbnail" },
+];
+
 function displayAmount(atomic: number, currency: Currency, rate: CurrencyRate) {
   const value = convertBdtAtomicToDisplay(atomic, currency, rate);
   if (value === null) return currency === "BDT" ? "৳ —" : "₮ —";
@@ -55,6 +75,10 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
+  const [activeLobbyCategory, setActiveLobbyCategory] = useState("all");
+  const visibleLobbyGames = activeLobbyCategory === "all"
+    ? lobbyGames
+    : lobbyGames.filter(game => game.categoryId === activeLobbyCategory);
 
   const loadDraws = useCallback(async () => {
     setLoading(true);
@@ -96,6 +120,38 @@ export default function HomePage() {
   return (
     <SiteShell>
       <div className="home-page">
+        <section className="home-game-lobby" aria-label="Game lobby">
+          <div className="home-lobby-banner" role="img" aria-label="Featured game banner">
+            <img src="/platform/images/ticket-banners.avif" alt="" />
+            <div className="home-lobby-banner-shade" />
+          </div>
+          {lobbyCategories.length > 0 && (
+            <nav className="home-lobby-categories" aria-label="Game categories">
+              {lobbyCategories.map(category => (
+                <button
+                  type="button"
+                  key={category.id}
+                  className={activeLobbyCategory === category.id ? "is-active" : ""}
+                  onClick={() => setActiveLobbyCategory(category.id)}
+                  aria-pressed={activeLobbyCategory === category.id}
+                >
+                  {category.label}
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="home-game-grid" aria-label="Games">
+            {visibleLobbyGames.map(game => (
+              <div className="home-game-thumbnail" key={game.id}>
+                <img src={game.image} alt={game.alt} loading="lazy" />
+              </div>
+            ))}
+          </div>
+          {visibleLobbyGames.length === 0 && (
+            <div className="home-lobby-empty">No games in this category yet.</div>
+          )}
+        </section>
+
         <section className="home-hero">
           <div className="home-hero-glow" />
           <div className="hero-copy">
