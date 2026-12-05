@@ -21,7 +21,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   let active=true;
   const load=async()=>{const next=await refreshBalance();if(!active)return;if(next!==null)setBalance(next);setBalanceLoading(false);};
   const onVisibilityChange=()=>{if(document.visibilityState==="visible")void load();};
-  setBalanceLoading(balance===null);void load();
+  setBalanceLoading(true);void load();
   const interval=window.setInterval(()=>{if(document.visibilityState==="visible")void load();},30000);
   window.addEventListener("focus",load);window.addEventListener("lotto:wallet-refresh",load);document.addEventListener("visibilitychange",onVisibilityChange);
   return()=>{active=false;window.clearInterval(interval);window.removeEventListener("focus",load);window.removeEventListener("lotto:wallet-refresh",load);document.removeEventListener("visibilitychange",onVisibilityChange);};
