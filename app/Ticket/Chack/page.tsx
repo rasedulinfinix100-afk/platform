@@ -10,23 +10,18 @@ const money=(v:number,locale:string)=>"৳"+(v/100).toLocaleString(locale,{minim
 export default function TicketCheckPage(){
  const {t,language}=useLanguage();const locale=language==="bn"?"bn-BD":"en-BD";
  const drawStatusLabel=(status?:string)=>{const map:Record<string,string>={open:"drawOpen",closed:"drawClosed",drawn:"drawDrawn",cancelled:"drawCancelled"};const key=map[(status||"").toLowerCase().replace(/_/g," ")];return key?t(key):(status||"—").replace(/_/g," ").toUpperCase();};
- const [drawId,setDrawId]=useState("");const [ticketCode,setTicketCode]=useState("");const [result,setResult]=useState<VerifyResult|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
- useEffect(()=>{const params=new URLSearchParams(window.location.search);setDrawId(params.get("draw")||"");setTicketCode((params.get("ticket")||"").toUpperCase());},[]);
+ const [ticketCode,setTicketCode]=useState("");const [result,setResult]=useState<VerifyResult|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);setTicketCode((params.get("ticket")||"").toUpperCase());},[]);
  async function verify(e:FormEvent){e.preventDefault();setBusy(true);setError("");setResult(null);try{
-  const historicalCode=ticketCode.trim().toUpperCase().startsWith("LTH-");
-  const rpc=historicalCode?"historical_ticket_verify_public_v1":"ticket_verify_public";
-  const payload=historicalCode?{p_ticket_code:ticketCode.trim().toUpperCase()}:{p_draw_id:drawId.trim(),p_ticket_code:ticketCode.trim().toUpperCase()};
-  const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+  const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/ticket_verify_by_code_v1",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Accept":"application/json"},body:JSON.stringify({p_ticket_code:ticketCode.trim().toUpperCase()}),cache:"no-store"});
   const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(typeof data?.message==="string"?data.message:t("ticketVerifyServiceUnavailable"));
-  if(historicalCode&&data?.verified){setResult({...data,draw_at:data.winner_at,draw_status:"historical",winner:true,ticket_source:"historical"} as VerifyResult);}
-  else setResult(data as VerifyResult);
+  setResult(data as VerifyResult);
  }catch(e){setError(e instanceof Error?e.message:t("ticketVerifyError"));}finally{setBusy(false);}}
  return <SiteShell><main className="ticket-verify-page">
   <header className="ticket-verify-head"><span className="eyebrow">{t("ticketAuthenticity")}</span><h1>{t("verifyTicket")}</h1><p>{t("verifyTicketHelp")}</p></header>
   <section className="ticket-verify-card"><form onSubmit={verify}>
-   <label>{t("ticketId")}<input required maxLength={19} autoCapitalize="characters" spellCheck={false} value={ticketCode} onChange={e=>setTicketCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g,""))} placeholder="LT-0123456789ABCDEF"/></label>
-   <label>{t("drawId")} {ticketCode.trim().toUpperCase().startsWith("LTH-")?"(not required for archive reference)":"(required)"}<input required={!ticketCode.trim().toUpperCase().startsWith("LTH-")} maxLength={36} spellCheck={false} value={drawId} onChange={e=>setDrawId(e.target.value.trim())} placeholder={ticketCode.trim().toUpperCase().startsWith("LTH-")?"Not required for LTH reference":"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"}/></label>
-   <button type="submit" disabled={busy||!ticketCode.trim()||(!ticketCode.trim().toUpperCase().startsWith("LTH-")&&!drawId.trim())}>{busy?t("verifying"):t("verify")}</button>
+   <label>{t("ticketId")}<input required maxLength={20} autoCapitalize="characters" spellCheck={false} value={ticketCode} onChange={e=>setTicketCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g,""))} placeholder="LT-... / LTH-..."/></label>
+   <button type="submit" disabled={busy||!ticketCode.trim()}>{busy?t("verifying"):t("verify")}</button>
   </form></section>
   {error&&<p className="ticket-verify-error" role="alert">{error}</p>}
   {result&&<section className={"ticket-verify-result "+(result.verified?"verified":"not-verified")} role="status">
