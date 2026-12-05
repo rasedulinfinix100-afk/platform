@@ -148,3 +148,8 @@
 :is(.admin-method,.payment-instructions,.manual-payment-fields,.withdrawal-form){
  border-color:var(--lotto-control-border);
 }
+
+/* Header wallet balance loading placeholder */
+.balance-skeleton{display:inline-block;width:82px;height:12px;border-radius:999px;background:linear-gradient(90deg,#24495d 20%,#3b6879 42%,#24495d 64%);background-size:220% 100%;animation:balance-shimmer 1.25s ease-in-out infinite;vertical-align:middle}
+@keyframes balance-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media(prefers-reduced-motion:reduce){.balance-skeleton{animation:none;background:#315568}}
