@@ -55,3 +55,30 @@ a.home-game-thumbnail:focus-visible{outline:2px solid #79ded2;outline-offset:3px
 .home-game-grid{align-items:start}
 .home-game-thumbnail{height:auto;aspect-ratio:auto;overflow:visible;align-self:start}
 .home-game-thumbnail img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:top center}
+
+/* Uniform, softly rounded Game Lobby cards with selected glow. */
+.home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
+.home-game-thumbnail{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;aspect-ratio:1/1;height:auto;min-width:0;align-self:start;
+  overflow:hidden;border:1px solid #31576a;border-radius:14px;
+  background:linear-gradient(145deg,#102e43,#071c2d);
+  box-shadow:0 6px 18px #0003;text-decoration:none;cursor:pointer;
+  transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+  -webkit-tap-highlight-color:transparent
+}
+.home-game-thumbnail img{
+  display:block;width:100%;height:100%;max-width:100%;max-height:100%;
+  object-fit:contain;object-position:center
+}
+.home-game-thumbnail.is-selected,
+.home-game-thumbnail:active,
+.home-game-thumbnail:focus-visible{
+  border-color:#69e6d6;
+  box-shadow:0 0 0 2px #55d8cc66,0 0 13px 3px #38d9c599,0 0 27px 5px #20a9bd55;
+  outline:none
+}
+@media(max-width:650px){
+ .home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .home-game-thumbnail{border-radius:13px}
+}
