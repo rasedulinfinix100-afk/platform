@@ -1344,3 +1344,13 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - [x] Kept full artwork visible with `object-fit: contain`; no image crop.
 - [x] Replaced teal glow with a subtle dark navy/blue border glow on selected, active, and focused cards.
 - [ ] Verify production build and mobile appearance after deployment.
+
+
+## 2026-12-06 — Clean Game Lobby thumbnail CSS and restore portrait cards
+- [x] Backed up the conflicting CSS before replacing the accumulated overrides.
+- [x] Removed repeated conflicting Game Lobby thumbnail rules from `app/home.css`.
+- [x] Restored the previously approved portrait-style card proportions (0.8:1), instead of square or landscape cards.
+- [x] Applied one shared card aspect ratio so every card has the same height at the same responsive width.
+- [x] Kept image rendering visible with `opacity:1`, `visibility:visible`, and `object-fit:contain`.
+- [x] Kept the requested subtle dark navy-blue selection glow.
+- [ ] Confirm production build and verify images load on mobile after deployment.
