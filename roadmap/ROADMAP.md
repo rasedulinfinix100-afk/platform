@@ -808,3 +808,48 @@ Use this structure:
 - **Source backups:** `backups/20261205-ticket-verify-id-only/` contains exact pre-change Ticket Verify page, CSS and Roadmap.
 - **Database verification:** Tested one existing live ticket (`LT-FC108118D44D4625`), user example historical reference (`LTH-B0433CB142CC4906`), and invalid input. Live and historical IDs returned verified records; invalid input returned `verified=false`. Confirmed anon/authenticated can execute new RPC and PUBLIC cannot. Existing legacy RPCs remain present.
 - **Pending:** GitHub Actions static build/deployment and live mobile page verification.
+
+
+## 2026-12-05 — Notification System (approved start)
+
+### Resource baseline (read-only)
+- Supabase project: platform (region ap-northeast-2), status ACTIVE_HEALTHY.
+- PostgreSQL database size at audit time: 19,265,203 bytes (reported as 18 MB by pg_size_pretty).
+- Supabase Storage: 4 objects, 379,715 bytes total (reported as 371 kB).
+- profile-verification-documents: 3 objects, 243,039 bytes.
+- service-gov-fee-proofs: 1 object, 136,676 bytes.
+- Notification content will be stored in database rows; no Storage bucket or file uploads are planned for v1.
+- Dashboard plan quota, bandwidth and billing usage were not available through the inspected project/database tools and remain unverified.
+
+### Pre-change backups
+- Exact copies created before Notification System edits:
+  - backups/20261205-notification-system/components__SiteShell.tsx.backup
+  - backups/20261205-notification-system/admin-panel__page.tsx.backup
+  - backups/20261205-notification-system/ROADMAP.md.backup
+- Backup commits: 91e06ed2959e431b4d2752833df597aafe513b58; 86a6d469f3cabcc339b788a6ad3c160012e0fae5; 171e0045dce39ca2f51001aef3e8e4795c977bd0.
+
+### Scope and preservation constraints
+- Add a separate notification module and header bell/unread count/list.
+- Add Admin notification management for manual create/edit/draft/schedule/publish/hide/unhide/delete and audience targeting.
+- Support automatic events: Deposit Approved, Withdrawal Approved/Rejected, Ticket Purchase, Winner Result.
+- Keep all existing financial, ticket purchase, wallet, withdrawal reservation, draw and winner SQL functions and Edge Function business logic unchanged.
+- Use additive notification tables, narrowly scoped policies/grants, and separate event integration only; do not alter existing functions.
+- Avoid storing images/files in Supabase Storage in v1.
+- No production financial actions or wallet-funded tests.
+
+### Phases
+- [x] Read-only resource and event-path audit.
+- [x] Create pre-change source/Roadmap backups.
+- [x] Record resource baseline and safety constraints in this roadmap.
+- [ ] Finalize notification schema, event idempotency and RLS design.
+- [ ] Implement isolated notification database migration and save identical SQL backup before any database execution.
+- [ ] Implement separate notification backend/API path and automatic event integration without replacing existing business functions.
+- [ ] Implement customer notification UI and Admin management UI; preserve existing Admin functionality.
+- [ ] Run static/security/regression checks and verify protected function definitions remain unchanged.
+- [ ] Apply SQL only after a separate explicit approval; deploy only after separate explicit approval.
+- [ ] Verify live behavior with safe non-financial test events and report remaining gaps.
+
+### Current status
+- Work started at the user's request.
+- Resource baseline captured; three exact pre-change backups created; roadmap updated.
+- No SQL has been applied, no Edge Function deployed, no production data changed, and no frontend feature files changed yet.
