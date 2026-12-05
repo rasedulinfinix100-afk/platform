@@ -191,7 +191,6 @@
 @media(max-width:520px){.profile-approved-fields{grid-template-columns:1fr}.profile-approved-field:last-child:nth-child(odd){grid-column:auto}.profile-approved-record{padding:12px}.profile-approved-document iframe{height:65vh}}
 
 
-.profile-header-balance strong{font-size:11px}.profile-balance-skeleton{width:66px}}
 
 /* Shared .header-balance component is used on Landing and Profile headers. */
 .profile-topbar .header-balance{margin-left:auto;margin-right:10px;flex:none}
