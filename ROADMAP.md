@@ -1303,3 +1303,27 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - [ ] Migration 027 is prepared but NOT applied. Do not deploy the updated Game Lobby Edge Function or homepage until the user separately confirms SQL application.
 - [ ] After migration approval: apply migration 027, verify table/RLS/grants and preserved legacy banner, deploy only `game-lobby`, then verify admin add/edit/hide/delete/order and public carousel.
 - [ ] Run GitHub Pages build/deployment verification after the database and function are ready.
+
+
+## 2026-12-06 — Game Lobby free-size thumbnails and per-card destination URLs
+
+### Backups and database
+- [x] Created pre-change backups for Game Lobby API types, homepage, home CSS, Admin Game Lobby page/CSS, Game Lobby Edge Function, and ROADMAP under `backups/game-lobby-thumbnail-url/20261206/`.
+- [x] Confirmed `game_lobby_games` did not previously have a `click_url` column.
+- [x] Saved migration 028 and its matching SQL backup before applying; fetched both from GitHub and verified identical Git blob SHA `91040d74c12e12a6ec7a34234d21e7ad7b7893ae`.
+- [x] Applied additive migration `game_lobby_thumbnail_click_url_v1`; it adds only nullable `game_lobby_games.click_url`. Verified the column exists and is nullable.
+
+### Implementation
+- [x] Added optional `click_url` to Game Lobby game API type and public/admin Edge Function reads.
+- [x] Added Admin Panel field to set/edit a destination URL per game card; empty URL remains allowed.
+- [x] Added server-side validation: allow HTTPS URLs or same-site paths beginning with one slash; reject protocol-relative paths, traversal sequences, and backslashes.
+- [x] Landing Page game cards navigate to their configured URL; cards with no URL remain non-clickable.
+- [x] Removed forced thumbnail aspect ratio/height and changed images to natural-width, auto-height rendering so each image keeps its own aspect ratio.
+- [x] Deployed only the `game-lobby` Edge Function; latest version 5 is ACTIVE.
+- [ ] Verify GitHub Pages production build/deployment.
+- [ ] Admin user test: create/edit a game with an internal path such as `/platform/Ticket/Chart`, and an HTTPS external URL; verify card navigation on mobile.
+- [ ] Visual test: confirm portrait and landscape thumbnails render without crop and without forced equal heights.
+
+### Safety
+- No existing lottery functions, SQL functions, triggers, wallet, deposit, withdrawal, ticket, draw, or winner logic was changed.
+- Migration is additive; existing game rows retain NULL `click_url` and remain visible.
