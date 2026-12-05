@@ -1280,3 +1280,13 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - The capacity migration and privilege-hardening migration are applied.
 - The live `currency-system` Edge Function is ACTIVE at v12.
 - No live customer ticket, wallet, draw, or purchase record was changed during this work.
+
+
+## 2026-12-06 — Game Lobby Banner URL validation fix
+- [x] Diagnosed `URL` identifier shadowing the JavaScript built-in `URL` constructor inside the Game Lobby Edge Function.
+- [x] Saved the pre-change live Function v1 source at `backups/edge-functions/game-lobby/index.v1-before-url-constructor-fix.ts`.
+- [x] Renamed the environment URL variable to `SUPABASE_PROJECT_URL`; kept the existing URL validation and database upsert logic unchanged.
+- [x] Updated only `supabase/functions/game-lobby/index.ts` in the repository.
+- [x] Deployed only the `game-lobby` Edge Function (version 2); verified it is ACTIVE and the built-in `new URL(raw)` validator is no longer shadowed.
+- [ ] User-side confirmation: save the banner in Admin Panel and refresh to verify the persisted banner.
+- Scope: no SQL, tables, policies, lottery functions, wallet/payment logic, or frontend files changed.
