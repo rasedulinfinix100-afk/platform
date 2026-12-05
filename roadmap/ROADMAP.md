@@ -941,3 +941,12 @@ Use this structure:
 - **Fix:** Removed only the orphaned CSS fragment containing the extra closing brace. No TSX, wallet API, auth, database, or financial logic changed.
 - **Backup:** The original Profile CSS and other affected files remain preserved in `backups/20261205-shared-wallet-balance/`.
 - **Verification:** New GitHub Actions build/deploy run is triggered by this CSS-only fix; final deployment status must be checked separately.
+
+
+### 2026-12-05 — Remove Service Gov Fee from main Menu Drawer
+
+- **User-approved scope:** Remove the Service Gov Fee navigation button from the main website Menu Drawer only.
+- **File changed:** `components/MenuDrawer.tsx` — removed only the `serviceGovFee` navigation entry from the `items` array.
+- **Backup:** Pre-change MenuDrawer and Roadmap copies saved under `backups/20261205-remove-service-gov-fee-menu/`. Backup commits: `76c01982d3f34aa9c11d5d2af0d69024c641acb8`, `1a0903eae3406365dac9ee6830078374434f3f38`.
+- **Preservation:** Service Gov Fee page, Admin Panel, deposit/payment workflows, Edge Functions, SQL, and existing transaction data remain unchanged.
+- **Verification:** GitHub Actions build/deploy status pending; menu removal is source-code complete but not yet confirmed live.
