@@ -795,3 +795,16 @@ Use this structure:
 - **Backend/logic preservation:** No Supabase SQL, Edge Function, database schema, API request payload, auth/session flow, wallet, deposit/withdrawal accounting, ticket purchase/draw/winner logic was changed.
 - **Translation boundary:** Dynamic user data, ticket/reference IDs, payment identifiers, bank names, and admin-authored `terms_content` remain as stored. Raw server-returned error text may also remain in its original language; translating those requires a separate agreed mapping or bilingual content source and was not implemented by changing backend behavior.
 - **Verification boundary:** Production static build and GitHub Pages deployment passed. Authenticated end-to-end visual testing across every route still requires a manual browser check on the live site.
+
+
+### 2026-12-05 — Ticket ID-only verification v1
+
+- **User-approved scope:** Ticket Verify page accepts only Ticket ID; no Draw ID input required.
+- **UI:** Updated `app/Ticket/Chack/page.tsx` to submit the entered code to one RPC, `ticket_verify_by_code_v1`. Input accepts the 20-character `LTH-` historical archive reference and 19-character `LT-` live ticket ID. Removed the Draw ID field and dependency.
+- **Database:** Added a new isolated RPC `public.ticket_verify_by_code_v1(text)`. It dispatches by validated Ticket ID prefix and reads either `ticket_issues` + `ticket_draws` + `ticket_winners`, or `historical_winner_tickets` + `historical_winners`.
+- **Security:** Function uses a fixed empty search_path, strict ID format validation, returns only ticket/draw/prize verification fields (no mobile/profile data), revokes default PUBLIC execute and grants only to anon/authenticated/service_role.
+- **Preservation:** Existing `ticket_verify_public` and `historical_ticket_verify_public_v1` were not replaced or edited. No ticket purchase, number generation, draw, winner, wallet or user data was changed.
+- **SQL backup:** `supabase/sql-backups/20261205_ticket_verify_by_code_v1.sql`; migration: `supabase/migrations/20261205120000_ticket_verify_by_code_v1.sql`.
+- **Source backups:** `backups/20261205-ticket-verify-id-only/` contains exact pre-change Ticket Verify page, CSS and Roadmap.
+- **Database verification:** Tested one existing live ticket (`LT-FC108118D44D4625`), user example historical reference (`LTH-B0433CB142CC4906`), and invalid input. Live and historical IDs returned verified records; invalid input returned `verified=false`. Confirmed anon/authenticated can execute new RPC and PUBLIC cannot. Existing legacy RPCs remain present.
+- **Pending:** GitHub Actions static build/deployment and live mobile page verification.
