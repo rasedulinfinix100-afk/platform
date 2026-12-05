@@ -11,6 +11,7 @@ export default function HomePage() {
   const [banners, setBanners] = useState<GameLobbyBanner[]>([]);
   const [activeCategory, setActiveCategory] = useState("all");
   const [activeBanner, setActiveBanner] = useState(0);
+  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -49,7 +50,7 @@ export default function HomePage() {
             {categories.map(category => <button key={category.id} type="button" className={activeCategory === category.id ? "is-active" : ""} onClick={() => setActiveCategory(category.id)} aria-pressed={activeCategory === category.id}>{category.name}</button>)}
           </nav>}
           <div className="home-game-grid" aria-label="Games">
-            {visibleGames.map(game => game.click_url ? <a className="home-game-thumbnail" key={game.id} href={game.click_url} aria-label={"Open " + game.admin_title}><img src={game.thumbnail_url} alt={game.admin_title} loading="lazy" /></a> : <div className="home-game-thumbnail" key={game.id}><img src={game.thumbnail_url} alt={game.admin_title} loading="lazy" /></div>)}
+            {visibleGames.map(game => game.click_url ? <a className={"home-game-thumbnail" + (selectedGameId === game.id ? " is-selected" : "")} key={game.id} href={game.click_url} aria-label={"Open " + game.admin_title} onClick={() => setSelectedGameId(game.id)}><img src={game.thumbnail_url} alt={game.admin_title} loading="lazy" /></a> : <div className={"home-game-thumbnail" + (selectedGameId === game.id ? " is-selected" : "")} key={game.id}><img src={game.thumbnail_url} alt={game.admin_title} loading="lazy" /></div>)}
           </div>
           {visibleGames.length === 0 && <div className="home-lobby-empty">No games in this category yet.</div>}
         </section>
