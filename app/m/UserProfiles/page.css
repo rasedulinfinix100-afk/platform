@@ -191,14 +191,8 @@
 @media(max-width:520px){.profile-approved-fields{grid-template-columns:1fr}.profile-approved-field:last-child:nth-child(odd){grid-column:auto}.profile-approved-record{padding:12px}.profile-approved-document iframe{height:65vh}}
 
 
-/* Profile header: wallet balance; language control belongs in Settings drawer */
-.profile-topbar{gap:10px}
-.profile-header-balance{min-width:0;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:3px;margin-left:auto;margin-right:10px;padding:6px 10px;border:1px solid #24536a;border-radius:12px;background:linear-gradient(120deg,#0b2b40,#0a2032);white-space:nowrap}
-.profile-header-balance-label{font-size:7px;font-weight:800;letter-spacing:.1em;color:#91a9ba;text-transform:uppercase}
-.profile-header-balance strong{font-size:12px;font-weight:850;letter-spacing:.01em;color:#e9f5f7;font-variant-numeric:tabular-nums}
-.profile-balance-skeleton{display:block;width:76px;height:11px;border-radius:99px;background:linear-gradient(90deg,#24495d 20%,#3b6879 42%,#24495d 64%);background-size:220% 100%;animation:profile-balance-shimmer 1.2s ease-in-out infinite}
-@keyframes profile-balance-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
-.profile-drawer-language{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:15px 7px;border-top:1px solid #285064;border-bottom:1px solid #285064;color:#b9ccd6;font-size:12px;font-weight:750}
-.profile-drawer-language .language-switch{min-height:38px;padding:8px 14px;border:1px solid #286174;border-radius:999px;background:#0c3045;color:#dff8f5;font-size:12px;font-weight:800}
-@media(prefers-reduced-motion:reduce){.profile-balance-skeleton{animation:none;background:#315568}}
-@media(max-width:390px){.profile-header-balance{margin-right:5px;padding:5px 8px}.profile-header-balance strong{font-size:11px}.profile-balance-skeleton{width:66px}}
+.profile-header-balance strong{font-size:11px}.profile-balance-skeleton{width:66px}}
+
+/* Shared .header-balance component is used on Landing and Profile headers. */
+.profile-topbar .header-balance{margin-left:auto;margin-right:10px;flex:none}
+@media(max-width:390px){.profile-topbar .header-balance{margin-right:5px;padding:0 7px;font-size:8.8px}}
