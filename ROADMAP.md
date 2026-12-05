@@ -1327,3 +1327,11 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 ### Safety
 - No existing lottery functions, SQL functions, triggers, wallet, deposit, withdrawal, ticket, draw, or winner logic was changed.
 - Migration is additive; existing game rows retain NULL `click_url` and remain visible.
+
+
+## 2026-12-06 — Uniform Game Lobby thumbnails and selected glow
+- [x] Backed up `app/page.tsx` and `app/home.css` before changes.
+- [x] Set all Game Lobby thumbnail frames to the same square (1:1) dimensions with softly rounded corners.
+- [x] Kept image artwork fully visible inside each uniform frame using `object-fit: contain`; no crop.
+- [x] Added selected/tap/focus teal border glow to game thumbnails.
+- [ ] Verify GitHub Pages build and mobile visual behavior after deployment.
