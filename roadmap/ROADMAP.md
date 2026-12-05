@@ -879,3 +879,7 @@ Use this structure:
 - [ ] Need SQL security review of the additive migration, then ask separately before applying it.
 - [ ] After SQL Apply and Edge Function deployment, test automatic events with safe non-financial events and user/admin access checks.
 - **Important boundary:** No SQL has been applied, no Supabase Edge Function deployed, no live financial/ticket/winner operation performed, and no production data changed.
+
+- [x] Added lazy scheduled publishing: when an authenticated user or admin loads notifications, due scheduled rows are promoted to published; no cron/extra storage bucket is required for v1.
+- [x] Admin manual notification editor now supports editing title/message, audience/recipient, status, publish time and expiry.
+- [ ] Latest GitHub Actions run #1092 (ID 47469599089) for commit 0e7e4fc588f4cb93005228d9336bc37ace8f31de is pending; earlier runs #1088–#1091 were cancelled by newer pushes. Deployment is not yet verified.
