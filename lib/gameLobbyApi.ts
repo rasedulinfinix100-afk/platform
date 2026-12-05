@@ -16,9 +16,11 @@ export type GameLobbyGame = {
   sort_order: number;
   is_active?: boolean;
 };
+export type GameLobbyBanner = { id: string; image_url: string; sort_order: number; is_active: boolean };
 export type GameLobbyResponse = {
   categories: GameLobbyCategory[];
   games: GameLobbyGame[];
+  banners: GameLobbyBanner[];
   banner_url: string | null;
 };
 
