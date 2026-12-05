@@ -922,3 +922,14 @@ Use this structure:
 - **Balance UX:** Profile header now loads the authenticated user's BDT available wallet balance through the existing `financialRequest({action:"wallet.get"})` client helper and formats it with the existing `fromAtomic` utility. A shimmer skeleton appears while the initial request is pending; on failure, a neutral unavailable marker is shown.
 - **Preservation:** No SQL, Supabase Edge Function, Admin Panel, auth, card/NID, wallet calculation, currency conversion, or transaction logic was modified. Only the existing wallet read API was reused.
 - **Verification:** GitHub Actions build/deploy status must be checked before calling this live. User browser verification remains pending.
+
+
+### 2026-12-05 — Shared wallet balance display across Landing and Profile
+
+- **User request:** The Profile header balance must look and behave exactly like the Landing page balance, including the same wallet icon, pill design, currency formatting, and loading skeleton.
+- **Implementation:** Added shared component `components/WalletBalance.tsx`. Both `components/SiteShell.tsx` (Landing/site header) and `app/m/UserProfiles/page.tsx` now render this same component.
+- **Shared behavior:** One implementation handles authenticated wallet loading, BDT available balance formatting, wallet icon, skeleton state, 30-second refresh, focus/visibility refresh, and the existing `lotto:wallet-refresh` event. This avoids visual or behavior drift between the two headers.
+- **Styling:** Profile header reuses the exact global `.header-balance` CSS class from the Landing header; removed the separate Profile-only balance badge and skeleton styles.
+- **Backup:** Pre-change copies saved under `backups/20261205-shared-wallet-balance/` for SiteShell, Profile page, Profile CSS and Roadmap. Backup commits: `ba597ae610e1bf8fe45911db5991f310bf6b78e2`, `08d79afeee1f6e4103f8ef96baf52a5927e290c1`, `e3e599739512d17cccef3b5109f2f259416b8e6d`, `76550c704ce7d5d7eed4bf4e985aae006cf620b9`.
+- **Preservation:** Only frontend display and shared client-side wallet-read code changed. No SQL, Edge Function, Admin Panel, wallet calculation, currency conversion, or transaction logic changed.
+- **Verification:** GitHub Actions build/deploy result pending. User should compare Landing and Profile headers after deployment; the shared component guarantees both render the same icon, balance markup, and skeleton.
