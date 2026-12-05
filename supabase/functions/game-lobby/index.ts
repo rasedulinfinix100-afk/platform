@@ -38,6 +38,16 @@ function sortOrder(value: unknown) {
 function validUuid(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
+function validClickUrl(value: unknown): string | null {
+  const raw = clean(value, 2048);
+  if (!raw) return null;
+  if (raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("..") && !raw.includes("\\\\")) return raw;
+  try {
+    const url = new URL(raw);
+    if (url.protocol === "https:" && !url.username && !url.password) return raw;
+  } catch { /* invalid URL */ }
+  return null;
+}
 function validImageUrl(value: unknown): string | null {
   const raw = clean(value, 2048);
   if (raw.startsWith("/platform/") && !raw.includes("..") && !raw.includes("\\")) return raw;
@@ -71,7 +81,7 @@ function databaseError(error: { code?: string; message?: string } | null, origin
 async function publicList(origin: string | null) {
   const [categoryResult, gameResult, settingsResult, bannerResult] = await Promise.all([
     db.from("game_lobby_categories").select("id,name,sort_order").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
-    db.from("game_lobby_games").select("id,category_id,admin_title,thumbnail_url,sort_order").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
+    db.from("game_lobby_games").select("id,category_id,admin_title,thumbnail_url,click_url,sort_order").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     db.from("game_lobby_settings").select("banner_url").eq("singleton", true).maybeSingle(),
     db.from("game_lobby_banners").select("id,image_url,sort_order,is_active").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
   ]);
@@ -92,7 +102,7 @@ async function publicList(origin: string | null) {
 async function adminList(origin: string | null) {
   const [categoryResult, gameResult, settingsResult, bannerResult] = await Promise.all([
     db.from("game_lobby_categories").select("id,name,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
-    db.from("game_lobby_games").select("id,category_id,admin_title,thumbnail_url,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
+    db.from("game_lobby_games").select("id,category_id,admin_title,thumbnail_url,click_url,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     db.from("game_lobby_settings").select("banner_url").eq("singleton", true).maybeSingle(),
     db.from("game_lobby_banners").select("id,image_url,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
   ]);
@@ -161,18 +171,21 @@ async function manage(body: Record<string, unknown>, userId: string, origin: str
     if (categoryError || !category) return json({ error: "Selected category was not found." }, 404, origin);
     const title = clean(body.admin_title, 80);
     const thumbnail = validImageUrl(body.thumbnail_url);
+    const clickUrl = validClickUrl(body.click_url);
     if (!title) return json({ error: "Enter an internal game name for Admin Panel." }, 400, origin);
     if (!thumbnail) return json({ error: "Use a secure https image URL or a local /platform/ image path." }, 400, origin);
+    if (clean(body.click_url, 2048) && !clickUrl) return json({ error: "Enter a valid https URL or an internal path beginning with /." }, 400, origin);
     const patch: Record<string, unknown> = {
       category_id: categoryId,
       admin_title: title,
       thumbnail_url: thumbnail,
+      click_url: clickUrl,
       sort_order: sortOrder(body.sort_order),
       updated_at: new Date().toISOString(),
     };
     if (action === "admin.game.create") {
       patch.created_by = userId;
-      const { data, error } = await db.from("game_lobby_games").insert(patch).select("id,category_id,admin_title,thumbnail_url,sort_order,is_active").single();
+      const { data, error } = await db.from("game_lobby_games").insert(patch).select("id,category_id,admin_title,thumbnail_url,click_url,sort_order,is_active").single();
       if (error) return databaseError(error, origin);
       await audit(userId, "game_lobby.game.create", "game_lobby_game", data.id, { category_id: categoryId, admin_title: title });
       return json({ game: data }, 200, origin);
