@@ -47,7 +47,7 @@ begin
       on h.id = t.historical_winner_id
     where pg_catalog.upper(t.ticket_code) = v_code;
 
-    return pg_catalog.coalesce(
+    return coalesce(
       v_result,
       pg_catalog.jsonb_build_object('verified', false, 'reason', 'ticket_not_found')
     );
@@ -82,7 +82,7 @@ begin
   ) w on true
   where pg_catalog.upper(ti.ticket_code) = v_code;
 
-  return pg_catalog.coalesce(
+  return coalesce(
     v_result,
     pg_catalog.jsonb_build_object('verified', false, 'reason', 'ticket_not_found')
   );
