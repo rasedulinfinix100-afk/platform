@@ -24,6 +24,7 @@ export default function GameLobbyAdminPage() {
   const [gameTitle,setGameTitle]=useState("");
   const [gameCategory,setGameCategory]=useState("");
   const [gameImage,setGameImage]=useState("");
+  const [gameClickUrl,setGameClickUrl]=useState("");
   const [gameOrder,setGameOrder]=useState("0");
   const [gameEditId,setGameEditId]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
@@ -56,8 +57,8 @@ export default function GameLobbyAdminPage() {
     if(ok){setCategoryName("");setCategoryOrder("0");setCategoryEditId(null);}
   };
   const submitGame=async(e:FormEvent<HTMLFormElement>)=>{
-    e.preventDefault();const ok=await runAction({action:gameEditId?"admin.game.update":"admin.game.create",...(gameEditId?{id:gameEditId}:{}),category_id:gameCategory,admin_title:gameTitle,thumbnail_url:gameImage,sort_order:Number(gameOrder)},gameEditId?"Game updated.":"Game added.");
-    if(ok){setGameTitle("");setGameImage("");setGameOrder("0");setGameEditId(null);}
+    e.preventDefault();const ok=await runAction({action:gameEditId?"admin.game.update":"admin.game.create",...(gameEditId?{id:gameEditId}:{}),category_id:gameCategory,admin_title:gameTitle,thumbnail_url:gameImage,click_url:gameClickUrl.trim()||null,sort_order:Number(gameOrder)},gameEditId?"Game updated.":"Game added.");
+    if(ok){setGameTitle("");setGameImage("");setGameClickUrl("");setGameOrder("0");setGameEditId(null);}
   };
 
   return <div className="game-lobby-admin">
@@ -101,13 +102,14 @@ export default function GameLobbyAdminPage() {
         {categories.length===0?<p className="game-lobby-muted">Add a category first.</p>:<form onSubmit={submitGame} className="game-lobby-form">
           <label>Admin-only game name<input value={gameTitle} onChange={e=>setGameTitle(e.target.value)} maxLength={80} required /></label>
           <label>Category<select value={gameCategory} onChange={e=>setGameCategory(e.target.value)}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label>Thumbnail URL<input value={gameImage} onChange={e=>setGameImage(e.target.value)} maxLength={2048} required /></label>
+          <label>Thumbnail Image URL<input value={gameImage} onChange={e=>setGameImage(e.target.value)} maxLength={2048} required placeholder="https://… or /platform/images/…" /></label>
+          <label>Click / Game URL <span className="game-lobby-field-help">Optional. Enter an internal path such as /platform/Ticket/Chart or an https:// URL.</span><input type="text" value={gameClickUrl} onChange={e=>setGameClickUrl(e.target.value)} maxLength={2048} placeholder="/platform/Ticket/Chart or https://example.com/game" /></label>
           <label>Display order<input type="number" value={gameOrder} onChange={e=>setGameOrder(e.target.value)} min={-100000} max={100000} step={1} required /></label>
           {gameImage&&<div className="game-lobby-thumbnail-preview"><img src={gameImage} alt="Thumbnail preview" /></div>}
-          <div className="game-lobby-form-actions"><button disabled={busy}>{gameEditId?"Save Game":"Add Game"}</button>{gameEditId&&<button type="button" className="is-secondary" onClick={()=>{setGameEditId(null);setGameTitle("");setGameImage("");}}>Cancel</button>}</div>
+          <div className="game-lobby-form-actions"><button disabled={busy}>{gameEditId?"Save Game":"Add Game"}</button>{gameEditId&&<button type="button" className="is-secondary" onClick={()=>{setGameEditId(null);setGameTitle("");setGameImage("");setGameClickUrl("");}}>Cancel</button>}</div>
         </form>}
-        <div className="game-lobby-admin-list">{games.map(item=><article key={item.id} className="game-lobby-admin-row game-row"><img src={item.thumbnail_url} alt="" /><div className="game-lobby-row-copy"><strong>{item.admin_title}</strong><small>{categories.find(c=>c.id===item.category_id)?.name??"Unknown"} · Order {item.sort_order} · {item.is_active?"Active":"Hidden"}</small></div><div className="game-lobby-row-actions">
-          <button type="button" disabled={busy} onClick={()=>{setGameEditId(item.id);setGameTitle(item.admin_title);setGameCategory(item.category_id);setGameImage(item.thumbnail_url);setGameOrder(String(item.sort_order));}}>Edit</button>
+        <div className="game-lobby-admin-list">{games.map(item=><article key={item.id} className="game-lobby-admin-row game-row"><img src={item.thumbnail_url} alt="" /><div className="game-lobby-row-copy"><strong>{item.admin_title}</strong><small>{categories.find(c=>c.id===item.category_id)?.name??"Unknown"} · Order {item.sort_order} · {item.is_active?"Active":"Hidden"} · {item.click_url?"Link set":"No link"}</small></div><div className="game-lobby-row-actions">
+          <button type="button" disabled={busy} onClick={()=>{setGameEditId(item.id);setGameTitle(item.admin_title);setGameCategory(item.category_id);setGameImage(item.thumbnail_url);setGameClickUrl(item.click_url??"");setGameOrder(String(item.sort_order));}}>Edit</button>
           <button type="button" disabled={busy} onClick={()=>void runAction({action:"admin.game.status",id:item.id,is_active:!item.is_active},"Game status updated.")}>{item.is_active?"Hide":"Show"}</button>
           <button type="button" className="is-danger" disabled={busy} onClick={()=>{if(window.confirm("Delete this game card?"))void runAction({action:"admin.game.delete",id:item.id},"Game deleted.");}}>Delete</button>
         </div></article>)}</div>
