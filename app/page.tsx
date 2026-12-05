@@ -9,6 +9,7 @@ import { useCurrency } from "@/components/CurrencyProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { currencyRequest, convertBdtAtomicToDisplay, formatCurrencyAmount, type CurrencyRate } from "@/lib/currencyApi";
 import type { Currency } from "@/lib/financialApi";
+import { getPublicGameLobby, type GameLobbyCategory, type GameLobbyGame } from "@/lib/gameLobbyApi";
 import "./home.css";
 
 type Tier = {
@@ -55,6 +56,26 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
+  const [lobbyCategories, setLobbyCategories] = useState<GameLobbyCategory[]>([]);
+  const [lobbyGames, setLobbyGames] = useState<GameLobbyGame[]>([]);
+  const [lobbyBannerUrl, setLobbyBannerUrl] = useState("/platform/images/ticket-banners.avif");
+  const [activeLobbyCategory, setActiveLobbyCategory] = useState("all");
+  const visibleLobbyGames = activeLobbyCategory === "all"
+    ? lobbyGames
+    : lobbyGames.filter(game => game.category_id === activeLobbyCategory);
+
+  useEffect(() => {
+    let active = true;
+    void getPublicGameLobby().then(result => {
+      if (!active) return;
+      setLobbyCategories(result.categories ?? []);
+      setLobbyGames(result.games ?? []);
+      if (result.banner_url) setLobbyBannerUrl(result.banner_url);
+    }).catch(() => {
+      // Keep the rest of the Lottery landing page usable if the lobby service is unavailable.
+    });
+    return () => { active = false; };
+  }, []);
 
   const loadDraws = useCallback(async () => {
     setLoading(true);
@@ -96,6 +117,47 @@ export default function HomePage() {
   return (
     <SiteShell>
       <div className="home-page">
+        <section className="home-game-lobby" aria-label="Game lobby">
+          <div className="home-lobby-banner" role="img" aria-label="Featured game banner">
+            <img src={lobbyBannerUrl} alt="" />
+            <div className="home-lobby-banner-shade" />
+          </div>
+          {lobbyCategories.length > 0 && (
+            <nav className="home-lobby-categories" aria-label="Game categories">
+              <button
+                type="button"
+                key="all"
+                className={activeLobbyCategory === "all" ? "is-active" : ""}
+                onClick={() => setActiveLobbyCategory("all")}
+                aria-pressed={activeLobbyCategory === "all"}
+              >
+                All Games
+              </button>
+              {lobbyCategories.map(category => (
+                <button
+                  type="button"
+                  key={category.id}
+                  className={activeLobbyCategory === category.id ? "is-active" : ""}
+                  onClick={() => setActiveLobbyCategory(category.id)}
+                  aria-pressed={activeLobbyCategory === category.id}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="home-game-grid" aria-label="Games">
+            {visibleLobbyGames.map(game => (
+              <div className="home-game-thumbnail" key={game.id}>
+                <img src={game.thumbnail_url} alt={game.admin_title} loading="lazy" />
+              </div>
+            ))}
+          </div>
+          {visibleLobbyGames.length === 0 && (
+            <div className="home-lobby-empty">No games in this category yet.</div>
+          )}
+        </section>
+
         <section className="home-hero">
           <div className="home-hero-glow" />
           <div className="hero-copy">
