@@ -1,13 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ORIGINS = new Set([
   "https://rasedulinfinix100-afk.github.io",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
 ]);
-const db = createClient(URL, SERVICE_KEY, {
+const db = createClient(SUPABASE_PROJECT_URL, SERVICE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 const DEFAULT_BANNER = "/platform/images/ticket-banners.avif";
