@@ -3,7 +3,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const PUBLISHABLE = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const ORIGINS = new Set(["https://rasedulinfinix100-afk.github.io","http://localhost:3000","http://127.0.0.1:3000"]);
 const headers=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://rasedulinfinix100-afk.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"});
 const reply=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:headers(origin)});
@@ -70,7 +69,7 @@ Deno.serve(async(req:Request)=>{
    if(audience==="user"&&!/^[0-9a-f-]{36}$/i.test(target))return reply({error:"valid_target_user_required"},400,origin);
    const publishTime=Date.parse(publishAt),expiryTime=expiresAt?Date.parse(expiresAt):null;
    if(!Number.isFinite(publishTime)||(expiryTime!==null&&(!Number.isFinite(expiryTime)||expiryTime<=publishTime)))return reply({error:"invalid_notification_schedule"},400,origin);
-   const status=publishTime>Date.now()?"scheduled":body.status==="draft"?"draft":"published";
+   const status=body.status==="draft"?"draft":publishTime>Date.now()?"scheduled":"published";
    const {data,error}=await db.from("notifications").insert({source:"manual",category,title,message,audience,target_user_id:audience==="all"?null:target,status,publish_at:new Date(publishTime).toISOString(),expires_at:expiryTime===null?null:new Date(expiryTime).toISOString(),created_by:user.id})
     .select("id,source,category,title,message,audience,target_user_id,status,publish_at,expires_at,created_at").single();
    if(error)throw error;
