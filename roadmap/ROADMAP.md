@@ -2,7 +2,7 @@
 
 > Living project record for the Lotto website. Update this file whenever a task is started, completed, revised, reopened, or blocked.
 >
-> **Last updated:** 2026-12-03  
+> **Last updated:** 2026-12-05  
 > **Repository:** `rasedulinfinix100-afk/platform`  
 > **Deployment model:** Next.js static export on GitHub Pages; Supabase Edge Functions for trusted backend operations.
 
@@ -883,3 +883,20 @@ Use this structure:
 - [x] Added lazy scheduled publishing: when an authenticated user or admin loads notifications, due scheduled rows are promoted to published; no cron/extra storage bucket is required for v1.
 - [x] Admin manual notification editor now supports editing title/message, audience/recipient, status, publish time and expiry.
 - [ ] Latest GitHub Actions run #1092 (ID 47469599089) for commit 0e7e4fc588f4cb93005228d9336bc37ace8f31de is pending; earlier runs #1088–#1091 were cancelled by newer pushes. Deployment is not yet verified.
+
+
+### 2026-12-05 — Notification System v1 database and backend activation
+
+- **Approval:** User explicitly authorized the backed-up SQL migration to be applied and the separate `notification-center` Edge Function to be deployed.
+- **SQL review:** Rechecked live table columns for deposit_requests, withdrawal_requests, ticket_purchases and ticket_winners. The migration's event references match the live schema. Confirmed winner_rank and winner_type are both text columns.
+- **Security hardening before Apply:** Added explicit REVOKE EXECUTE for all four SECURITY DEFINER trigger-handler functions from PUBLIC, anon and authenticated. The notification emitter also has PUBLIC/anon/authenticated execution revoked; only service_role has direct EXECUTE. All functions use an empty search_path and fully qualified object references.
+- **Backup:** Updated `supabase/sql-backups/20261205_notification_system_v1.sql` before Apply. The SQL backup and migration file are byte-for-byte identical after the final correction. Final backup commit: `4f3a21879639a0c45a0c8c3d5d944d5832122ca0`; final migration commit: `f8016190d86964ed1b04c7b2a01969626fd336ff`.
+- **Database Apply:** Migration `notification_system_v1` applied successfully to Supabase project `vdmvgafybznsdyfartfo`. Created `public.notifications` and `public.notification_reads`, four isolated AFTER triggers, and five notification-only helper functions. No existing financial, ticket, wallet, draw or winner function was replaced.
+- **Post-Apply verification:** Both tables exist. All four triggers exist on the expected source tables. All five new functions are SECURITY DEFINER with empty search_path; anon/authenticated EXECUTE is false for every one. RLS is enabled and direct table privileges remain revoked for PUBLIC/anon/authenticated; service_role is the backend access path.
+- **Safe functional test:** Called the notification emitter with an internal self-test event targeted only to the primary administrator, confirmed the row was created with expected fields, then deleted the test row. No user broadcast, deposit, withdrawal, ticket purchase, wallet balance, or winner data was created or changed.
+- **Edge Function deployment:** Deployed `notification-center` version 1; status ACTIVE; `verify_jwt=true`. The function authenticates the bearer token and checks `app_metadata.role=admin` for admin actions. Existing Edge Functions were not redeployed or modified.
+- **Frontend build/deployment:** GitHub Actions run #1094 (ID `47469854248`), commit `3809b0eab97175ccb54d8ff2b38407d213c5df4e`: build completed successfully and GitHub Pages deploy completed successfully.
+- **Advisors:** Security advisor still reports 32 RLS-enabled/no-policy findings, including the two notification tables. This is intentional for v1: direct Data API access is revoked and service_role is used only by the authenticated Edge Function. The advisor also reports four pre-existing SECURITY DEFINER RPC warnings (`historical_ticket_verify_public_v1`, `ticket_verify_by_code_v1`, `ticket_verify_public`, `service_gov_fee_withdrawal_guard`); none were changed in this task. Leaked-password protection is also a pre-existing Auth warning. Performance advisor reports unused indexes immediately after creation; this is expected before notification traffic and is not a migration failure.
+- **Not yet verified:** A real signed-in browser test of notification list/read, admin create/edit/hide/unhide/delete, scheduled publish, and the four automatic event flows has not been completed. No real deposit, withdrawal, ticket purchase or winner event was triggered for testing. Do not mark end-to-end UI/event behavior fully verified until these tests are performed.
+- **Storage:** No Storage bucket or objects were added. Notifications are stored in PostgreSQL only.
+- **Remaining next action:** User should open the deployed site, sign in, test the header bell and Admin Panel > Notifications. Then test automatic notifications only during normal approved business flows, or with separately approved controlled test records.
