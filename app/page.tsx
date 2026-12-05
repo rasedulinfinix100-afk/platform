@@ -9,6 +9,7 @@ import { useCurrency } from "@/components/CurrencyProvider";
 import { useLanguage } from "@/components/LanguageProvider";
 import { currencyRequest, convertBdtAtomicToDisplay, formatCurrencyAmount, type CurrencyRate } from "@/lib/currencyApi";
 import type { Currency } from "@/lib/financialApi";
+import { getPublicGameLobby, type GameLobbyCategory, type GameLobbyGame } from "@/lib/gameLobbyApi";
 import "./home.css";
 
 type Tier = {
@@ -31,26 +32,6 @@ const ticketImages: Record<number, string> = {
   500: "/platform/images/tickets/ticket-500.webp",
   1000: "/platform/images/tickets/ticket-1000.webp",
 };
-
-type LobbyCategory = { id: string; label: string };
-type LobbyGame = { id: string; categoryId: string; image: string; alt: string };
-
-// Temporary preview data only. No game routes or backend connections are defined here.
-const lobbyCategories: LobbyCategory[] = [
-  { id: "all", label: "All Games" },
-  { id: "lottery", label: "Lottery" },
-  { id: "number", label: "Number Games" },
-  { id: "special", label: "Special Games" },
-];
-const lobbyGames: LobbyGame[] = [
-  { id: "lottery-10", categoryId: "lottery", image: ticketImages[10], alt: "Lottery game thumbnail" },
-  { id: "lottery-20", categoryId: "lottery", image: ticketImages[20], alt: "Lottery game thumbnail" },
-  { id: "lottery-50", categoryId: "lottery", image: ticketImages[50], alt: "Lottery game thumbnail" },
-  { id: "number-100", categoryId: "number", image: ticketImages[100], alt: "Number game thumbnail" },
-  { id: "number-200", categoryId: "number", image: ticketImages[200], alt: "Number game thumbnail" },
-  { id: "special-500", categoryId: "special", image: ticketImages[500], alt: "Special game thumbnail" },
-  { id: "special-1000", categoryId: "special", image: ticketImages[1000], alt: "Special game thumbnail" },
-];
 
 function displayAmount(atomic: number, currency: Currency, rate: CurrencyRate) {
   const value = convertBdtAtomicToDisplay(atomic, currency, rate);
@@ -75,10 +56,26 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
+  const [lobbyCategories, setLobbyCategories] = useState<GameLobbyCategory[]>([]);
+  const [lobbyGames, setLobbyGames] = useState<GameLobbyGame[]>([]);
+  const [lobbyBannerUrl, setLobbyBannerUrl] = useState("/platform/images/ticket-banners.avif");
   const [activeLobbyCategory, setActiveLobbyCategory] = useState("all");
   const visibleLobbyGames = activeLobbyCategory === "all"
     ? lobbyGames
-    : lobbyGames.filter(game => game.categoryId === activeLobbyCategory);
+    : lobbyGames.filter(game => game.category_id === activeLobbyCategory);
+
+  useEffect(() => {
+    let active = true;
+    void getPublicGameLobby().then(result => {
+      if (!active) return;
+      setLobbyCategories(result.categories ?? []);
+      setLobbyGames(result.games ?? []);
+      if (result.banner_url) setLobbyBannerUrl(result.banner_url);
+    }).catch(() => {
+      // Keep the rest of the Lottery landing page usable if the lobby service is unavailable.
+    });
+    return () => { active = false; };
+  }, []);
 
   const loadDraws = useCallback(async () => {
     setLoading(true);
@@ -122,11 +119,20 @@ export default function HomePage() {
       <div className="home-page">
         <section className="home-game-lobby" aria-label="Game lobby">
           <div className="home-lobby-banner" role="img" aria-label="Featured game banner">
-            <img src="/platform/images/ticket-banners.avif" alt="" />
+            <img src={lobbyBannerUrl} alt="" />
             <div className="home-lobby-banner-shade" />
           </div>
           {lobbyCategories.length > 0 && (
             <nav className="home-lobby-categories" aria-label="Game categories">
+              <button
+                type="button"
+                key="all"
+                className={activeLobbyCategory === "all" ? "is-active" : ""}
+                onClick={() => setActiveLobbyCategory("all")}
+                aria-pressed={activeLobbyCategory === "all"}
+              >
+                All Games
+              </button>
               {lobbyCategories.map(category => (
                 <button
                   type="button"
@@ -135,7 +141,7 @@ export default function HomePage() {
                   onClick={() => setActiveLobbyCategory(category.id)}
                   aria-pressed={activeLobbyCategory === category.id}
                 >
-                  {category.label}
+                  {category.name}
                 </button>
               ))}
             </nav>
@@ -143,7 +149,7 @@ export default function HomePage() {
           <div className="home-game-grid" aria-label="Games">
             {visibleLobbyGames.map(game => (
               <div className="home-game-thumbnail" key={game.id}>
-                <img src={game.image} alt={game.alt} loading="lazy" />
+                <img src={game.thumbnail_url} alt={game.admin_title} loading="lazy" />
               </div>
             ))}
           </div>

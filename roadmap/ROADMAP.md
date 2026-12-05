@@ -950,3 +950,18 @@ Use this structure:
 - **Backup:** Pre-change MenuDrawer and Roadmap copies saved under `backups/20261205-remove-service-gov-fee-menu/`. Backup commits: `76c01982d3f34aa9c11d5d2af0d69024c641acb8`, `1a0903eae3406365dac9ee6830078374434f3f38`.
 - **Preservation:** Service Gov Fee page, Admin Panel, deposit/payment workflows, Edge Functions, SQL, and existing transaction data remain unchanged.
 - **Verification:** GitHub Actions build/deploy status pending; menu removal is source-code complete but not yet confirmed live.
+
+
+### 2026-12-05 — Game Lobby v1 (isolated backend and Admin management)
+
+- **Approved scope:** Complete the landing-page Game Lobby on the existing feature branch. Keep existing Lottery Draw, Ticket Purchase, Wallet, Auth and Winner behavior unchanged. Game cards remain image-only with no game links/routes.
+- **Pre-change backups:** Saved the exact branch versions of the Landing page/CSS, Admin dashboard page, AdminShell/CSS and this roadmap under `backups/20261205-game-lobby/`.
+- **Database review:** Confirmed no existing Game Lobby tables or dedicated management Edge Function existed. Existing financial, currency, ticket, winner, auth and notification functions were left untouched.
+- **New additive migration:** Added `supabase/migrations/20261205200000_game_lobby_v1.sql` creating only `game_lobby_categories`, `game_lobby_games` and `game_lobby_settings`. All three tables have RLS enabled; direct PUBLIC/anon/authenticated privileges are revoked; service_role is the only database access path for the dedicated backend.
+- **SQL backup:** Exact copy saved at `supabase/sql-backups/026-game-lobby-v1/026-game-lobby-v1.sql`. Verified migration and backup contents are byte-for-byte identical; both Git blob SHA values: `3ac5ed8e9bd777c441ccc7080c05dce25bdd8151`.
+- **Database apply:** Migration `game_lobby_v1` applied successfully to Supabase project `vdmvgafybznsdyfartfo`. Post-apply table, RLS and privilege verification pending.
+- **Backend design:** Dedicated `game-lobby` Edge Function only; public read action for active lobby data and server-verified `app_metadata.role=admin` for category, game-thumbnail and banner management. No existing Edge Function is modified or redeployed.
+- **Admin UX:** Add a separate Game Lobby section to Admin navigation. Admin can add/edit/hide/show/delete categories and game thumbnails, set display order, and change the banner URL. The game name is an internal Admin label only; it is never rendered on public cards. Images accept secure HTTPS URLs or existing local `/platform/` asset paths; no Storage bucket or upload policy is added.
+- **Landing UX:** Categories are loaded from the new public read action; the category strip is hidden when there are no active categories. Three thumbnail-only cards remain in each row on desktop and mobile. No game links or routes are created.
+- **Build policy:** Do not run npm commands. Use source review, Supabase function deployment checks and repository/Actions checks that do not require a local npm install.
+- **Deployment boundary:** No GitHub Pages merge/deployment is authorized in this task. Supabase schema migration is applied; the dedicated Edge Function deployment and source/UI verification are tracked separately below.
