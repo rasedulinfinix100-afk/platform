@@ -911,3 +911,14 @@ Use this structure:
 - **Backups:** Exact pre-change copies saved under `backups/20261205-header-notification-balance/` for SiteShell, NotificationBell TSX/CSS, globals.css and Roadmap. Backup commits: `bdbe0399e2c96c8a9fcdb11d149a4d51806eeca3`, `79d3e775b754965ceb0120342604e7027fc0d476`, `f2f9a8dc6f2e67069f6e9b47e9ad8a9b228ed947`, `d95c5c533f2932fc8115852442e1e3d71dde613c`, `af204a49755be5d0c9242c2e152c3b3207bdea57`.
 - **Preservation:** No Admin Panel files, SQL, Supabase Edge Functions, notification database schema, financial APIs, wallet calculations, authentication, or ticket/draw/winner logic were changed.
 - **Verification:** Static build and GitHub Pages deployment must pass before calling the task deployed. User browser verification of the new full-screen layout and balance skeleton remains pending.
+
+
+### 2026-12-05 — Profile header language placement and wallet balance
+
+- **User-approved scope:** Remove the language toggle from the Profile page header, move the language toggle into the Profile Settings drawer, and show the signed-in user's BDT wallet balance in the Profile header.
+- **Files changed:** `app/m/UserProfiles/page.tsx`, `app/m/UserProfiles/page.css`.
+- **Backup:** Pre-change copies saved under `backups/20261205-profile-header-language-balance/` for both Profile files and this Roadmap. Backup commits: `a49a41240b8babb19d3007f702a06502a8a92415`, `0a8f98001908f39319c5f4bbeb46b1585523c301`, `3018cc4852a10227628ce78ee335d50e95831283`.
+- **Language UX:** Removed the language switcher from the Profile topbar and added it inside the Profile Settings drawer, below Account Info / Verification / Last Login. The global Menu Drawer language control remains available; LanguageProvider and translation dictionaries are unchanged.
+- **Balance UX:** Profile header now loads the authenticated user's BDT available wallet balance through the existing `financialRequest({action:"wallet.get"})` client helper and formats it with the existing `fromAtomic` utility. A shimmer skeleton appears while the initial request is pending; on failure, a neutral unavailable marker is shown.
+- **Preservation:** No SQL, Supabase Edge Function, Admin Panel, auth, card/NID, wallet calculation, currency conversion, or transaction logic was modified. Only the existing wallet read API was reused.
+- **Verification:** GitHub Actions build/deploy status must be checked before calling this live. User browser verification remains pending.
