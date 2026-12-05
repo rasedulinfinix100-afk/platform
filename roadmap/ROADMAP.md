@@ -900,3 +900,14 @@ Use this structure:
 - **Not yet verified:** A real signed-in browser test of notification list/read, admin create/edit/hide/unhide/delete, scheduled publish, and the four automatic event flows has not been completed. No real deposit, withdrawal, ticket purchase or winner event was triggered for testing. Do not mark end-to-end UI/event behavior fully verified until these tests are performed.
 - **Storage:** No Storage bucket or objects were added. Notifications are stored in PostgreSQL only.
 - **Remaining next action:** User should open the deployed site, sign in, test the header bell and Admin Panel > Notifications. Then test automatic notifications only during normal approved business flows, or with separately approved controlled test records.
+
+
+### 2026-12-05 — Header cleanup, full-screen notifications and wallet balance skeleton
+
+- **User-approved scope:** Remove the header language switch and BDT currency selector; make the notification bell open a full-screen view; show a shimmer skeleton until the first wallet balance request completes.
+- **Header:** Removed `LanguageSwitcher` and `CurrencySelector` from `components/SiteShell.tsx`. Language selection remains available in the existing Menu Drawer. No currency conversion, wallet currency, or stored global currency logic was changed.
+- **Notifications:** Replaced the anchored dropdown with a full-screen notification surface, safe-area padding, scrollable content, close control, Escape-key close, and background-scroll lock. Existing notification API calls, unread count, polling and read-receipt behavior remain.
+- **Balance:** Added an animated shimmer placeholder during the initial wallet balance load. Once the first request completes, the real BDT wallet balance is displayed; on request failure, a neutral unavailable marker is shown instead of an endless skeleton. Refresh interval and wallet refresh events remain unchanged.
+- **Backups:** Exact pre-change copies saved under `backups/20261205-header-notification-balance/` for SiteShell, NotificationBell TSX/CSS, globals.css and Roadmap. Backup commits: `bdbe0399e2c96c8a9fcdb11d149a4d51806eeca3`, `79d3e775b754965ceb0120342604e7027fc0d476`, `f2f9a8dc6f2e67069f6e9b47e9ad8a9b228ed947`, `d95c5c533f2932fc8115852442e1e3d71dde613c`, `af204a49755be5d0c9242c2e152c3b3207bdea57`.
+- **Preservation:** No Admin Panel files, SQL, Supabase Edge Functions, notification database schema, financial APIs, wallet calculations, authentication, or ticket/draw/winner logic were changed.
+- **Verification:** Static build and GitHub Pages deployment must pass before calling the task deployed. User browser verification of the new full-screen layout and balance skeleton remains pending.
