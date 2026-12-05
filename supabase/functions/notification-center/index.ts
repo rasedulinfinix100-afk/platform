@@ -25,6 +25,8 @@ Deno.serve(async(req:Request)=>{
  try{
   if(action==="user.list"){
    const now=new Date().toISOString();
+   const {error:publishError}=await db.from("notifications").update({status:"published",updated_at:now}).eq("status","scheduled").lte("publish_at",now);
+   if(publishError)throw publishError;
    const {data:rows,error}=await db.from("notifications")
     .select("id,category,title,message,publish_at,created_at,metadata")
     .eq("status","published").lte("publish_at",now)
@@ -54,6 +56,9 @@ Deno.serve(async(req:Request)=>{
   }
   if(!isAdmin)return reply({error:"admin_required"},403,origin);
   if(action==="admin.list"){
+   const now=new Date().toISOString();
+   const {error:publishError}=await db.from("notifications").update({status:"published",updated_at:now}).eq("status","scheduled").lte("publish_at",now);
+   if(publishError)throw publishError;
    const {data,error}=await db.from("notifications").select("id,source,event_key,category,title,message,audience,target_user_id,status,publish_at,expires_at,created_at,updated_at")
     .order("created_at",{ascending:false}).limit(200);
    if(error)throw error;
