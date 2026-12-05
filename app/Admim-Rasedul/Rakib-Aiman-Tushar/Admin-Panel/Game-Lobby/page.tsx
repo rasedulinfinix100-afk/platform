@@ -121,7 +121,7 @@ export default function GameLobbyAdminPage() {
   const toggleCategory = (item: GameLobbyCategory) =>
     void runAction({ action: "admin.category.update", id: item.id, is_active: !item.is_active }, "Category status updated.");
   const toggleGame = (item: GameLobbyGame) =>
-    void runAction({ action: "admin.game.update", id: item.id, is_active: !item.is_active }, "Game status updated.");
+    void runAction({ action: "admin.game.status", id: item.id, is_active: !item.is_active }, "Game status updated.");
 
   const deleteCategory = (item: GameLobbyCategory) => {
     if (window.confirm("Delete category " + item.name + "? Categories with games cannot be deleted.")) {
