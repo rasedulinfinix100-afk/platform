@@ -10,6 +10,7 @@ import { financialRequest, fromAtomic } from "@/lib/financialApi";
 import { CurrencySelector } from "./CurrencySelector";
 import { useLanguage } from "./LanguageProvider";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { NotificationBell } from "./NotificationBell";
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isReady } = useAuth();
@@ -67,6 +68,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         <div className="header-actions">
           <CurrencySelector compact />
           <LanguageSwitcher />
+          <NotificationBell />
           {isReady && isAuthenticated && (
             <span className="header-balance" title={t("availableWalletTitle")} aria-label={t("availableWalletTitle")}>
               <PremiumIcon name="wallet" size={17} />
