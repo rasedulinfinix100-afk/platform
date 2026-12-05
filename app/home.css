@@ -50,3 +50,8 @@
 .home-game-thumbnail img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
 a.home-game-thumbnail:focus-visible{outline:2px solid #79ded2;outline-offset:3px}
 @media(max-width:650px){.home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-game-thumbnail{border-radius:10px}}
+
+/* Final override: never crop Game Lobby thumbnail artwork. */
+.home-game-grid{align-items:start}
+.home-game-thumbnail{height:auto;aspect-ratio:auto;overflow:visible;align-self:start}
+.home-game-thumbnail img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:top center}
