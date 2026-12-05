@@ -933,3 +933,11 @@ Use this structure:
 - **Backup:** Pre-change copies saved under `backups/20261205-shared-wallet-balance/` for SiteShell, Profile page, Profile CSS and Roadmap. Backup commits: `ba597ae610e1bf8fe45911db5991f310bf6b78e2`, `08d79afeee1f6e4103f8ef96baf52a5927e290c1`, `e3e599739512d17cccef3b5109f2f259416b8e6d`, `76550c704ce7d5d7eed4bf4e985aae006cf620b9`.
 - **Preservation:** Only frontend display and shared client-side wallet-read code changed. No SQL, Edge Function, Admin Panel, wallet calculation, currency conversion, or transaction logic changed.
 - **Verification:** GitHub Actions build/deploy result pending. User should compare Landing and Profile headers after deployment; the shared component guarantees both render the same icon, balance markup, and skeleton.
+
+
+### 2026-12-05 — Shared WalletBalance build failure diagnosed and fixed
+
+- **Root cause:** GitHub Actions run `47491223502` (#1126) failed in `app/m/UserProfiles/page.css:194` with PostCSS `Unexpected }`. A stale Profile-only balance CSS fragment remained after replacing the custom Profile balance with the shared `.header-balance` component.
+- **Fix:** Removed only the orphaned CSS fragment containing the extra closing brace. No TSX, wallet API, auth, database, or financial logic changed.
+- **Backup:** The original Profile CSS and other affected files remain preserved in `backups/20261205-shared-wallet-balance/`.
+- **Verification:** New GitHub Actions build/deploy run is triggered by this CSS-only fix; final deployment status must be checked separately.
