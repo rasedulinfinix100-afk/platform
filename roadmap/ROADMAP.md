@@ -853,3 +853,14 @@ Use this structure:
 - Work started at the user's request.
 - Resource baseline captured; three exact pre-change backups created; roadmap updated.
 - No SQL has been applied, no Edge Function deployed, no production data changed, and no frontend feature files changed yet.
+
+
+### Database design draft — 2026-12-05
+- [x] Added isolated v1 migration draft: supabase/migrations/20261205150000_notification_system_v1.sql.
+- [x] Saved exact SQL backup: supabase/sql-backups/20261205_notification_system_v1.sql.
+- [x] Verified migration and backup are byte-for-byte identical by matching Git blob SHA: 53dd3b10f536ffb7caeaf796ce31d01ea60820aa.
+- [x] Schema uses notifications + notification_reads, with idempotent event_key, audience targeting, draft/scheduled/published/hidden states, expiry, and separate read receipts.
+- [x] Added isolated AFTER triggers for deposit approval, withdrawal approval/rejection, ticket purchase insertion, and winner insertion. Trigger handlers catch and log errors so notification failure does not abort the underlying transaction.
+- [x] All notification tables have RLS enabled and direct PUBLIC/anon/authenticated table privileges revoked; service_role access is intended through a separately authenticated Edge Function.
+- [ ] Migration is a draft only. It has NOT been applied to Supabase; no database object or production row has changed.
+- [ ] Backend, header UI, Admin UI and regression checks remain in progress.
