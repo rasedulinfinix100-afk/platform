@@ -1290,3 +1290,16 @@ Safety: No SQL was changed or executed. No Edge Function, SQL function, database
 - [x] Deployed only the `game-lobby` Edge Function (version 2); verified it is ACTIVE and the built-in `new URL(raw)` validator is no longer shadowed.
 - [ ] User-side confirmation: save the banner in Admin Panel and refresh to verify the persisted banner.
 - Scope: no SQL, tables, policies, lottery functions, wallet/payment logic, or frontend files changed.
+
+
+## Game Lobby multi-banner and landing page update (2026-12-06)
+
+### Safety boundary
+- [x] User explicitly confirmed that existing functions must not be changed.
+- [x] Created pre-change backups for the landing page, home CSS, Game Lobby API helper, Game Lobby Admin page and CSS, Game Lobby Edge Function, and ROADMAP under `backups/game-lobby-multi-banner/`.
+- [x] Changes are isolated to the Game Lobby UI/API/Edge Function and one new table. No lottery, wallet, deposit, withdrawal, ticket, or winner functions are in scope.
+- [x] Existing `game_lobby_settings.banner_url` remains for backward compatibility; the old `admin.banner.update` action remains supported.
+- [x] Added a separate `game_lobby_banners` table migration and matching SQL backup. The existing banner is copied as the first banner during migration.
+- [ ] Migration 027 is prepared but NOT applied. Do not deploy the updated Game Lobby Edge Function or homepage until the user separately confirms SQL application.
+- [ ] After migration approval: apply migration 027, verify table/RLS/grants and preserved legacy banner, deploy only `game-lobby`, then verify admin add/edit/hide/delete/order and public carousel.
+- [ ] Run GitHub Pages build/deployment verification after the database and function are ready.
