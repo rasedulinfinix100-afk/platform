@@ -43,3 +43,10 @@
 .home-lobby-banner-dots{position:absolute;z-index:2;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:7px}
 .home-lobby-banner-dots button{width:7px;height:7px;padding:0;border:0;border-radius:20px;background:#d7e9e888;cursor:pointer}
 .home-lobby-banner-dots button.is-active{width:21px;background:#f0c66f}
+
+/* Free-size Game Lobby thumbnails: preserve each uploaded image's native ratio. */
+.home-game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
+.home-game-thumbnail{display:block;min-width:0;align-self:start;overflow:hidden;border:1px solid #294b5d;border-radius:12px;background:transparent;box-shadow:0 7px 18px #0002;text-decoration:none;cursor:pointer}
+.home-game-thumbnail img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
+a.home-game-thumbnail:focus-visible{outline:2px solid #79ded2;outline-offset:3px}
+@media(max-width:650px){.home-game-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.home-game-thumbnail{border-radius:10px}}
