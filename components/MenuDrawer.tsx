@@ -14,7 +14,6 @@ const items = [
   { label: "withdrawal", href: "/Client/Wallets/Withdrawal/", icon: "withdrawal" as const, public: false },
   { label: "transactions", href: "/Client/Auth/Transactions/", icon: "transactions" as const, public: false },
   { label: "myTickets", href: "/Ticket/MyTicket/", icon: "ticket" as const, public: false },
-  { label: "serviceGovFee", href: "/Admim-Rasedul/Rakib-Aiman-Tushar/Admin-Panel/Service-Gov-Fee/", icon: "chart" as const, public: false },
   { label: "policies", href: "/Policies/", icon: "policy" as const, public: true },
   { label: "support", href: "/Suppor-Trick/", icon: "support" as const, public: true },
 ];
