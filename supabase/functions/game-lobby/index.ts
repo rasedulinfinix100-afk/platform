@@ -41,7 +41,7 @@ function validUuid(value: unknown): value is string {
 function validClickUrl(value: unknown): string | null {
   const raw = clean(value, 2048);
   if (!raw) return null;
-  if (raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("..") && !raw.includes("\\\\")) return raw;
+  if (raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("..") && !raw.includes("\\")) return raw;
   try {
     const url = new URL(raw);
     if (url.protocol === "https:" && !url.username && !url.password) return raw;
@@ -191,7 +191,7 @@ async function manage(body: Record<string, unknown>, userId: string, origin: str
       return json({ game: data }, 200, origin);
     }
     if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
-    const { data, error } = await db.from("game_lobby_games").update(patch).eq("id", id).select("id,category_id,admin_title,thumbnail_url,sort_order,is_active").maybeSingle();
+    const { data, error } = await db.from("game_lobby_games").update(patch).eq("id", id).select("id,category_id,admin_title,thumbnail_url,click_url,sort_order,is_active").maybeSingle();
     if (error) return databaseError(error, origin);
     if (!data) return json({ error: "Game thumbnail not found." }, 404, origin);
     await audit(userId, "game_lobby.game.update", "game_lobby_game", String(id), { category_id: categoryId, admin_title: title });
