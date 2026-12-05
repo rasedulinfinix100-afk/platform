@@ -7,7 +7,7 @@ import {AuthGate} from "@/components/AuthGate";
 import {useLanguage} from "@/components/LanguageProvider";
 import {LanguageSwitcher} from "@/components/LanguageSwitcher";
 import {useAuth} from "@/components/AuthProvider";
-import {financialRequest,fromAtomic} from "@/lib/financialApi";
+import {WalletBalance} from "@/components/WalletBalance";
 
 const SUPABASE_URL="https://vdmvgafybznsdyfartfo.supabase.co";
 const SUPABASE_KEY="sb_publishable_4egi-T8Chh51lQA14lCe7A_fbT9NUF8";
@@ -51,8 +51,6 @@ function maskContactEmail(value:string){
 function ProfileContent(){
   const {t,language}=useLanguage();
   const {user,isReady}=useAuth();
-  const [walletBalance,setWalletBalance]=useState<number|null>(null);
-  const [walletBalanceLoading,setWalletBalanceLoading]=useState(true);
   const [token,setToken]=useState<string|null>(null);
   const [profile,setProfile]=useState<ProfileData|null>(null);
   const [verification,setVerification]=useState<VerificationData|null>(null);
@@ -72,16 +70,6 @@ function ProfileContent(){
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [section,setSection]=useState<Section>(null);
   useEffect(()=>{setToken(getAccessToken());},[isReady,user?.id]);
-  useEffect(()=>{
-    if(!isReady||!user){setWalletBalance(null);setWalletBalanceLoading(false);return;}
-    let active=true;
-    setWalletBalanceLoading(true);
-    financialRequest<{wallet:Array<{currency:"BDT"|"USDT";available_atomic:number}>}>({action:"wallet.get"})
-      .then(result=>{if(active)setWalletBalance(result.wallet?.find(item=>item.currency==="BDT")?.available_atomic??0);})
-      .catch(()=>{if(active)setWalletBalance(null);})
-      .finally(()=>{if(active)setWalletBalanceLoading(false);});
-    return()=>{active=false;};
-  },[isReady,user?.id]);
   const load=useCallback(async()=>{
     if(!token||!user?.id)return;
     try{
@@ -151,7 +139,7 @@ function ProfileContent(){
   return <main className="profile-page">
     <header className="profile-topbar">
       <Link className="profile-brand" href="/" aria-label="Lotto BD home"><span className="profile-brand-mark">L</span><span>LOTTO<span>BD</span></span></Link>
-      <div className="profile-header-balance" aria-label={t("availableWalletTitle")}><span className="profile-header-balance-label">{t("availableBalance")}</span>{walletBalanceLoading?<span className="profile-balance-skeleton" aria-label="Loading balance"/>:<strong>{walletBalance===null?"৳ —":"৳ "+fromAtomic(walletBalance,"BDT")}</strong>}</div><button className="profile-settings-trigger" type="button" aria-label={t("openSettings")} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(true)}><Icon name="settings"/></button>
+      <WalletBalance /><button className="profile-settings-trigger" type="button" aria-label={t("openSettings")} aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(true)}><Icon name="settings"/></button>
     </header>
     <section className="profile-card-stage" aria-label={t("accountCard")}>
       <div className="profile-account-card">
