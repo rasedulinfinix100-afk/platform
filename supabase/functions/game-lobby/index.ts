@@ -69,13 +69,14 @@ function databaseError(error: { code?: string; message?: string } | null, origin
   return json({ error: "Game Lobby data could not be saved. Check the submitted values and try again." }, 500, origin);
 }
 async function publicList(origin: string | null) {
-  const [categoryResult, gameResult, settingsResult] = await Promise.all([
+  const [categoryResult, gameResult, settingsResult, bannerResult] = await Promise.all([
     db.from("game_lobby_categories").select("id,name,sort_order").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     db.from("game_lobby_games").select("id,category_id,admin_title,thumbnail_url,sort_order").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     db.from("game_lobby_settings").select("banner_url").eq("singleton", true).maybeSingle(),
+    db.from("game_lobby_banners").select("id,image_url,sort_order,is_active").eq("is_active", true).order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
   ]);
-  if (categoryResult.error || gameResult.error || settingsResult.error) {
-    console.error("Public Game Lobby read failed:", categoryResult.error?.message, gameResult.error?.message, settingsResult.error?.message);
+  if (categoryResult.error || gameResult.error || settingsResult.error || bannerResult.error) {
+    console.error("Public Game Lobby read failed:", categoryResult.error?.message, gameResult.error?.message, settingsResult.error?.message, bannerResult.error?.message);
     return json({ error: "Game Lobby is temporarily unavailable." }, 500, origin);
   }
   const categories = categoryResult.data ?? [];
@@ -84,22 +85,25 @@ async function publicList(origin: string | null) {
   return json({
     categories,
     games,
-    banner_url: settingsResult.data?.banner_url ?? DEFAULT_BANNER,
+    banners: bannerResult.data?.length ? bannerResult.data : [{ id: "legacy-banner", image_url: settingsResult.data?.banner_url ?? DEFAULT_BANNER, sort_order: 0, is_active: true }],
+    banner_url: bannerResult.data?.[0]?.image_url ?? settingsResult.data?.banner_url ?? DEFAULT_BANNER,
   }, 200, origin);
 }
 async function adminList(origin: string | null) {
-  const [categoryResult, gameResult, settingsResult] = await Promise.all([
+  const [categoryResult, gameResult, settingsResult, bannerResult] = await Promise.all([
     db.from("game_lobby_categories").select("id,name,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     db.from("game_lobby_games").select("id,category_id,admin_title,thumbnail_url,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
     db.from("game_lobby_settings").select("banner_url").eq("singleton", true).maybeSingle(),
+    db.from("game_lobby_banners").select("id,image_url,sort_order,is_active,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true }),
   ]);
-  if (categoryResult.error || gameResult.error || settingsResult.error) {
+  if (categoryResult.error || gameResult.error || settingsResult.error || bannerResult.error) {
     return json({ error: "Could not load Game Lobby administration data." }, 500, origin);
   }
   return json({
     categories: categoryResult.data ?? [],
     games: gameResult.data ?? [],
-    banner_url: settingsResult.data?.banner_url ?? DEFAULT_BANNER,
+    banners: bannerResult.data ?? [],
+    banner_url: bannerResult.data?.find((item) => item.is_active)?.image_url ?? settingsResult.data?.banner_url ?? DEFAULT_BANNER,
   }, 200, origin);
 }
 async function manage(body: Record<string, unknown>, userId: string, origin: string | null) {
@@ -197,6 +201,62 @@ async function manage(body: Record<string, unknown>, userId: string, origin: str
     const { error } = await db.from("game_lobby_games").delete().eq("id", id);
     if (error) return databaseError(error, origin);
     await audit(userId, "game_lobby.game.delete", "game_lobby_game", id, {});
+    return json({ success: true }, 200, origin);
+  }
+
+
+  if (action === "admin.banner.create") {
+    const image = validImageUrl(body.image_url);
+    if (!image) return json({ error: "Use a secure https image URL or a local /platform/ image path." }, 400, origin);
+    const { data, error } = await db.from("game_lobby_banners").insert({
+      image_url: image, sort_order: sortOrder(body.sort_order), is_active: true, created_by: userId,
+    }).select("id,image_url,sort_order,is_active").single();
+    if (error) return databaseError(error, origin);
+    await audit(userId, "game_lobby.banner.create", "game_lobby_banner", data.id, { image_url: image });
+    return json({ banner: data }, 200, origin);
+  }
+
+  if (action === "admin.banner.update") {
+    const banner = validImageUrl(body.banner_url);
+    if (!banner) return json({ error: "Use a secure https image URL or a local /platform/ image path." }, 400, origin);
+    const { data: existing } = await db.from("game_lobby_banners").select("id").limit(1).maybeSingle();
+    if (existing?.id) {
+      const { data, error } = await db.from("game_lobby_banners").update({ image_url: banner, updated_at: new Date().toISOString() }).eq("id", existing.id).select("image_url").single();
+      if (error) return databaseError(error, origin);
+      await db.from("game_lobby_settings").upsert({ singleton: true, banner_url: banner, updated_by: userId, updated_at: new Date().toISOString() }, { onConflict: "singleton" });
+      await audit(userId, "game_lobby.banner.update", "game_lobby_banner", existing.id, { image_url: banner });
+      return json({ banner_url: data.image_url }, 200, origin);
+    }
+    const { data, error } = await db.from("game_lobby_banners").insert({ image_url: banner, sort_order: 0, is_active: true, created_by: userId }).select("image_url").single();
+    if (error) return databaseError(error, origin);
+    await db.from("game_lobby_settings").upsert({ singleton: true, banner_url: banner, updated_by: userId, updated_at: new Date().toISOString() }, { onConflict: "singleton" });
+    return json({ banner_url: data.image_url }, 200, origin);
+  }
+
+  if (action === "admin.banner.update_item") {
+    const id = body.id;
+    if (!validUuid(id)) return json({ error: "Invalid banner." }, 400, origin);
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (body.image_url !== undefined) {
+      const image = validImageUrl(body.image_url);
+      if (!image) return json({ error: "Use a secure https image URL or a local /platform/ image path." }, 400, origin);
+      patch.image_url = image;
+    }
+    if (body.sort_order !== undefined) patch.sort_order = sortOrder(body.sort_order);
+    if (typeof body.is_active === "boolean") patch.is_active = body.is_active;
+    const { data, error } = await db.from("game_lobby_banners").update(patch).eq("id", id).select("id,image_url,sort_order,is_active").maybeSingle();
+    if (error) return databaseError(error, origin);
+    if (!data) return json({ error: "Banner not found." }, 404, origin);
+    await audit(userId, "game_lobby.banner.update", "game_lobby_banner", id, patch);
+    return json({ banner: data }, 200, origin);
+  }
+
+  if (action === "admin.banner.delete") {
+    const id = body.id;
+    if (!validUuid(id)) return json({ error: "Invalid banner." }, 400, origin);
+    const { error } = await db.from("game_lobby_banners").delete().eq("id", id);
+    if (error) return databaseError(error, origin);
+    await audit(userId, "game_lobby.banner.delete", "game_lobby_banner", id, {});
     return json({ success: true }, 200, origin);
   }
 
